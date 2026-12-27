@@ -1,0 +1,163 @@
+{
+  "about": [
+    "Data of the Creature Battle widget. The widget fetches this file and keeps a copy, so a change here reaches the game with no new version of the widget.",
+    "Saves hold the names of creatures and the keys of elements, charms and camp upgrades: add new ones freely, but never rename or delete one.",
+    "Each creature needs its pictures, named in small letters: cutouts/<name>.png, cutouts-right/<name>.png (330 x 330) and cutouts-small/<name>.png (162 x 162).",
+    "CODE.md beside this file explains the fields and the code."
+  ],
+  "version": 1,
+  "balance": {
+    "teamSize": 6,
+    "startLevel": 5,
+    "evolveAt": [9, 13],
+    "moveKinds": [{"power": 42, "hit": 0.95, "uses": 20}, {"power": 66, "hit": 0.8, "uses": 5}, {"power": 28, "hit": 0.9, "uses": 8}],
+    "bumpPower": 36,
+    "strong": 1.5,
+    "weak": 0.65,
+    "ownElement": 1.2,
+    "effectChance": 0.45,
+    "critChance": 0.0625,
+    "roomHeal": 0.25,
+    "foeGrowth": 0.35,
+    "foeGrowthCurve": 1.2,
+    "difficulty": [{"name": "Easy", "factor": 0.88}, {"name": "Normal", "factor": 1}, {"name": "Hard", "factor": 1.14}],
+    "bondSteps": [8, 20, 40, 70, 110],
+    "bodySize": {"first": 51, "firstNoEvolution": 60, "second": 63, "third": 74, "legend": 72}
+  },
+  "elements": {
+    "wonder": {"color": "#D9C8F0", "icon": "sparkle", "strong": ["fire", "spore"], "moves": ["Twinkle", "Starfall", "Marvel"], "brings": "asleep"},
+    "nature": {"color": "#6CC46A", "icon": "leaf", "strong": ["water", "echo"], "moves": ["Leaf Cut", "Bloom", "Nettle"], "brings": "burnt"},
+    "fire": {"color": "#F08840", "icon": "fire", "strong": ["nature", "frost"], "moves": ["Hot Nip", "Flare Up", "Cinders"], "brings": "burnt"},
+    "water": {"color": "#5FB8F0", "icon": "drop", "strong": ["fire", "earth"], "moves": ["Splosh", "Riptide", "Drizzle"], "brings": "numb"},
+    "earth": {"color": "#C9B78C", "icon": "mountains", "strong": ["spark", "crystal"], "moves": ["Pebble", "Rockfall", "Dust Up"], "brings": "numb"},
+    "air": {"color": "#9FD0FF", "icon": "wind", "strong": ["spore", "nature"], "moves": ["Gust", "Tailspin", "Whirl"], "brings": "numb"},
+    "spark": {"color": "#FFD84A", "icon": "lightning", "strong": ["water", "air"], "moves": ["Zap Paw", "Big Jolt", "Static"], "brings": "numb"},
+    "frost": {"color": "#BFE8FF", "icon": "snowflake", "strong": ["air", "earth"], "moves": ["Cold Nip", "Ice Fall", "Chill"], "brings": "numb"},
+    "light": {"color": "#FFE9A0", "icon": "sun", "strong": ["dusk", "frost"], "moves": ["Glint", "Sunbeam", "Dazzle"], "brings": "burnt"},
+    "dusk": {"color": "#A99BE6", "icon": "moon-stars", "strong": ["dream", "wonder"], "moves": ["Shade", "Midnight", "Murmur"], "brings": "asleep"},
+    "crystal": {"color": "#D49CFF", "icon": "diamond", "strong": ["light", "echo"], "moves": ["Shard", "Geode", "Glitter"], "brings": "burnt"},
+    "spore": {"color": "#E8936C", "icon": "plant", "strong": ["light", "crystal"], "moves": ["Spores", "Mushboom", "Pollen"], "brings": "asleep"},
+    "dream": {"color": "#C3B2F5", "icon": "cloud-moon", "strong": ["wonder", "spark"], "moves": ["Daydream", "Big Nap", "Lullaby"], "brings": "asleep"},
+    "echo": {"color": "#5CC2AE", "icon": "music-notes", "strong": ["dream", "dusk"], "moves": ["Chirp", "Big Note", "Hum"], "brings": "asleep"},
+    "none": {"color": "#CFC5DE", "icon": "paw-print", "strong": [], "moves": ["Bump"], "brings": ""}
+  },
+  "states": {
+    "burnt": {"icon": "fire", "does": "burns"},
+    "numb": {"icon": "lightning", "does": "numbs"},
+    "asleep": {"icon": "moon", "does": "sleep"}
+  },
+  "families": {
+    "wonder": ["Whimlet"],
+    "nature": ["Mossling > Mossprig > Elderbloom", "Cactot > Saguardian", "Fernlet > Frondeer > Verdantler | Withorn", "Budcub > Peonarch", "Mantiflora"],
+    "fire": ["Emberkit > Cindervix > Solaryx", "Lavalamb > Magmaram", "Ashlet > Phoenara | Sootshrike", "Kilnub > Kilnward > Kilnossus", "Magmadillo"],
+    "water": ["Puddlepip > Brookfin > Tidecrest", "Tadpool > Monsoad", "Dribblub > Undulo > Maelstrusk | Selkira", "Jellumi > Cathedrel", "Crabernacle"],
+    "earth": ["Pebbluff > Cragwool", "Pebblin > Pangolith", "Terracub > Ursandstone > Megalursa", "Fossipup > Ossuhowl | Amberhound", "Duneray"],
+    "air": ["Whiffle > Galecrest", "Whirligig > Aeronatta", "Breezel > Zephyrret > Empyrrel", "Pappuss > Dandelynx | Thistlynx", "Origrue", "Nimbaleen"],
+    "spark": ["Zibble > Boltwhip", "Ohmite > Termitesla", "Fizzkit > Ampurr > Raijaguar", "Sparrowatt > Falcohm | Peavolt", "Arcstag"],
+    "frost": ["Flurribun > Rimehorn", "Frostitch > Arachill", "Icicub > Drakicle > Glaciathan | Auroradrake", "Narwee > Narwhalberd", "Ermyst"],
+    "light": ["Glimmoth > Lunarwing", "Glimnow > Solamola", "Foalight > Lumare > Solstallion", "Dapplehog > Sunspine | Eclipsine", "Cygnalux"],
+    "dusk": ["Hoolet > Nightveil", "Umbat > Umbrellion", "Cawlet > Duskrook > Noctregent", "Omenkit > Fortunyx | Hexlynx", "Lampangler"],
+    "crystal": ["Prismite > Geodome", "Geckore > Opalisk > Basilustre", "Quartzling > Quartzal > Quartzalcoatl", "Chipmica > Garnetail | Sapphirrel", "Obsidiraptor"],
+    "spore": ["Puffcap > Veilshroom", "Myconch > Fungastropod > Mycastle", "Morelet > Mycelurk > Moreldritch", "Truffloof > Boaletus | Truffleur", "Amanitaur"],
+    "dream": ["Dozling > Reverine", "Dozzybee > Queensomnia", "Napir > Somnapir > Bakuverie", "Pillowisp > Daydrifter | Nightmarrow", "Carouselle"],
+    "echo": ["Squeakit > Resonyx", "Crickling > Fiddlehop > Stradivicket", "Trillet > Arpeggi > Lyrasol", "Tamarimba > Timpanzee | Gongorilla", "Carillion"]
+  },
+  "whimletForms": {"nature": "Fernwhim", "fire": "Pyrewhim", "water": "Tidewhim", "earth": "Cragwhim", "air": "Galewhim", "spark": "Voltwhim", "frost": "Rimewhim", "light": "Dawnwhim", "dusk": "Gloamwhim", "crystal": "Gemwhim", "spore": "Sporewhim", "dream": "Lullwhim", "echo": "Chimewhim"},
+  "startMoves": {"Whimlet": ["wonder0", "air0", "spark0", "dream2"]},
+  "legends": {
+    "wonder": ["Primaloom", "Ancestree"],
+    "nature": ["Annuroboros"],
+    "fire": ["Calderagon"],
+    "water": ["Abyssaline"],
+    "earth": ["Orogenon"],
+    "air": ["Tempestral"],
+    "spark": ["Galvanaga"],
+    "frost": ["Boreowl"],
+    "light": ["Heliarch"],
+    "dusk": ["Umbrarch"],
+    "dream": ["Somnuluna"]
+  },
+  "bosses": {
+    "wonder": ["Primaloom", "Ancestree"],
+    "nature": ["Annuroboros"],
+    "fire": ["Calderagon"],
+    "water": ["Abyssaline"],
+    "earth": ["Orogenon"],
+    "air": ["Tempestral"],
+    "spark": ["Galvanaga"],
+    "frost": ["Boreowl"],
+    "light": ["Heliarch"],
+    "dusk": ["Umbrarch"],
+    "dream": ["Somnuluna"],
+    "crystal": ["Basilustre"],
+    "spore": ["Mycastle"],
+    "echo": ["Stradivicket"]
+  },
+  "realms": {
+    "nature": {"woodTop": "#6E4A30", "woodBottom": "#4C3020", "ink": "#F6E2B8", "edge": "#2F6044", "cloud": "#F4F7DC", "cloudMark": "#3A2415", "maps": ["bdfghijmot", "abcdefimnr", "cghklnqrst", "dghijmopqrs", "ceghijklnqs", "abcdefhjkot", "abcdefkpqrst", "bdgijlnpqrst", "cdeghklnqrst"]},
+    "fire": {"woodTop": "#4A2A25", "woodBottom": "#2B1816", "ink": "#FFD9A8", "edge": "#8E2F1E", "cloud": "#685558", "cloudMark": "#FFFFFF", "maps": ["abeghijklq", "abcdefinot", "ehjmnopqrt", "abcdefhjklp", "bcdefglmnpq", "bfghilpqrst", "cfhjklmnoprt", "bcehijmopqrt", "abcdfijkopqt"]},
+    "water": {"woodTop": "#8A6542", "woodBottom": "#664629", "ink": "#FFF3D6", "edge": "#1C6E96", "cloud": "#E6FAFA", "cloudMark": "#3A2415", "maps": ["bcdefgilnq", "bdefghinot", "abgiklmnop", "acdefghkpqr", "abcdefjknot", "abghimpqrst", "ceghijklnqst", "bdgijklmnqst", "bcdefgikmnst"]},
+    "earth": {"woodTop": "#7E5F40", "woodBottom": "#5A412A", "ink": "#FFF0CB", "edge": "#9A5B34", "cloud": "#F7E3BC", "cloudMark": "#3A2415", "maps": ["dehinopqrs", "egjlnopqrs", "bcfglpqrst", "acefghijkns", "cfghjmoqrst", "cdejkopqrst", "abdfiklmnoqs", "bfghjkopqrst", "abcgiklmnoqt"]},
+    "air": {"woodTop": "#8A6845", "woodBottom": "#68492D", "ink": "#FFF3DC", "edge": "#6FA9DB", "cloud": "#FFFFFF", "cloudMark": "#3A2415", "maps": ["abfhklmnoq", "afghilnopq", "adfgilmnoq", "cdgijklmnqs", "dehjlmnopqt", "abghklnqrst", "acfghiknprst", "abcdefhjklop", "abcdeiklmnos"]},
+    "spark": {"woodTop": "#4A4F5C", "woodBottom": "#2E323C", "ink": "#FFE9A8", "edge": "#F2B91E", "cloud": "#4D5874", "cloudMark": "#FFFFFF", "maps": ["defghjmnos", "efghijkost", "cefghijkmp", "abcdefhklqr", "cghiknpqrst", "bcgiklmnopr", "aefgijkmnpqr", "bdefghinoqrs", "egijklmoprst"]},
+    "frost": {"woodTop": "#607288", "woodBottom": "#435367", "ink": "#FFFFFF", "edge": "#5E9CC4", "cloud": "#FFFFFF", "cloudMark": "#3A2415", "maps": ["bcgkloqrst", "cghlnpqrst", "afghijkopq", "abcdegilnst", "cdfghjmnort", "abcefhijmor", "efhijklmoqst", "bcfhkmopqrst", "adefjklmnops"]},
+    "light": {"woodTop": "#8F6031", "woodBottom": "#6B4420", "ink": "#FFF6DC", "edge": "#D99A2B", "cloud": "#FFFFFF", "cloudMark": "#3A2415", "maps": ["abcdegilnq", "abcdginors", "abfklmprst", "aefghijkmpq", "bcdfgijkopq", "bcdiklmnoqs", "cdgijklmnqst", "acfghilnopqr", "bcdefgikmnps"]},
+    "dusk": {"woodTop": "#3E3550", "woodBottom": "#272138", "ink": "#E6DEFF", "edge": "#1F1B42", "cloud": "#5E5594", "cloudMark": "#FFFFFF", "maps": ["afglnopqrs", "acfhijklmq", "dgilmnpqst", "afghknpqrst", "abcdgijklmq", "bcdefgikpqr", "adfijklnqrst", "efhjklmnoprt", "abcdegjlnoqs"]},
+    "crystal": {"woodTop": "#5A3E63", "woodBottom": "#3A2743", "ink": "#F4DDFF", "edge": "#8E4FC4", "cloud": "#6B4E8F", "cloudMark": "#FFFFFF", "maps": ["abcdegjost", "dfghijkmpq", "eijmopqrst", "egijlnpqrst", "abcdefhjklp", "abcdegilnos", "acfghijlnrst", "efijklmoprst", "abcdfijlmnqs"]},
+    "spore": {"woodTop": "#5E4A3A", "woodBottom": "#3F3026", "ink": "#F7E3CB", "edge": "#7A3B3F", "cloud": "#A9C7A8", "cloudMark": "#3A2415", "maps": ["abcdegilpq", "acfghijlns", "afglmnopqs", "dhijklmoprs", "acdefghjlqr", "abcdegjorst", "afhiklmoprst", "afgjkmopqrst", "abcdefhlmnpq"]},
+    "dream": {"woodTop": "#80618E", "woodBottom": "#5F4870", "ink": "#FFFFFF", "edge": "#8B78CF", "cloud": "#FFFFFF", "cloudMark": "#3A2415", "maps": ["ejkmopqrst", "ehjmnopqrt", "abcdefhjkp", "cfhklmnoprt", "bdefghilnst", "abcdegimnos", "dghijkopqrst", "bchjklmnoprt", "abcfhijkmprs"]},
+    "echo": {"woodTop": "#6A3F36", "woodBottom": "#462822", "ink": "#FFE9CF", "edge": "#17665E", "cloud": "#D8F3EA", "cloudMark": "#3A2415", "maps": ["acdefghjlq", "abfkloqrst", "ceghijlopq", "cdehklmnopr", "bcdijkmnpqr", "abcdefhkpqr", "abcgiklmnoqs", "bcdefhkmnpqr", "acefghijkmor"]},
+    "wonder": {"woodTop": "#8A5A7E", "woodBottom": "#613E5B", "ink": "#FFF0FA", "edge": "#C2559A", "cloud": "#FFFFFF", "cloudMark": "#3A2415", "maps": ["acfghijmrs", "abcdgijmns", "cfghlnqrst", "dfghijmoqrt", "bfgkmopqrst", "afgilmnopqs", "abcdefhjkopq", "bcfhikmpqrst", "defikmnopqrt"]}
+  },
+  "charms": {
+    "tooth": {"name": "Hot Tooth", "text": "20% chance to burn", "icon": "fire"},
+    "sting": {"name": "Stinger", "text": "20% chance to numb", "icon": "lightning"},
+    "eye": {"name": "Keen Eye", "text": "Crits 3x as often", "icon": "eye"},
+    "heart": {"name": "Big Heart", "text": "20% more health", "icon": "heart"},
+    "fern": {"name": "Sip Fern", "text": "Your hits heal you", "icon": "leaf"},
+    "fang": {"name": "Glass Fang", "text": "+40% hit, +20% hurt", "icon": "tooth"},
+    "coat": {"name": "Thorn Coat", "text": "Attackers get hurt", "icon": "shield"},
+    "echo": {"name": "Echo Stone", "text": "Crits hit twice", "icon": "music-notes"},
+    "prism": {"name": "Prism", "text": "Never hit weakly", "icon": "diamond"},
+    "moon": {"name": "Cruel Moon", "text": "+50% if foe is ill", "icon": "moon-stars"},
+    "crown": {"name": "Honey Crown", "text": "Befriend 20% more", "icon": "crown"},
+    "boots": {"name": "Swift Boots", "text": "You always go first", "icon": "sneaker"},
+    "map": {"name": "Old Map", "text": "New rooms heal more", "icon": "map-trifold"},
+    "breath": {"name": "Last Breath", "text": "Once in each realm", "icon": "wind"},
+    "coin": {"name": "Lucky Coin", "text": "Twice the coins", "icon": "coin"},
+    "book": {"name": "Old Book", "text": "50% more XP", "icon": "book-open"},
+    "ring": {"name": "Soul Ring", "text": "Own element +30%", "icon": "circle-dashed"},
+    "fuse": {"name": "Slow Fuse", "text": "+10% every turn", "icon": "bomb"}
+  },
+  "charmUses": {
+    "hit": {"name": "Hit harder", "icon": "sword", "color": "#F2A98C", "charms": ["tooth", "sting", "eye", "boots", "fang", "echo", "prism", "moon", "ring", "fuse"]},
+    "live": {"name": "Stay alive", "icon": "shield", "color": "#A9D98F", "charms": ["fern", "heart", "coat", "breath"]},
+    "way": {"name": "On the way", "icon": "map-trifold", "color": "#F6D27A", "charms": ["crown", "book", "coin", "map"]}
+  },
+  "seeds": [
+    {"name": "Heart Seed", "text": "+6 health", "stat": "hp", "plus": 6},
+    {"name": "Claw Seed", "text": "+2 attack", "stat": "atk", "plus": 2},
+    {"name": "Bark Seed", "text": "+2 defence", "stat": "def", "plus": 2}
+  ],
+  "camp": {
+    "vigor": {"name": "Vigor", "text": "+4% health", "most": 10, "price": 20},
+    "might": {"name": "Might", "text": "+3% hit", "most": 10, "price": 20},
+    "pouch": {"name": "Pouch", "text": "+1 of each item", "most": 3, "price": 25},
+    "purse": {"name": "Purse", "text": "+6 coins", "most": 3, "price": 15},
+    "keep": {"name": "Keepsake", "text": "Start with a charm", "most": 2, "price": 100},
+    "pal": {"name": "Company", "text": "A friend comes too", "most": 3, "price": 50}
+  },
+  "events": [
+    {"name": "Moon pool", "line": "It glows, but it bites.", "choice": "Reach in", "text": "Charm, -30% health"},
+    {"name": "Lost creature", "line": "It looks hungry.", "choice": "Feed it", "text": "Needs 1 berry"},
+    {"name": "Old shrine", "line": "It hums for coins.", "choice": "Offer", "text": "8 coins, +1 level"}
+  ],
+  "rooms": {
+    "shop": {"icon": "storefront", "name": "Shop"},
+    "chest": {"icon": "treasure-chest", "name": "Chest"},
+    "grove": {"icon": "campfire", "name": "Grove"},
+    "event": {"icon": "question", "name": "Event"},
+    "elite": {"icon": "sword", "name": "Elite"},
+    "legend": {"icon": "crown", "name": "Legend"}
+  }
+}
