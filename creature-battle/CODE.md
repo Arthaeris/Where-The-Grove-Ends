@@ -63,7 +63,7 @@ With a simple computer player, a first run with no upgrades ends on average in r
 
 ### Recipes
 
-- **New creature line:** put the pictures in place, then add `"Newkit > Newbeast"` to `families.<element>`, and run
+- **New creature line:** put the pictures in place (4 sets of cutouts), then add `"Newkit > Newbeast"` to `families.<element>`, and run
   `python3 tools/bake_dex.py` for the creature book. Without that the book shows a paw in its place. An element has room for 15 creatures.
 - **Easier or harder:** change `difficulty[].factor` by 0.05 at a time, or `foeGrowth` for the later realms.
 - **New charm:** add it to `charms` and to one group in `charmUses`, and its effect to the code with `has(r, "id")`.
@@ -87,7 +87,8 @@ If you change what a code holds, raise its version number in both places and kee
 | Path | Size | Used for |
 |---|---|---|
 | `cutouts/<name>.png` | 330 x 330 | Foe, map card, trading card, creature book. Looks left |
-| `cutouts-right/<name>.png` | 330 x 330 | The player's creature in the arena. Looks right |
+| `cutouts-right/<name>.png` | 330 x 330 | The player's creature in the arena outside of fights. Looks right |
+| `cutouts-back/<name>.png` | 396 x 396 | The player's creature in fights, seen from behind at an angle, looking to the right (view 9 of 16, counted from 0, of the turning pictures) |
 | `cutouts-small/<name>.png` | 162 x 162 | Player and creatures on the map, team tiles, evolution line |
 | `maps/<element>-<0 to 8>.jpg` | 1116 x 1074 | Whole map background with the stands and paths drawn in |
 | `scenes/arena-<element>.jpg`, `card-`, `wood-` | | Arena, picture on the card, table behind a screen |

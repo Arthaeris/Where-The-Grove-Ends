@@ -2,7 +2,7 @@
   "about": [
     "Data of the Creature Battle widget. The widget fetches this file and keeps a copy, so a change here reaches the game with no new version of the widget.",
     "Saves hold the names of creatures and the keys of elements, charms and camp upgrades: add new ones freely, but never rename or delete one.",
-    "Each creature needs its pictures, named in small letters: cutouts/<name>.png, cutouts-right/<name>.png (330 x 330) and cutouts-small/<name>.png (162 x 162).",
+    "Each creature needs its pictures, named in small letters: cutouts/<name>.png, cutouts-right/<name>.png (330 x 330), cutouts-back/<name>.png (396 x 396) and cutouts-small/<name>.png (162 x 162).",
     "CODE.md beside this file explains the fields and the code."
   ],
   "version": 1,
