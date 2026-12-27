@@ -1,0 +1,1234 @@
+[
+ {
+  "id": "mossling",
+  "name": "Mossling",
+  "element": "nature",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "mossprig",
+  "name": "Mossprig",
+  "element": "nature",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "elderbloom",
+  "name": "Elderbloom",
+  "element": "nature",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "emberkit",
+  "name": "Emberkit",
+  "element": "fire",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "cindervix",
+  "name": "Cindervix",
+  "element": "fire",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "solaryx",
+  "name": "Solaryx",
+  "element": "fire",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "puddlepip",
+  "name": "Puddlepip",
+  "element": "water",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "brookfin",
+  "name": "Brookfin",
+  "element": "water",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "tidecrest",
+  "name": "Tidecrest",
+  "element": "water",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "pebbluff",
+  "name": "Pebbluff",
+  "element": "earth",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "cragwool",
+  "name": "Cragwool",
+  "element": "earth",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "glimmoth",
+  "name": "Glimmoth",
+  "element": "light",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "lunarwing",
+  "name": "Lunarwing",
+  "element": "light",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "whiffle",
+  "name": "Whiffle",
+  "element": "air",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "galecrest",
+  "name": "Galecrest",
+  "element": "air",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "zibble",
+  "name": "Zibble",
+  "element": "spark",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "boltwhip",
+  "name": "Boltwhip",
+  "element": "spark",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "flurribun",
+  "name": "Flurribun",
+  "element": "frost",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "rimehorn",
+  "name": "Rimehorn",
+  "element": "frost",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "hoolet",
+  "name": "Hoolet",
+  "element": "dusk",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "nightveil",
+  "name": "Nightveil",
+  "element": "dusk",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "prismite",
+  "name": "Prismite",
+  "element": "crystal",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "geodome",
+  "name": "Geodome",
+  "element": "crystal",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "puffcap",
+  "name": "Puffcap",
+  "element": "spore",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "veilshroom",
+  "name": "Veilshroom",
+  "element": "spore",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "dozling",
+  "name": "Dozling",
+  "element": "dream",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "reverine",
+  "name": "Reverine",
+  "element": "dream",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "squeakit",
+  "name": "Squeakit",
+  "element": "echo",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "resonyx",
+  "name": "Resonyx",
+  "element": "echo",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "fernlet",
+  "name": "Fernlet",
+  "element": "nature",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "frondeer",
+  "name": "Frondeer",
+  "element": "nature",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "verdantler",
+  "name": "Verdantler",
+  "element": "nature",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "withorn",
+  "name": "Withorn",
+  "element": "nature",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "budcub",
+  "name": "Budcub",
+  "element": "nature",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "peonarch",
+  "name": "Peonarch",
+  "element": "nature",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "mantiflora",
+  "name": "Mantiflora",
+  "element": "nature",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "annuroboros",
+  "name": "Annuroboros",
+  "element": "nature",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "cactot",
+  "name": "Cactot",
+  "element": "nature",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "saguardian",
+  "name": "Saguardian",
+  "element": "nature",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "ashlet",
+  "name": "Ashlet",
+  "element": "fire",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "phoenara",
+  "name": "Phoenara",
+  "element": "fire",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "sootshrike",
+  "name": "Sootshrike",
+  "element": "fire",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "kilnub",
+  "name": "Kilnub",
+  "element": "fire",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "kilnward",
+  "name": "Kilnward",
+  "element": "fire",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "kilnossus",
+  "name": "Kilnossus",
+  "element": "fire",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "magmadillo",
+  "name": "Magmadillo",
+  "element": "fire",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "calderagon",
+  "name": "Calderagon",
+  "element": "fire",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "lavalamb",
+  "name": "Lavalamb",
+  "element": "fire",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "magmaram",
+  "name": "Magmaram",
+  "element": "fire",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "dribblub",
+  "name": "Dribblub",
+  "element": "water",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "undulo",
+  "name": "Undulo",
+  "element": "water",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "maelstrusk",
+  "name": "Maelstrusk",
+  "element": "water",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "selkira",
+  "name": "Selkira",
+  "element": "water",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "jellumi",
+  "name": "Jellumi",
+  "element": "water",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "cathedrel",
+  "name": "Cathedrel",
+  "element": "water",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "crabernacle",
+  "name": "Crabernacle",
+  "element": "water",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "abyssaline",
+  "name": "Abyssaline",
+  "element": "water",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "tadpool",
+  "name": "Tadpool",
+  "element": "water",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "monsoad",
+  "name": "Monsoad",
+  "element": "water",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "terracub",
+  "name": "Terracub",
+  "element": "earth",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "ursandstone",
+  "name": "Ursandstone",
+  "element": "earth",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "megalursa",
+  "name": "Megalursa",
+  "element": "earth",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "fossipup",
+  "name": "Fossipup",
+  "element": "earth",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "amberhound",
+  "name": "Amberhound",
+  "element": "earth",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "duneray",
+  "name": "Duneray",
+  "element": "earth",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "ossuhowl",
+  "name": "Ossuhowl",
+  "element": "earth",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "pebblin",
+  "name": "Pebblin",
+  "element": "earth",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "pangolith",
+  "name": "Pangolith",
+  "element": "earth",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "orogenon",
+  "name": "Orogenon",
+  "element": "earth",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "breezel",
+  "name": "Breezel",
+  "element": "air",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "zephyrret",
+  "name": "Zephyrret",
+  "element": "air",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "empyrrel",
+  "name": "Empyrrel",
+  "element": "air",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "pappuss",
+  "name": "Pappuss",
+  "element": "air",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "dandelynx",
+  "name": "Dandelynx",
+  "element": "air",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "thistlynx",
+  "name": "Thistlynx",
+  "element": "air",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "origrue",
+  "name": "Origrue",
+  "element": "air",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "nimbaleen",
+  "name": "Nimbaleen",
+  "element": "air",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "tempestral",
+  "name": "Tempestral",
+  "element": "air",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "whirligig",
+  "name": "Whirligig",
+  "element": "air",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "aeronatta",
+  "name": "Aeronatta",
+  "element": "air",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "fizzkit",
+  "name": "Fizzkit",
+  "element": "spark",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "ampurr",
+  "name": "Ampurr",
+  "element": "spark",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "raijaguar",
+  "name": "Raijaguar",
+  "element": "spark",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "sparrowatt",
+  "name": "Sparrowatt",
+  "element": "spark",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "falcohm",
+  "name": "Falcohm",
+  "element": "spark",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "peavolt",
+  "name": "Peavolt",
+  "element": "spark",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "arcstag",
+  "name": "Arcstag",
+  "element": "spark",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "galvanaga",
+  "name": "Galvanaga",
+  "element": "spark",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "ohmite",
+  "name": "Ohmite",
+  "element": "spark",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "termitesla",
+  "name": "Termitesla",
+  "element": "spark",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "icicub",
+  "name": "Icicub",
+  "element": "frost",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "drakicle",
+  "name": "Drakicle",
+  "element": "frost",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "glaciathan",
+  "name": "Glaciathan",
+  "element": "frost",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "auroradrake",
+  "name": "Auroradrake",
+  "element": "frost",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "narwee",
+  "name": "Narwee",
+  "element": "frost",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "narwhalberd",
+  "name": "Narwhalberd",
+  "element": "frost",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "ermyst",
+  "name": "Ermyst",
+  "element": "frost",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "boreowl",
+  "name": "Boreowl",
+  "element": "frost",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "frostitch",
+  "name": "Frostitch",
+  "element": "frost",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "arachill",
+  "name": "Arachill",
+  "element": "frost",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "foalight",
+  "name": "Foalight",
+  "element": "light",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "lumare",
+  "name": "Lumare",
+  "element": "light",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "solstallion",
+  "name": "Solstallion",
+  "element": "light",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "dapplehog",
+  "name": "Dapplehog",
+  "element": "light",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "sunspine",
+  "name": "Sunspine",
+  "element": "light",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "eclipsine",
+  "name": "Eclipsine",
+  "element": "light",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "cygnalux",
+  "name": "Cygnalux",
+  "element": "light",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "heliarch",
+  "name": "Heliarch",
+  "element": "light",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "glimnow",
+  "name": "Glimnow",
+  "element": "light",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "solamola",
+  "name": "Solamola",
+  "element": "light",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "cawlet",
+  "name": "Cawlet",
+  "element": "dusk",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "duskrook",
+  "name": "Duskrook",
+  "element": "dusk",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "omenkit",
+  "name": "Omenkit",
+  "element": "dusk",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "fortunyx",
+  "name": "Fortunyx",
+  "element": "dusk",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "hexlynx",
+  "name": "Hexlynx",
+  "element": "dusk",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "lampangler",
+  "name": "Lampangler",
+  "element": "dusk",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "noctregent",
+  "name": "Noctregent",
+  "element": "dusk",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "umbat",
+  "name": "Umbat",
+  "element": "dusk",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "umbrellion",
+  "name": "Umbrellion",
+  "element": "dusk",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "umbrarch",
+  "name": "Umbrarch",
+  "element": "dusk",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "quartzling",
+  "name": "Quartzling",
+  "element": "crystal",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "quartzal",
+  "name": "Quartzal",
+  "element": "crystal",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "quartzalcoatl",
+  "name": "Quartzalcoatl",
+  "element": "crystal",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "chipmica",
+  "name": "Chipmica",
+  "element": "crystal",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "garnetail",
+  "name": "Garnetail",
+  "element": "crystal",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "sapphirrel",
+  "name": "Sapphirrel",
+  "element": "crystal",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "obsidiraptor",
+  "name": "Obsidiraptor",
+  "element": "crystal",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "geckore",
+  "name": "Geckore",
+  "element": "crystal",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "opalisk",
+  "name": "Opalisk",
+  "element": "crystal",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "basilustre",
+  "name": "Basilustre",
+  "element": "crystal",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "morelet",
+  "name": "Morelet",
+  "element": "spore",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "mycelurk",
+  "name": "Mycelurk",
+  "element": "spore",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "moreldritch",
+  "name": "Moreldritch",
+  "element": "spore",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "truffloof",
+  "name": "Truffloof",
+  "element": "spore",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "boaletus",
+  "name": "Boaletus",
+  "element": "spore",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "truffleur",
+  "name": "Truffleur",
+  "element": "spore",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "amanitaur",
+  "name": "Amanitaur",
+  "element": "spore",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "myconch",
+  "name": "Myconch",
+  "element": "spore",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "fungastropod",
+  "name": "Fungastropod",
+  "element": "spore",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "mycastle",
+  "name": "Mycastle",
+  "element": "spore",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "napir",
+  "name": "Napir",
+  "element": "dream",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "somnapir",
+  "name": "Somnapir",
+  "element": "dream",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "bakuverie",
+  "name": "Bakuverie",
+  "element": "dream",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "pillowisp",
+  "name": "Pillowisp",
+  "element": "dream",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "daydrifter",
+  "name": "Daydrifter",
+  "element": "dream",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "nightmarrow",
+  "name": "Nightmarrow",
+  "element": "dream",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "carouselle",
+  "name": "Carouselle",
+  "element": "dream",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "somnuluna",
+  "name": "Somnuluna",
+  "element": "dream",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "dozzybee",
+  "name": "Dozzybee",
+  "element": "dream",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "queensomnia",
+  "name": "Queensomnia",
+  "element": "dream",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "trillet",
+  "name": "Trillet",
+  "element": "echo",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "arpeggi",
+  "name": "Arpeggi",
+  "element": "echo",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "lyrasol",
+  "name": "Lyrasol",
+  "element": "echo",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "tamarimba",
+  "name": "Tamarimba",
+  "element": "echo",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "timpanzee",
+  "name": "Timpanzee",
+  "element": "echo",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "gongorilla",
+  "name": "Gongorilla",
+  "element": "echo",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "carillion",
+  "name": "Carillion",
+  "element": "echo",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "crickling",
+  "name": "Crickling",
+  "element": "echo",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "fiddlehop",
+  "name": "Fiddlehop",
+  "element": "echo",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "stradivicket",
+  "name": "Stradivicket",
+  "element": "echo",
+  "stage": 3,
+  "legend": false
+ },
+ {
+  "id": "whimlet",
+  "name": "Whimlet",
+  "element": "wonder",
+  "stage": 1,
+  "legend": false
+ },
+ {
+  "id": "fernwhim",
+  "name": "Fernwhim",
+  "element": "nature",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "pyrewhim",
+  "name": "Pyrewhim",
+  "element": "fire",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "tidewhim",
+  "name": "Tidewhim",
+  "element": "water",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "cragwhim",
+  "name": "Cragwhim",
+  "element": "earth",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "galewhim",
+  "name": "Galewhim",
+  "element": "air",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "voltwhim",
+  "name": "Voltwhim",
+  "element": "spark",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "rimewhim",
+  "name": "Rimewhim",
+  "element": "frost",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "dawnwhim",
+  "name": "Dawnwhim",
+  "element": "light",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "gloamwhim",
+  "name": "Gloamwhim",
+  "element": "dusk",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "gemwhim",
+  "name": "Gemwhim",
+  "element": "crystal",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "sporewhim",
+  "name": "Sporewhim",
+  "element": "spore",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "lullwhim",
+  "name": "Lullwhim",
+  "element": "dream",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "chimewhim",
+  "name": "Chimewhim",
+  "element": "echo",
+  "stage": 2,
+  "legend": false
+ },
+ {
+  "id": "primaloom",
+  "name": "Primaloom",
+  "element": "wonder",
+  "stage": 1,
+  "legend": true
+ },
+ {
+  "id": "ancestree",
+  "name": "Ancestree",
+  "element": "wonder",
+  "stage": 1,
+  "legend": true
+ }
+]
