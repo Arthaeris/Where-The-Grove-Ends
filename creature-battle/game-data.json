@@ -159,5 +159,21 @@
     "event": {"icon": "question", "name": "Event"},
     "elite": {"icon": "sword", "name": "Elite"},
     "legend": {"icon": "crown", "name": "Legend"}
+  },
+  "sheets": {
+    "wonder": ["Whimlet", "Primaloom", "Ancestree"],
+    "nature": ["Mossling", "Mossprig", "Elderbloom", "Cactot", "Saguardian", "Fernlet", "Frondeer", "Verdantler", "Withorn", "Budcub", "Peonarch", "Mantiflora", "Fernwhim", "Annuroboros"],
+    "fire": ["Emberkit", "Cindervix", "Solaryx", "Lavalamb", "Magmaram", "Ashlet", "Phoenara", "Sootshrike", "Kilnub", "Kilnward", "Kilnossus", "Magmadillo", "Pyrewhim", "Calderagon"],
+    "water": ["Puddlepip", "Brookfin", "Tidecrest", "Tadpool", "Monsoad", "Dribblub", "Undulo", "Maelstrusk", "Selkira", "Jellumi", "Cathedrel", "Crabernacle", "Tidewhim", "Abyssaline"],
+    "earth": ["Pebbluff", "Cragwool", "Pebblin", "Pangolith", "Terracub", "Ursandstone", "Megalursa", "Fossipup", "Ossuhowl", "Amberhound", "Duneray", "Cragwhim", "Orogenon"],
+    "air": ["Whiffle", "Galecrest", "Whirligig", "Aeronatta", "Breezel", "Zephyrret", "Empyrrel", "Pappuss", "Dandelynx", "Thistlynx", "Origrue", "Nimbaleen", "Galewhim", "Tempestral"],
+    "spark": ["Zibble", "Boltwhip", "Ohmite", "Termitesla", "Fizzkit", "Ampurr", "Raijaguar", "Sparrowatt", "Falcohm", "Peavolt", "Arcstag", "Voltwhim", "Galvanaga"],
+    "frost": ["Flurribun", "Rimehorn", "Frostitch", "Arachill", "Icicub", "Drakicle", "Glaciathan", "Auroradrake", "Narwee", "Narwhalberd", "Ermyst", "Rimewhim", "Boreowl"],
+    "light": ["Glimmoth", "Lunarwing", "Glimnow", "Solamola", "Foalight", "Lumare", "Solstallion", "Dapplehog", "Sunspine", "Eclipsine", "Cygnalux", "Dawnwhim", "Heliarch"],
+    "dusk": ["Hoolet", "Nightveil", "Umbat", "Umbrellion", "Cawlet", "Duskrook", "Noctregent", "Omenkit", "Fortunyx", "Hexlynx", "Lampangler", "Gloamwhim", "Umbrarch"],
+    "crystal": ["Prismite", "Geodome", "Geckore", "Opalisk", "Basilustre", "Quartzling", "Quartzal", "Quartzalcoatl", "Chipmica", "Garnetail", "Sapphirrel", "Obsidiraptor", "Gemwhim"],
+    "spore": ["Puffcap", "Veilshroom", "Myconch", "Fungastropod", "Mycastle", "Morelet", "Mycelurk", "Moreldritch", "Truffloof", "Boaletus", "Truffleur", "Amanitaur", "Sporewhim"],
+    "dream": ["Dozling", "Reverine", "Dozzybee", "Queensomnia", "Napir", "Somnapir", "Bakuverie", "Pillowisp", "Daydrifter", "Nightmarrow", "Carouselle", "Lullwhim", "Somnuluna"],
+    "echo": ["Squeakit", "Resonyx", "Crickling", "Fiddlehop", "Stradivicket", "Trillet", "Arpeggi", "Lyrasol", "Tamarimba", "Timpanzee", "Gongorilla", "Carillion", "Chimewhim"]
   }
 }

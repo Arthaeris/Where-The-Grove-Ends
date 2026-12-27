@@ -17,7 +17,7 @@ reaches the game with no new version of the widget. With no internet it plays on
 2. A new creature needs its three pictures **before** its name goes into the data.
 3. Keep `"version": 1`. The widget refuses any other number. Raise it only together with a new widget that knows the new shape.
 4. `game-data.json` must stay valid JSON, without comments. If it is broken, the widget keeps its old copy, but a newly placed widget cannot start.
-5. Data and save share 64 KB. The data takes about 12 KB of that, a long run about 4 KB.
+5. Data and save share 64 KB. The data takes about 14 KB of that, a long run about 4 KB.
 6. Icons are names from Phosphor Icons (`paw-print`, `fire`). Colors are `#RRGGBB`.
 
 ## game-data.json
@@ -39,6 +39,7 @@ reaches the game with no new version of the widget. With no internet it plays on
 | `camp` | Upgrades between runs: `most` (highest level), `price` (dust for level 1, twice that for level 2, and so on). What they do is in the code: search for `up.id` |
 | `events` | The three event rooms, in the order that the code knows (action `deal`, function `eventOff`) |
 | `rooms` | Name and icon of the kinds of rooms |
+| `sheets` | Written by `tools/bake_dex.py`: which creature is in which cell of `dex/<element>.jpg` (3 columns, row by row) |
 
 ### balance
 
@@ -56,11 +57,13 @@ reaches the game with no new version of the widget. With no internet it plays on
 | `bondSteps` | Bond points at which a starter begins one level higher |
 | `bodySize` | Base for the values of a creature by its stage. Each creature differs by up to 18% from it, fixed by its name |
 
+The base values in the creature book are `bodySize` with that difference, before level and luck.
 With a simple computer player, a first run with no upgrades ends on average in realm 4.3 (Easy), 3.0 (Normal) or 2.2 (Hard).
 
 ### Recipes
 
-- **New creature line:** put the pictures in place, then add `"Newkit > Newbeast"` to `families.<element>`.
+- **New creature line:** put the pictures in place, then add `"Newkit > Newbeast"` to `families.<element>`, and run
+  `python3 tools/bake_dex.py` for the creature book. Without that the book shows a paw in its place. An element has room for 15 creatures.
 - **Easier or harder:** change `difficulty[].factor` by 0.05 at a time, or `foeGrowth` for the later realms.
 - **New charm:** add it to `charms` and to one group in `charmUses`, and its effect to the code with `has(r, "id")`.
 - **New realm element:** needs entries in `elements`, `families`, `realms`, `bosses` and `whimletForms`, and all its pictures.
@@ -71,11 +74,12 @@ With a simple computer player, a first run with no upgrades ends on average in r
 
 | Path | Size | Used for |
 |---|---|---|
-| `cutouts/<name>.png` | 330 x 330 | Foe, map card, trading card. Looks left |
+| `cutouts/<name>.png` | 330 x 330 | Foe, map card, trading card, creature book. Looks left |
 | `cutouts-right/<name>.png` | 330 x 330 | The player's creature in the arena. Looks right |
 | `cutouts-small/<name>.png` | 162 x 162 | Player on the map, team tiles |
 | `maps/<element>-<0 to 8>.jpg` | 1116 x 1074 | Whole map background with the stands and paths drawn in |
 | `scenes/arena-<element>.jpg`, `card-`, `wood-` | | Arena, picture on the card, table behind a screen |
+| `dex/<element>.jpg` | 978 x 285 per row | All creatures of an element in one picture, for the creature book. Made by `tools/bake_dex.py` |
 | `props/<kind>.png` | 330 x 330 | Things in rooms: `chest shop grove event elite legend gift camp` |
 
 `creatures/`, `thumbs/`, `creatures.json`, `maps/<element>-battle.jpg` and `maps/<element>-paper.jpg` are not used by the widget.
@@ -86,6 +90,8 @@ If you redraw a map with other rooms, change its string too. At most 8 pictures 
 
 ## The code, from top to bottom
 
+Spaces are left out of `widget.js` to stay under 64 KB. Any code formatter puts them back. Names and comments are complete.
+
 | Part | What it does |
 |---|---|
 | Comment at the top | How it works, the save with its short keys, names, the tap rule |
@@ -95,7 +101,8 @@ If you redraw a map with other rooms, change its string too. At most 8 pictures 
 | PROGRESS | `turn` (one turn of a fight), `won`, `grow` (levels, evolution), `offerFor` (rewards), `befriendOdds` |
 | THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names), `act` (wraps each action: open, change, store) |
 | LOOK | Small helpers: `t` text, `fit` text that may shrink, `pic`, `icon`, `box`, `bar`, `tap` (a control), `idle` (no control), `page` |
-| SCREENS | `battlePage`, `placePage` (menu, rewards, shop, grove, event, end), `mapPage`, `teamPage`, `cardPage`, `charmsPage`, `campPage`, `friendsPage` |
+| SCREENS | `battlePage`, `placePage` (menu, rewards, shop, grove, event, end), `mapPage`, `teamPage`, `cardPage`, `charmsPage`, `campPage`, `fullPage` (full team: who makes room?) |
+| THE CREATURE BOOK | `bookPage` (elements), `kinPage` (creatures of one), `entryPage` (base values, evolution, start with it) |
 | `widget` | `load` (fetch data), `render` (pick the page), `actions` (one per kind of tap) |
 
 Things that are easy to break:
@@ -105,5 +112,6 @@ Things that are easy to break:
 - **Two copies of the save.** `ctx.state.save` is the real one, `storage` has a copy. If a new version resets the state, `load` brings the save back.
 - **`ctx.state.data` is shared.** Never change it in the rules. Copy a list before it goes into a creature (see `fullSet`).
 - **Health bars show true values.** No steps, no rounding.
+- **Starters** are exactly the names in the save's `dex`, in the form that was found. Bond counts for the whole line, by its first form.
 - **Limits:** `widget.js` 64 KB, state 64 KB, 8 pictures per screen, no animation or timer between taps.
 - **Sizes:** iOS always offers all widget sizes. The three smaller ones only show a card that points to the big one (`note`).
