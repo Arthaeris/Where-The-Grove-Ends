@@ -39,6 +39,7 @@ reaches the game with no new version of the widget. With no internet it plays on
 | `camp` | Upgrades between runs: `most` (highest level), `price` (dust for level 1, twice that for level 2, and so on). What they do is in the code: search for `up.id` |
 | `events` | The three event rooms, in the order that the code knows (action `deal`, function `eventOff`) |
 | `rooms` | Name and icon of the kinds of rooms |
+| `order` | Written by `tools/bake_dex.py`: the number of each creature in backup codes. **Only add at the end**, or old codes give wrong creatures |
 | `sheets` | Written by `tools/bake_dex.py`: which creature is in which cell of `dex/<element>.jpg` (3 columns, row by row) |
 
 ### balance
@@ -67,6 +68,17 @@ With a simple computer player, a first run with no upgrades ends on average in r
 - **Easier or harder:** change `difficulty[].factor` by 0.05 at a time, or `foeGrowth` for the later realms.
 - **New charm:** add it to `charms` and to one group in `charmUses`, and its effect to the code with `has(r, "id")`.
 - **New realm element:** needs entries in `elements`, `families`, `realms`, `bosses` and `whimletForms`, and all its pictures.
+
+## Backup codes
+
+Menu, Settings, "Backup code" shows all that lasts between runs as up to 165 letters and digits (`backupCode` in the code). The player keeps a screenshot.
+To give a lost save back:
+
+1. Read the code from the screenshot and run `python3 tools/backup.py "ABCD EFGH ..."`. It checks the code, mends one misread character and prints the save.
+2. Compare the save with the words under the code on the screenshot (creatures, dust, runs).
+3. In `widget.js` set `RESTORE = { id: "<any new text>", save: <the printed save> }` and update the widget. `load` puts it in place of the save there, once for each `id`.
+
+If you change what a code holds, raise its version number in both places and keep the old way of reading. Never change the order of `camp` or `order`.
 
 ## Pictures
 
@@ -99,7 +111,7 @@ Spaces are left out of `widget.js` to stay under 64 KB. Any code formatter puts 
 | RULES | `stats`, `moveOf`, `effect`, `tough`, `damage` (average, also shown on the tiles), `bestMove`, `strike` (one hit with luck) |
 | THE MAP | `newRealm` picks element and map, puts the legend farthest away; `doors` are the rooms in reach |
 | PROGRESS | `turn` (one turn of a fight), `won`, `grow` (levels, evolution), `offerFor` (rewards), `befriendOdds` |
-| THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names), `act` (wraps each action: open, change, store) |
+| THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names), `backupCode`, `RESTORE`, `act` (wraps each action: open, change, store) |
 | LOOK | Small helpers: `t` text, `fit` text that may shrink, `pic`, `icon`, `box`, `bar`, `tap` (a control), `idle` (no control), `page` |
 | SCREENS | `battlePage`, `placePage` (menu, rewards, shop, grove, event, end), `mapPage`, `teamPage`, `cardPage`, `charmsPage`, `campPage`, `fullPage` (full team: who makes room?) |
 | THE CREATURE BOOK | `bookPage` (elements), `kinPage` (creatures of one), `entryPage` (base values, evolution, start with it) |

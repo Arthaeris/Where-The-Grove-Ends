@@ -1,8 +1,9 @@
-"""Bakes the picture sheets of the creature book: dex/<element>.jpg, one per element, and writes "sheets" into game-data.json.
+"""Bakes the picture sheets of the creature book: dex/<element>.jpg, one per element, and writes "sheets" and "order" into game-data.json.
 
 Why: a widget may load 8 pictures per screen, but an element has 14 creatures. So one picture holds them all.
 Run it from any folder after you added creatures (needs Pillow):  python3 tools/bake_dex.py
 A sheet has 3 columns and up to 5 rows, with cells of 326 x 285 pixels (3 pixels per point). `sheets` in the data tells which creature stands in which cell.
+`order` numbers all creatures for backup codes. New ones go to its end, and nothing in it ever moves: old codes hang on it.
 """
 import json, re
 from pathlib import Path
@@ -33,9 +34,11 @@ for el, lines in data["families"].items():
     sheet.save(HERE / "dex" / f"{el}.jpg", quality=86)
     sheets[el] = names
 rows = ",\n".join(f"    {json.dumps(k)}: {json.dumps(v)}" for k, v in sheets.items())
-text = re.sub(r',\s*"sheets": \{.*?\n  \}', "", text, flags=re.S).rstrip()
+order = data.get("order", [])
+order += [n for names in sheets.values() for n in names if n not in order]
+text = re.sub(r',\s*"sheets": \{.*?\n  \}(,\s*"order": \[[^\]]*\])?', "", text, flags=re.S).rstrip()
 assert text.endswith("}")
-text = text[:-1].rstrip() + ',\n  "sheets": {\n' + rows + "\n  }\n}\n"
+text = text[:-1].rstrip() + ',\n  "sheets": {\n' + rows + '\n  },\n  "order": ' + json.dumps(order) + "\n}\n"
 json.loads(text)
 file.write_text(text)
 print("sheets:", {k: len(v) for k, v in sheets.items()})
