@@ -76,7 +76,7 @@ With a simple computer player, a first run with no upgrades ends on average in r
 |---|---|---|
 | `cutouts/<name>.png` | 330 x 330 | Foe, map card, trading card, creature book. Looks left |
 | `cutouts-right/<name>.png` | 330 x 330 | The player's creature in the arena. Looks right |
-| `cutouts-small/<name>.png` | 162 x 162 | Player on the map, team tiles |
+| `cutouts-small/<name>.png` | 162 x 162 | Player and creatures on the map, team tiles, evolution line |
 | `maps/<element>-<0 to 8>.jpg` | 1116 x 1074 | Whole map background with the stands and paths drawn in |
 | `scenes/arena-<element>.jpg`, `card-`, `wood-` | | Arena, picture on the card, table behind a screen |
 | `dex/<element>.jpg` | 978 x 285 per row | All creatures of an element in one picture, for the creature book. Made by `tools/bake_dex.py` |
@@ -86,7 +86,7 @@ With a simple computer player, a first run with no upgrades ends on average in r
 
 **Maps:** a map has 5 x 4 cells. `realms.<element>.maps[i]` says which cells have a room in `maps/<element>-<i>.jpg`:
 `a` is the top left, `e` the top right, `t` the bottom right. Maps 0 to 2 have 10 rooms (realm 1), 3 to 5 have 11 (realm 2), 6 to 8 have 12 (from realm 3).
-If you redraw a map with other rooms, change its string too. At most 8 pictures may be on one screen (a limit of widgets).
+If you redraw a map with other rooms, change its string too. At most 8 pictures may be on one screen (a limit of widgets). So the map shows pictures in 5 open rooms at most, creatures first. Others get a plain sign.
 
 ## The code, from top to bottom
 
