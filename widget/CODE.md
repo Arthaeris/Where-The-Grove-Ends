@@ -30,8 +30,9 @@ The widget fetches `game-data-2.json` when it is placed and then about twice a d
 | `bosses` | Who waits at the end of a realm. Only elements in this list can be a realm |
 | `traits` | Traits of wild elites: what they do for the foe, as boons (below) |
 | `twists` | Rules of a realm: `e` boons for the player, `f` for the foes, `rooms` that come extra, `mist` hides the rooms |
-| `charms` | Per id: `name`, `text` (`{}` is the number, times the level), `icon`, `rare` 0 to 2, `e` boons |
-| `rarities` | Name, color, weight in rewards, price |
+| `charms` | Per id: `name`, `text` (each `{}` is a value of `e` in percent, times the level, in the order of `e`), `texts` instead if each level has its own words, `icon`, `rare` 0 to 2, `e` boons, `most` the highest level (else 3), `from` the first realm that has it, `more` a line for the charms page |
+| `rarities` | Name, color, weight in rewards, `price` in realm 1 and `more` for each realm after it |
+| `ui` | Fixed texts, colors and shapes of the screens. They are here only because the code has a limit of 64 KB |
 | `items`, `seeds`, `camp`, `grove`, `events`, `rooms`, `realms` | Bag, raised values, upgrades between runs, rooms with choices (`pay` and `get`), colors and maps of the realms |
 | `sheets`, `order` | Written by `tools/bake_dex.py`. `order` gives each creature its number in backup codes: **only add at the end** |
 
@@ -40,6 +41,8 @@ The widget fetches `game-data-2.json` when it is placed and then about twice a d
 `boon(creature, run, key)` adds up all sources, and `balance.caps` limits some. A new charm needs no code if it uses these keys (0.1 is 10%):
 
 `hp def spd` values; `hit` damage, `hurt` damage taken; `crit` chance and `critx` strength of critical hits; `own` own element, `strong`, `weak` by the elements; `el_<element>` damage of one element; `burn numb sleep` chance after a hit; `ill` more against ill foes; `fuse` more each turn; `suck` heals by hits; `thorn` harms attackers; `first` goes first; `regen` health each turn; `kill` heals after a win; `low` more below half health; `full` more at full health; `open` first turn; `lone` alone in the team; `many` per member; `rich` per coins; `aim` chance to hit; `times` more hits; `safe` against effects; `slow` slows; `coins xp bench rest friend berry cheap luck dust` rewards; `pick` one more to choose; `wake` stands up again; `breath` more uses.
+
+How the numbers are used: `own`, `strong` and `critx` multiply the bonus that is there without them (1.2, 1.5 and 1.5). `aim` is added to the accuracy of the move. `thorn` and the `recoil` of a move are shares of the attacker's own health. `first`: 1 goes before all but moves that strike first, 2 before all. The numbers on screen are the real ones: `balance.caps` only stops chances at 100%. Seeds give twice as much every 5 realms (`seedPlus`). What an event costs in health is paid after a new level.
 
 ### balance
 
@@ -116,7 +119,7 @@ If you redraw a map with other rooms, change its string too. At most 8 pictures 
 
 ### The save
 
-`v` 2, `dex` found creatures, `bond` by first form, `beat` wins over legends, `up` camp, `dust`, `top` deepest realm, `best` deepest legend, `runs`, `won` crowns, `hard`, `lead` starter, `kit` start moves that the player chose, by creature (only used if it knows more than 4 at its first level; not in backup codes), `view` `at` `see` `pg` menu page, `run`.
+`v` 2, `dex` found creatures, `bond` by first form, `beat` wins over legends, `up` camp, `dust`, `top` deepest realm, `best` deepest legend, `runs`, `won` crowns, `hard`, `lead` starter, `kit` start moves that the player chose, by creature, `pals` who starts on the bench, by slot (null: empty), `slot` the bench slot that is chosen for (only used if it knows more than 4 at its first level; not in backup codes), `view` `at` `see` `pg` menu page, `run`.
 
 `run`: `realm el twist lay` (map), `rooms`, `pos`, `screen`, `from` (where Back leads), `look` (chosen member), `slot` (chosen move), `team`, `guest`, `bag`, `coins`, `charms`, `offer` and `of` (what can be chosen and why), `then` (screen after it), `learn`, `log`, `q i j pop` (the round), `turn`, `calm`, `rests rolls free` (prices), `paths`, `wins cleared dust friends found top` (summary).
 

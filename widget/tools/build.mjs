@@ -23,7 +23,7 @@ function shorten(id) { if (id.text.length < 3 || id.text === "RESTORE") return; 
 let out = src; const done = new Set; for (const [at, n, x] of edits.sort((a, b) => b[0] - a[0])) { if (done.has(at)) continue; done.add(at); out = out.slice(0, at) + x + out.slice(at + n); }
 // 2. words and functions that repeat
 const scan = (code, on) => { const S = ts.createScanner(99, false, 0, code), l = []; let k, last = 0; while ((k = S.scan()) !== 1) { if (k === 44 && ![9, 10, 11, 14, 80, 22, 24, 110].includes(last)) k = S.reScanSlashToken(); if (k === 2 || k === 3 || k === 5 || k === 4) { on(l, k, S.getTokenText(), last); continue; } on(l, k, S.getTokenText(), last); last = k; } return l; };
-const tokens = scan(out, (l, k, x) => { if (k === 2 || k === 3) return; if (k === 4) { l.push([4, "\n"]); return; } if (k === 5) { l.push([5, " "]); return; } l.push([k, x]); });
+const tokens = scan(out, (l, k, x) => { if (k === 2 || k === 3) return; if (k === 4) { l.push([4, "\n"]); return; } if (k === 5) { l.push([5, " "]); return; } l.push([k, x === "true" ? "!0" : x === "false" ? "!1" : x]); });
 const seen = {}; tokens.forEach(([k, x], i) => { if (k === 11) (seen[x] ??= []).push(i); });
 const consts = []; let c = 0; for (const [x, at] of Object.entries(seen)) { const l = at.filter(i => !/^\s*$/.test(x) && tokens.slice(i + 1).find(t => t[0] > 5)?.[1] !== ":" || tokens.slice(0, i).reverse().find(t => t[0] > 5)?.[1] === "?"); if (l.length * (x.length - 3) > x.length + 5) { const n = "$" + (c++).toString(36); consts.push(n + "=" + x); l.forEach(i => { tokens[i] = [80, n]; }); } }
 let code = tokens.map(t => t[1]).join("");
