@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Where the Grove Ends</title>
+<meta name="description" content="A creature-collecting roguelike: lead your team through one realm after another.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b3a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grove Ends">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="art/icon-192.png">
+<link rel="apple-touch-icon" href="art/icon-180.png">
+<!-- after a change: raise the number behind ?v= here and VERSION in main.js, so that browsers do not keep the old files -->
+<link rel="stylesheet" href="css/game.css?v=1">
+</head>
+<body>
+<main id="frame"><div id="stage"><div id="wait">Loading the game ...</div></div></main>
+<dialog id="saves" aria-labelledby="saves-title">
+  <h2 id="saves-title">Your save</h2>
+  <p id="saves-have"></p>
+  <h3>Keep a copy</h3>
+  <p>The code holds what lasts between runs. The file also holds the run you are in.</p>
+  <textarea id="saves-code" readonly aria-label="Your backup code"></textarea>
+  <div class="row"><button id="saves-copy">Copy code</button><button id="saves-file">Save as file</button></div>
+  <h3>Load a save</h3>
+  <p>A code from this game or from the widget (Settings, Backup code), or a file.</p>
+  <textarea id="saves-in" placeholder="Paste a code here" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="A code to load"></textarea>
+  <p id="saves-say" role="status"></p>
+  <div class="row"><label>Choose a file<input id="saves-pick" type="file" accept=".json,application/json"></label><button id="saves-load" class="main">Load it</button></div>
+  <form method="dialog" class="row"><button>Close</button></form>
+</dialog>
+<script src="js/icons.js?v=1"></script>
+<script src="js/draw.js?v=1"></script>
+<script src="js/rules/data.js?v=1"></script>
+<script src="js/rules/battle.js?v=1"></script>
+<script src="js/rules/realms.js?v=1"></script>
+<script src="js/rules/save.js?v=1"></script>
+<script src="js/screens/look.js?v=1"></script>
+<script src="js/screens/fight.js?v=1"></script>
+<script src="js/screens/map.js?v=1"></script>
+<script src="js/screens/team.js?v=1"></script>
+<script src="js/screens/camp.js?v=1"></script>
+<script src="js/screens/book.js?v=1"></script>
+<script src="js/save-code.js?v=1"></script>
+<script src="js/actions.js?v=1"></script>
+<script src="js/main.js?v=1"></script>
+</body>
+</html>

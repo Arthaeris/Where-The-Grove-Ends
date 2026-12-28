@@ -1,0 +1,27 @@
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #5b3a22; color: #fff; font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+/* the window without notch and home bar. #stage in it is the page of 342 x 554, scaled by main.js */
+#frame { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#stage { width: 342px; height: 554px; transform-origin: 0 0; border-radius: 22px; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#wait { display: grid; place-items: center; height: 554px; font-size: 17px; font-weight: 600; text-align: center; padding: 0 30px; box-sizing: border-box; }
+#stage button { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#stage button > * { transition: transform .08s, filter .08s; }
+#stage button:active > * { transform: scale(.97); filter: brightness(.94); }
+#stage button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; border-radius: 14px; }
+@media (hover: hover) { #stage button:hover > * { filter: brightness(1.05); } }
+.in { animation: in .18s ease-out; }
+.pop { animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes in { from { opacity: .3; } }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .in, .pop { animation: none; } }
+
+dialog { width: min(420px, 90vw); max-height: 90dvh; box-sizing: border-box; overflow: auto; border: 3px solid #a8392b; border-radius: 20px; background: #fbf1da; color: #3a2415; padding: 20px; }
+dialog::backdrop { background: #0009; }
+dialog h2 { margin: 0 0 4px; font-size: 22px; } dialog h3 { margin: 18px 0 6px; font-size: 17px; } dialog p { margin: 0 0 8px; font-size: 15px; line-height: 1.35; }
+dialog textarea { width: 100%; box-sizing: border-box; height: 92px; resize: none; border: 2px solid #dccba6; border-radius: 12px; padding: 10px; font: 600 16px/1.35 ui-monospace, Menlo, monospace; background: #fff; color: #3a2415; }
+dialog .row { display: flex; gap: 8px; margin-top: 8px; }
+dialog button, dialog label { flex: 1; box-sizing: border-box; min-height: 44px; display: grid; place-items: center; border: 2px solid #6b4a33; border-radius: 12px; background: #f6e7c6; color: #3a2415; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; text-align: center; padding: 6px 10px; cursor: pointer; }
+dialog button.main { background: #a8392b; border-color: #a8392b; color: #fff; }
+dialog input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+dialog label:focus-within, dialog button:focus-visible, dialog textarea:focus-visible { outline: 3px solid #2c8542; outline-offset: 2px; }
+#saves-say { min-height: 1.35em; margin: 8px 0 0; font-weight: 600; color: #22703a; } #saves-say.bad { color: #a8392b; }
