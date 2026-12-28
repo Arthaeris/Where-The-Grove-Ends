@@ -1,5 +1,5 @@
-import { THREE, V, UP, HUE, cap, basis, ease, gl } from './core.js?v=2';
-import { looseEnds, prize, GREENS, DAY, DAWN } from './levels-a.js?v=2';
+import { THREE, V, UP, HUE, cap, basis, ease, gl } from './core.js?v=3';
+import { looseEnds, prize, GREENS, DAY, DAWN } from './levels-a.js?v=3';
 const { sin, cos, PI, atan2, hypot, abs, min, max, sign, round } = Math;
 export const LEVELS = {};
 const soft = (dt, k) => 1 - Math.exp(-dt * k);

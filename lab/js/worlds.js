@@ -1,9 +1,26 @@
 // WHAT THE FIVE WORLDS SHARE: portals one can see and walk through at any angle and size, old stones that listen to two elements, fire bowls that open a lock, and the team
-import { THREE, V, UP, HUE, cap, basis, ease, gl, tones } from './core.js?v=2';
-import { G, solid } from './kit.js?v=2';
+import { THREE, V, UP, HUE, cap, basis, ease, gl, tones } from './core.js?v=3';
+import { G, solid } from './kit.js?v=3';
 const { sin, cos, PI, abs, min, max, sign, hypot } = Math;
 export const OF = { elderbloom: 'nature', mossling: 'nature', emberkit: 'fire', lavalamb: 'fire', flurribun: 'frost', icicub: 'frost', puddlepip: 'water', dribblub: 'water', pebbluff: 'earth', whiffle: 'air', origrue: 'air', zibble: 'spark', arcstag: 'spark', glimmoth: 'light', foalight: 'light', hoolet: 'dusk', umbat: 'dusk', prismite: 'crystal', geckore: 'crystal', puffcap: 'spore', truffloof: 'spore', dozling: 'dream', pillowisp: 'dream', whimlet: 'wonder', squeakit: 'echo' };
 const soft = (dt, k) => 1 - Math.exp(-dt * k);
+
+// ---------- WHAT ALL WORLDS HAVE IN COMMON: the golden thread, the sky of the flip side, the stone of the arches
+export const NIGHTSKY = ['#1f1a52', '#6a55c0', '#241d58'], ARCH = [['#a89878', '#f0dfb8'], ['#8a7cc4', '#cbbcf7']], THREAD = ['#ffc83a', '#f0b52c'];
+// a stitch of golden thread over the seam between the two sides
+export const stitch = (k, p, up, along, z = 1) => { const b = basis(up, along), q = V(0, 0.012 * z, 0).applyQuaternion(b).add(p); k.on(q, up, 0, 1, () => {}); const x = new THREE.Vector3().crossVectors(up, along).normalize(); k.plank(q.clone().addScaledVector(up, 0.03 * z), along.clone().addScaledVector(x, 0.55).normalize(), up, 0.055 * z, 0.05 * z, 0.3 * z, THREAD[0], 1.05); };
+// the threads every world hangs on, and other torn worlds far away
+export function threads(k, r = 5, n = 7) {
+  const line = (a, b, w) => { const d = b.clone().sub(a), l = d.length(), m = d.normalize(), u = abs(m.y) > 0.9 ? V(1, 0, 0) : UP, s = 7; let p = a.clone(); for (let i = 1; i <= s; i++) { const t = i / s, q = a.clone().addScaledVector(m, l * t).addScaledVector(u, -sin(t * PI) * l * 0.05), e = q.clone().sub(p), len = e.length(); k.on(p, e.normalize(), 0, 1, () => k.add('tube', THREAD[1], 0, 0, 0, w, len, w, 0, 0, 0, 1.05)); p = q; } };
+  for (let i = 0; i < n; i++) { const a = i * 2.4 + 0.5, e = -0.75 + 1.5 * ((i * 0.618) % 1), d = V(cos(a) * cos(e), sin(e), sin(a) * cos(e)); line(d.clone().multiplyScalar(r * 0.93), d.clone().multiplyScalar(62), 0.028); }
+  const far = [['box', '#8fb6d8', 1.9], ['ring', '#d8a878', 2.6], ['round', '#7fc08a', 1.8], ['ring', '#b0a0e4', 2.1], ['box', '#c79ad0', 1.4], ['round', '#e6c27a', 1.3]];
+  far.forEach(([w, c, s], i) => { const a = i * 1.05 + 0.35, e = (i % 3 - 0.7) * 0.42, d = V(cos(a) * cos(e), sin(e), sin(a) * cos(e)).multiplyScalar(36 + i * 2.5); k.on(d, V(sin(i), 1, cos(i * 2)).normalize(), i, s, () => { if (w === 'ring') for (let j = 0; j < 16; j++) k.add('ball', c, cos(j * 0.3927) * 1.1, 0, sin(j * 0.3927) * 1.1, 0.34, 0.3, 0.34); else k.add(w, c, 0, w === 'box' ? -0.7 : 0, 0, w === 'box' ? 1.4 : 1); }); });
+}
+// a spindle: turns the shape of the world. All shapes that move have one
+export function spindle(L, n) {
+  const z = n.gs ?? 1, side = V(...(n.side ?? [0.9, 0.25, 0.5])), f = basis(n.up, side), at = n.p.clone().add(V(0, 0, 0.72 * z).applyQuaternion(f)), g = new THREE.Group(), post = L.build(k => k.on(V(), UP, 0, 1, () => { k.add('tube', '#7a5cae', 0, -0.1, 0, 0.3, 0.18, 0.3); k.add('tube', '#8a5a34', 0, 0, 0, 0.055, 1.25, 0.055); k.add('ball', '#ffc83a', 0, 1.28, 0, 0.11); })), wheel = L.build(k => k.on(V(), UP, 0, 1, () => { k.add('tube', '#a8703f', 0, 0.2, 0, 0.3, 0.07, 0.3); k.add('tube', '#a8703f', 0, 0.9, 0, 0.3, 0.07, 0.3); for (let i = 0; i < 7; i++) k.add('tube', THREAD[i % 2], 0, 0.27 + i * 0.09, 0, 0.17 + 0.05 * sin((i + 0.5) / 7 * PI), 0.088, 0.17 + 0.05 * sin((i + 0.5) / 7 * PI), 0, i * 0.4); k.add('ball', '#fff0b0', 0.24, 0.55, 0, 0.05); }));
+  g.add(post, wheel); L.scene.add(g); g.position.copy(at); g.quaternion.copy(f); g.scale.setScalar(z); n.spindle = { g, wheel }; return g;
+}
 
 // a body of its own shape. color(p, n): the color at one corner of a face
 export function body(L, geo, color, { cast = false, parent = L.scene, smooth = true } = {}) {
@@ -67,19 +84,19 @@ const list = l => l.length < 2 ? l[0] : l.slice(0, -1).join(', ') + ' and ' + l.
 // ---------- FIRE BOWLS: when all burn, the lock on w opens
 export function bowls(L, ids, w, { aside = 0.8 } = {}) {
   L.bowls = ids.map(id => { const n = L.nodes.get(id), z = n.gs ?? 1, f = basis(n.up, V(...(n.side ?? [1, 0.2, 0.3]))), at = n.p.clone().add(V(0, 0, aside * z).applyQuaternion(f)), put = g => { g.position.copy(at); g.quaternion.copy(basis(n.up, V(...(n.side ?? [1, 0.2, 0.3])))); return g; };
-    put(L.build(k => k.on(V(), UP, 0, z, () => { k.add('tube', '#8f86a8', 0, -0.1, 0, 0.16, 0.65, 0.16); k.add('gem', '#6e6688', 0, 0.75, 0, 0.36, -0.25, 0.36); k.add('disc', '#2c2540', 0, 0.755, 0, 0.29); k.add('ring', '#ffc83a', 0, 0.76, 0, 0.36); })));
+    n.stand_ = put(L.build(k => k.on(V(), UP, 0, z, () => { k.add('tube', '#8f86a8', 0, -0.1, 0, 0.16, 0.65, 0.16); k.add('gem', '#6e6688', 0, 0.75, 0, 0.36, -0.25, 0.36); k.add('disc', '#2c2540', 0, 0.755, 0, 0.29); k.add('ring', '#ffc83a', 0, 0.76, 0, 0.36); })));
     n.fire = put(L.build(k => k.on(V(), UP, 0, z, () => { k.add('ball', '#ff7a2a', 0, 0.84, 0, 0.24, 0.24, 0.24, 0, 0, 0, 1.3); k.add('cone', '#ff8a34', 0, 0.84, 0, 0.22, 0.72, 0.22, 0, 0, 0, 1.3); k.add('cone', '#ffcf5a', 0.03, 0.82, 0.08, 0.14, 0.46, 0.14, 0, 0, 0, 1.35); }))); n.fire.scale.setScalar(0.001); n.fire.visible = false; n.bowl = true; return n; });
-  const q = L.spot(w, w.long * 0.5), z = w.a.gs ?? 1; L.lock = { w, left: 1, g: L.build(k => k.on(V(), UP, 0, z, () => { for (const x of [-0.56, 0.56]) { k.add('tube', '#6e6688', x, -0.1, 0, 0.09, 1.25, 0.09); k.add('ball', '#ffc83a', x, 1.18, 0, 0.12); } for (let i = 0; i < 5; i++) k.add('tube', '#c9a13c', -0.38 + i * 0.19, -0.1, 0, 0.035, 1.05, 0.035); k.add('box', '#c9a13c', 0, 0.3, 0, 1.05, 0.07, 0.07); k.add('box', '#c9a13c', 0, 0.78, 0, 1.05, 0.07, 0.07); })) }; L.lock.g.position.copy(q.p); L.lock.g.quaternion.copy(basis(q.up, q.along)); w.lock = true; w.open = () => L.lock.left < 0.05;
+  const q = L.spot(w, w.long * 0.5), z = w.a.gs ?? 1; L.lock = { w, left: 1, g: L.build(k => k.on(V(), UP, 0, z, () => { for (const x of [-0.56, 0.56]) { k.add('tube', '#6e6688', x, -0.1, 0, 0.09, 1.25, 0.09); k.add('ball', '#ffc83a', x, 1.18, 0, 0.12); } for (let i = 0; i < 5; i++) k.add('tube', '#c9a13c', -0.38 + i * 0.19, -0.1, 0, 0.035, 1.05, 0.035); k.add('box', '#c9a13c', 0, 0.3, 0, 1.05, 0.07, 0.07); k.add('box', '#c9a13c', 0, 0.78, 0, 1.05, 0.07, 0.07); for (let i = 0; i < 8; i++) { const a = i * 0.785; k.add('ball', i % 2 ? '#ffd86a' : '#f0b52c', cos(a) * 0.17, 0.55 + sin(a) * 0.17, 0.05 * (i % 2 ? 1 : -1), 0.12); } k.add('ball', '#fff0b0', 0, 0.55, 0.1, 0.12); })) }; L.lock.g.position.copy(q.p); L.lock.g.quaternion.copy(basis(q.up, q.along)); w.lock = true; w.open = () => L.lock.left < 0.05;
 }
 export const burning = L => (L.bowls ?? []).filter(n => n.burns).length;
-export function light(L, n) { if (n.burns) return; n.burns = true; n.fire.visible = true; const left = L.bowls.length - burning(L); L.say({ text: left ? 'It burns. ' + (left === 1 ? 'One more bowl is cold.' : left + ' more bowls are cold.') : 'Both bowls burn. Somewhere a gate opens.' }); }
+export function light(L, n) { if (n.burns) return; n.burns = true; n.fire.visible = true; const left = L.bowls.length - burning(L); L.say({ text: left ? 'It burns. ' + (left === 1 ? 'One more bowl is cold.' : left + ' more bowls are cold.') : 'Both bowls burn. Somewhere a knot comes undone.' }); }
 
 // what one is told on arriving
 export function meet(L, n) {
   if (n.gate) return cross(L, n); if (n.room || n.end) return;
   if (n.bowl) return L.say(n.burns ? { text: 'The fire bowl burns.' } : { text: 'A cold fire bowl.', go: 'Light it', act: () => light(L, n) });
   if (n.stone && !n.stone.on) { const e = n.stone.need, b = e.map(x => has(L, x)); return L.say(b.every(Boolean) ? { text: list(b.map(x => cap(x.name))) + ' can wake the old stone.', go: 'Wake it', act: () => wake(L, n.stone) } : { text: `An old stone. It listens to ${e[0]} and ${e[1]} together.` }); }
-  const l = L.lock; if (l && l.left > 0.5 && n.ways.includes(l.w)) return L.say({ text: `Locked. ${burning(L)} of ${L.bowls.length} fire bowls burn.` }); L.def.told?.(L, n);
+  const l = L.lock; if (l && l.left > 0.5 && n.ways.includes(l.w)) return L.say({ text: `A knot of thread. ${burning(L)} of ${L.bowls.length} fire bowls burn.` }); L.def.told?.(L, n);
 }
 export function going(L, dt) {
   L.def.mood(L, stand(L), false); L.dome.quaternion.setFromUnitVectors(UP, L.frame.up);

@@ -1,8 +1,8 @@
 // THE ENGINE OF THE LAB: a level is a net of paths in space. One walks along them with the stick, whatever way they lead: up a trunk, over an edge, upside down.
 // A level (see levels-*.js) gives: nodes (places), ways between them, what stands around, and how the camera follows
 import * as THREE from 'three';
-import { canvas, gl, sized, picture, setScene } from './picture.js?v=2';
-import { buildPlace, PLACES } from './kit.js?v=2';
+import { canvas, gl, sized, picture, setScene } from './picture.js?v=3';
+import { buildPlace, PLACES } from './kit.js?v=3';
 import { EDGE, tones } from '../../game/js/portal.js?v=6';
 import { pose } from '../../game/creatures/src/creatures/species.js';
 import { makeCreature, requestKit } from '../../game/creatures/src/creatures/kit.js';
