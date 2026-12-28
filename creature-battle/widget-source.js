@@ -371,9 +371,9 @@ const cornerKey = (c, name) => Button({ action: c.action, args: c.args, label: c
 // 2 lines of text, with a back button if there is a screen to go back to
 const lines = (h, size, l, to) => row(h, idle(l.filter(Boolean).join(" ") || "Story", 0, col(to ? 260 : 302, size > 13 ? 6 : 4, [0, 1].map(i => t(l[i] ?? "", size, i && size > 13 ? "semibold" : "bold", LEFT))), { ...FULL, frameAlign: "leading", padding: { leading: 12 + EX } }), to ? cornerKey({ name: "Back", action: "back", args: { to } }, "caret-left") : null);
 const face = c => (c.off ? { color: look.ink } : c.main ? WHITE : INK), shell = (c, w, h, round = 14) => ({ width: w, height: h, cornerRadius: round, background: c.off ? "#FFFFFF24" : c.main ? RED : c.fill ?? CREAM, ...(c.off ? {} : border(c.main ? CREAM : c.warn ? RED : look.edge)) });
-// big buttons with 2 lines, in rows. c: {name, sub, icon, tag, fill, action, args, off, main, warn}
-const choices = (rows, h) => rows.map((l, y) => row(h + (y < rows.length - 1 ? 8 : 12), l.map((c, i) => { const w = 318 / l.length - 8, f = face(c), wide = w - 16;
-  return tap(c, pads(i, l.length, y < rows.length - 1 ? 4 : 8, 4), VStack({ spacing: h > 46 ? 2 : 0, ...shell(c, w, h) }, HStack({ spacing: 5, maxWidth: wide }, c.icon ? icon(c.icon, 15, f) : null, t(c.name, l.length > 1 ? 15 : 17, "bold", f), c.tag ? tag(c.tag, c.off ? "#00000040" : BROWN) : null), t(c.sub, 13, "regular", { ...f, maxWidth: wide }))); })));
+// big buttons with 2 lines, or 1 if they are low, in rows. c: {name, sub, icon, tag, fill, action, args, off, main, warn}
+const choices = (rows, h) => rows.map((l, y) => row(h + (y < rows.length - 1 ? 8 : 12), l.map((c, i) => { const w = 318 / l.length - 8, f = face(c), wide = w - 16, thin = h < 40;
+  return tap(c, pads(i, l.length, y < rows.length - 1 ? 4 : 8, 4), (thin ? HStack : VStack)({ spacing: thin ? 8 : h > 46 ? 2 : 0, padding: { horizontal: thin ? 12 : 0 }, ...shell(c, w, h) }, HStack({ spacing: 5, ...(thin ? { fixedSize: true } : { maxWidth: wide }) }, c.icon ? icon(c.icon, 15, f) : null, t(c.name, l.length > 1 || thin ? 15 : 17, "bold", { ...f, fixedSize: thin }), c.tag ? tag(c.tag, c.off ? "#00000040" : BROWN) : null), t(c.sub, 13, "regular", { ...f, ...(thin ? { ...WIDE, ...RIGHT } : { maxWidth: wide }) }))); })));
 // smaller buttons at the foot of a card
 const footer = (l, h, low, side = 0) => row(h + 4 + low, l.map((c, i) => { const f = c.off ? SOFT : c.main ? WHITE : INK, w = (326 - side * 2) / l.length - 8; return tap(c, pads(i, l.length, low, side), VStack({ spacing: 0, ...shell(c, w, h, 13), ...(c.off ? { background: DIM } : {}) }, c.ic ? icon(c.ic, 20, { ...f, style: "bold" }) : t(c.name, 15, "bold", { ...f, maxWidth: w - 8 }), c.sub ? t(c.sub, 13, "regular", { ...f, maxWidth: w - 8 }) : null)); }));
 
@@ -415,8 +415,10 @@ function battlePage() {
 const forgetPage = () => page({}, arena(), lines(44, 13, r.log), moveTiles(i => ({ action: "forget", args: { i } })), row(80, tap({ name: "Keep all", action: "forget", args: { i: -1 } }, pads(0, 1, 8), VStack({ spacing: 0, ...shell({}, 318, 68) }, ink("Keep my 4 moves", 17, "bold"), soft("You can change them on its card", 13, "regular")))));
 // all other places: choices under the arena, 1 or 2 in a row
 function placePage() {
-  const l = placeChoices(), rows = []; for (let i = 0; i < l.length;) { const n = l.length > 5 ? 2 : 1; rows.push(l.slice(i, i + n)); i += n; }
-  const many = rows.length > 2; return page({}, arena(), lines(44, 13, r && r.screen !== "quit" ? r.log : story()), choices(rows, many ? 260 / rows.length - 8 : 76), many ? null : rest());
+  const l = placeChoices(), rows = [];
+  // rewards stand below each other, with Reroll and Skip side by side at the end. Elsewhere more than 5 choices go in pairs
+  while (l.length) rows.push(l.splice(0, r?.screen === "offer" ? (l.length > 2 ? 1 : 2) : l.length + rows.length * 2 > 5 ? 2 : 1));
+  const many = rows.length > 2; return page({}, arena(), lines(44, 13, r && r.screen !== "quit" ? r.log : story()), rows[5] ? [choices(rows.slice(0, 5), 32), choices([rows[5]], 44)] : choices(rows, many ? 260 / rows.length - 8 : 76), many ? null : rest());
 }
 const book = (name, sub, to, o) => ({ name, sub, action: "book", args: { to }, ...o });
 function placeChoices() {
@@ -435,7 +437,7 @@ const skipPay = r => price({ ...r, charms: [] }, [4, 3]), rematchLv = (r, x) => 
 const roman = n => ["", "I", "II", "III"][n] ?? n, charmText = (c, n = 1) => c.text.replace("{}", Math.round(Object.values(c.e)[0] * 100 * n));
 function offerText({ t: kind, id }) {
   if (kind === "charm") { const c = D.charms[id], n = r.charms.filter(x => x === id).length + 1; return { name: c.name + (n > 1 ? " " + roman(n) : ""), sub: charmText(c, n), icon: c.icon, fill: D.rarities[c.rare].color }; }
-  if (kind === "move") { const mv = moveOf(id); return { name: mv.name, sub: (mv.p > 1 ? "Power " + mv.p + ", " : "") + mv.text.toLowerCase(), icon: EL[mv.el].icon, fill: EL[mv.el].color }; }
+  if (kind === "move") { const mv = moveOf(id); return { name: mv.name, sub: mv.p > 1 ? "Power " + mv.p + ", " + mv.text.toLowerCase() : mv.text, icon: EL[mv.el].icon, fill: EL[mv.el].color }; }
   if (kind === "seed") return { name: D.seeds[id].name, sub: D.seeds[id].text, icon: "plant", fill: "#D5E6B0" };
   const i = D.items[id]; return { name: i.name, sub: i.text, icon: i.icon, fill: i.color };
 }
