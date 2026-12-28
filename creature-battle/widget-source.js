@@ -8,7 +8,7 @@ This file is built from widget-source.js in the repository (see ART): there it h
 const ART = "https://raw.githubusercontent.com/Arthaeris/Widget-Assets/main/creature-battle/", COLS = 5, ROWS = 4;
 
 // ---------- DATA
-let D = null, EL, ELS, KIND, MOVES, BEST;
+let D = null, EL, ELS, KIND, MOVES, NORM;
 // true if the data is there. KIND: name -> {el, stage 1-3, next forms, legend}. MOVES: "fire0" -> the move with all that its kind does
 function use(d) {
   if (!d || d === D) return !!d;
@@ -23,8 +23,8 @@ function use(d) {
   // first: the first form of its line
   for (const n in KIND) if (KIND[n].stage === 1) { KIND[n].first = n; for (const a of KIND[n].next) { KIND[a].first = n; for (const b of KIND[a].next) KIND[b].first = n; } }
   for (const el in EL) EL[el].moves.forEach((m, i) => { const [name, kind] = m.split(":"), k = d.kinds[kind], brings = k.st ? EL[el].brings : ""; MOVES[el + i] = { ...k, el, name, brings, text: k.text.replace("{}", d.states[brings]?.does ?? (el === "none" ? "basic" : el)) }; });
-  // the highest base value that any creature has, for each of the four
-  BEST = [0, 1, 2, 3].map(i => Math.max(...Object.keys(KIND).map(n => Math.round(baseOf(n)[i]))));
+  // of each of the four base values: the highest that any creature has, and the average of all
+  NORM = [0, 1, 2, 3].map(i => { const l = Object.keys(KIND).map(n => Math.round(baseOf(n)[i])); return [Math.max(...l), l.reduce((a, x) => a + x) / l.length]; });
   return true;
 }
 
@@ -544,25 +544,26 @@ function homePage() {
     row(54, tap(book(n, "level " + me.lv + ", bond " + bondText(n), "hero"), { leading: 8 + EX, top: 2, bottom: 4 }, HStack({ spacing: 6, padding: { horizontal: 10 }, ...shell({}, 190, 48) }, VStack({ align: "leading", spacing: 4, ...LEFT }, ink(n, 17, "bold"), pips(bondOf(s, n), D.balance.bondSteps.length, 9)), level(me), icon("caret-right", 14, { style: "bold" }))), idle("Meadow", 54)),
     row(70, tap({ name: "Start run", sub: D.balance.difficulty[s.hard].name, action: "begin" }, pads(0, 1, 8, 4), VStack({ spacing: 1, ...shell({ main: true }, 310, 58, "concentric") }, t("Start run", 22, "bold", WHITE), t(D.balance.difficulty[s.hard].name + " difficulty", 13, "semibold", WHITE)))));
 }
-// the four base values: v without, now with the camp upgrades. up: the factor of the upgrade. A full bar is the best of all creatures with the same upgrade
+// the four base values: v without, now with the camp upgrades. A full bar is the best of all creatures, the line on it the average of all, both with the same upgrades
 const STATS = [["Health", "heart", "#2C8542", "vigor", 0.04], ["Attack", "sword", "#B5451F", "might", 0.03], ["Defence", "shield", "#3767A8", "grit", 0.03], ["Speed", "sneaker-move", "#8F6508", "stride", 0.03]];
-const baseNow = n => baseOf(n).map((x, i) => { const [name, ic, tone, id, step] = STATS[i], up = 1 + step * (s.up[id] ?? 0), v = Math.round(x); return { name, ic, tone, id, v, up, now: Math.round(v * up), best: BEST[i] * up }; });
+const baseNow = n => baseOf(n).map((x, i) => { const [name, ic, tone, id, step] = STATS[i], up = 1 + step * (s.up[id] ?? 0), v = Math.round(x); return { name, ic, tone, id, v, up, now: Math.round(v * up), best: NORM[i][0] * up, mean: NORM[i][1] * up }; }), total = l => l.reduce((a, x) => a + x.now, 0);
 // your starter: its base values, and the ways to another one and to its moves
 function heroPage() {
   const n = s.lead, l = baseNow(n), W2 = 302;
   return page({ wood: false, tone: "#A89878", node: ZStack({ align: "topLeading" }, pic("scenes/stage-" + scene + ".jpg", W, H, { mode: "fill", label: "Stage" }), at(0, 273, Rectangle({ fill: "#F5E7C6", width: W, height: H - 273 }))) }, title(50, "Your starter", "Leads the next run", DARK, cornerKey({ name: "Back", action: "back", args: { to: "home" } }, "caret-left")), idle(n, 214, body(me, 176), { frameAlign: "top", padding: { top: 20 } }),
-    idle(n + ", level " + me.lv + ", bond " + bondText(n), 60, VStack({ spacing: 4 }, line(W2, 8, ink(n, 24, "bold", LEFT), HStack({ spacing: 4, padding: { horizontal: 9 }, height: 24, clip: "capsule", background: EL[scene].color }, icon(EL[scene].icon, 14), ink(cap(scene), 13, "bold")), ink("Lv " + me.lv, 15, "bold", { fixedSize: true })), line(W2, 0, soft("Bond " + bondText(n), 13, "semibold", LEFT), soft("Total " + l.reduce((a, x) => a + x.now, 0), 13, "bold", { fixedSize: true })))),
-    l.map(x => { const add = x.now - x.v, w = W2 * x.v / x.best, w2 = Math.max(30, W2 * add / x.best); return idle(x.name + " " + x.now + (add ? ", " + add + " of it from the camp" : ""), 40, VStack({ spacing: 2, width: W2 }, line(W2, 5, icon(x.ic, 15, { color: x.tone }), ink(x.name, 14, "bold", LEFT), add ? t(D.camp[x.id].name + " +" + Math.round(x.up * 100 - 100) + "%", 13, "bold", { color: "#8A4B00", fixedSize: true }) : null, soft("Best " + Math.round(x.best), 13, "semibold", { width: 62, ...RIGHT })),
-      HStack({ spacing: 0, frameAlign: "leading", width: W2, height: 18, clip: "capsule", background: "#E3D3B0" }, t(x.v, 14, "bold", { ...WHITE, width: w, height: 18, ...RIGHT, padding: { trailing: 6 }, background: x.tone }), add ? ink("+" + add, 13, "bold", { width: w2, height: 18, background: "#FFC93C" }) : null))); }),
+    idle(n + ", level " + me.lv + ", bond " + bondText(n), 60, VStack({ spacing: 4 }, line(W2, 8, ink(n, 24, "bold", LEFT), HStack({ spacing: 4, padding: { horizontal: 9 }, height: 24, clip: "capsule", background: EL[scene].color }, icon(EL[scene].icon, 14), ink(cap(scene), 13, "bold")), ink("Lv " + me.lv, 15, "bold", { fixedSize: true })), line(W2, 0, soft("Bond " + bondText(n), 13, "semibold", LEFT), soft("Total " + total(l), 13, "bold", { fixedSize: true })))),
+    l.map(x => { const add = x.now - x.v, mean = Math.round(x.mean); return idle(x.name + " " + x.now + (add ? ", " + add + " of it from the camp" : "") + ", average " + mean, 40, VStack({ spacing: 2, width: W2 }, line(W2, 5, icon(x.ic, 15, { color: x.tone }), ink(x.name, 14, "bold", LEFT), add ? t(D.camp[x.id].name + " +" + Math.round(x.up * 100 - 100) + "%", 13, "bold", { color: "#8A4B00", fixedSize: true }) : null, soft("Avg " + mean + ", best " + Math.round(x.best), 13, "semibold", { width: 114, ...RIGHT })),
+      ZStack({ align: "leading", width: W2, height: 18, frameAlign: "leading", clip: "capsule", background: "#E3D3B0" }, HStack({ spacing: 0 }, HStack({ spacing: 5, width: W2 * x.v / x.best, height: 18, background: x.tone }, t(x.v, 14, "bold", { ...WHITE, fixedSize: true, padding: { leading: 9 } }), t(add ? "+" + add : "", 14, "bold", { color: "#FFE08A", ...LEFT })), Rectangle({ fill: "#FFC93C", width: W2 * add / x.best, height: 18, hidden: !add })), Rectangle({ fill: DARK, width: 2.5, height: 18, offset: { x: W2 * x.mean / x.best } })))); }),
     choices([[{ ...book("Change", "Another starter", "starter"), icon: "swap" }, { ...book("Moveset", "Knows " + knows(s, n).length + " of " + learnset(n).length, "kit"), icon: "list-bullets", main: true }]], 42));
 }
 // all that can start a run, those with the most bond first
 function starterPage() {
+  const own = baseNow(s.lead);
   const l = s.dex.filter(n => canLead(s, n)).sort((a, b) => (s.bond[firstForm(b)] ?? 0) - (s.bond[firstForm(a)] ?? 0) || KIND[b].stage - KIND[a].stage), of = Math.ceil(l.length / 8), p = Math.min(s.pg ?? 0, of - 1);
-  return page({ wood: false }, lines(50, 15, ["Who leads the next run?", s.dex.length > l.length ? "Legends join after " + D.balance.legendWins + " wins" : count(l.length, "creature") + " to choose from"], "hero"), [0, 2, 4, 6].map(y => row(110, [y, y + 1].map((i, k) => { const n = l[p * 8 + i], on = n === s.lead; if (!n) return idle("Table", 110); const v = baseNow(n);
-    return tap({ name: n, sub: "level " + startLv(s, n) + ", " + v.map(x => x.name + " " + x.now).join(", ") + (on ? ", leads now" : ""), action: "lead", args: { n } }, pads(k, 2), VStack({ spacing: 2, width: 155, height: 102, cornerRadius: 15, background: on ? PAPER : CREAM, ...border(on ? RED : look.edge, on ? 3 : 2) },
-      line(143, 1, box(52, 54, EL[KIND[n].el].color, { cornerRadius: 10 }, small({ n, hp: 1 }, 52)), v.map(x => VStack({ spacing: 1, width: 21.5 }, ZStack({ frameAlign: "bottom", width: 15, height: 35, cornerRadius: 5, background: "#E3D3B0" }, Rectangle({ fill: x.tone, width: 15, height: 35 * x.now / x.best })), ink(x.now, x.now > 99 ? 11 : 13, "bold", { fixedSize: true })))),
-      line(141, 4, ink(n, 15, "bold", LEFT), soft("Lv " + startLv(s, n), 13, "semibold", { fixedSize: true })), line(141, 5, pips(bondOf(s, n), D.balance.bondSteps.length, 9), soft(bondText(n), 13, "semibold", { ...WIDE, ...RIGHT })))); }))),
+  return page({ wood: false }, lines(50, 15, ["Who leads the next run?", "Green: better than " + s.lead], "hero"), [0, 2, 4, 6].map(y => row(110, [y, y + 1].map((i, k) => { const n = l[p * 8 + i], on = n === s.lead; if (!n) return idle("Table", 110); const v = baseNow(n), sum = total(v), tint = (a, b) => (a > b ? { color: GREEN } : a < b ? { color: RED } : {});
+    return tap({ name: n, sub: "level " + startLv(s, n) + ", " + v.map(x => x.name + " " + x.now).join(", ") + ", total " + sum + (on ? ", leads now" : ""), action: "lead", args: { n } }, pads(k, 2), VStack({ spacing: 2, width: 155, height: 102, cornerRadius: 15, background: on ? PAPER : CREAM, ...border(on ? RED : look.edge, on ? 3 : 2) },
+      line(143, 1, box(52, 54, EL[KIND[n].el].color, { cornerRadius: 10 }, small({ n, hp: 1 }, 52)), v.map((x, j) => VStack({ spacing: 1, width: 21.5 }, ZStack({ frameAlign: "bottom", width: 15, height: 35, cornerRadius: 5, background: "#E3D3B0" }, Rectangle({ fill: x.tone, width: 15, height: 35 * x.now / x.best }), Rectangle({ fill: DARK, width: 15, height: 1.5, offset: { y: -35 * x.mean / x.best } })), ink(x.now, x.now > 99 ? 11 : 13, "bold", { fixedSize: true, ...tint(x.now, own[j].now) })))),
+      line(141, 4, ink(n, 15, "bold", LEFT), soft("Lv " + startLv(s, n), 13, "semibold", { fixedSize: true })), line(141, 5, pips(bondOf(s, n), D.balance.bondSteps.length, 9), soft("Total", 13, "semibold", { ...WIDE, ...RIGHT }), ink(sum, 14, "bold", { fixedSize: true, ...tint(sum, total(own)) })))); }))),
     of > 1 ? footer([{ name: "Page up", ic: "caret-up", action: "turn", args: { d: -1 }, off: !p }, { name: p + 1 + " of " + of, off: true }, { name: "Page down", ic: "caret-down", action: "turn", args: { d: 1 }, off: p >= of - 1 }], 36, 8) : rest());
 }
 // the 8 moves of your starter by level, and the 4 it starts with

@@ -124,7 +124,7 @@ A creature: `n` name, `lv`, `xp`, `v` its luck, `b` raised [hp, atk, def], `hp`,
 ## Build and test
 
 The build gives names 1 or 2 letters, and layout props (`background`, `padding` ...) 1 capital letter: the functions that draw (`VStack` ...) translate them back. A prop that the code itself reads (`c.action`) keeps its name.
-The base values on the starter's page: a full bar is `BEST`, the highest of all creatures, times the upgrade. `baseNow` adds the upgrades (Vigor, Might, Grit, Stride). In `stats` they raise health, defence and speed; Might raises all hits instead.
+The base values on the starter's page: a full bar is the highest of all creatures, the line on it their average (`NORM`), both times the upgrade. `baseNow` adds the upgrades (Vigor, Might, Grit, Stride). In `stats` they raise health, defence and speed; Might raises all hits instead.
 
 ```
 npm install -g typescript
