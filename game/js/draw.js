@@ -58,7 +58,7 @@ function build(n, inside, ink) {
     // all children lie on each other. align: how they stand to each other, frameAlign: where they stand in the frame
     const [x, y] = p.frameAlign || (n.c.length < 2 && (p.width !== undefined || p.height !== undefined)) ? [H, V] : [startOf(a), topOf(a)];
     Object.assign(st, { display: "grid", gridTemplate: "minmax(0,1fr) / minmax(0,1fr)", justifyItems: x, alignItems: y }); kids();
-    for (const k of e.children) k.style.gridArea = "1 / 1";
+    [...e.children].forEach((k, i) => { k.style.gridArea = "1 / 1"; k.style.zIndex = i; }); // the order is said aloud: Safari would lift a 3D canvas over what follows it
   }
   Object.assign(e.style, st);
   if (live) { e.type = "button"; e.setAttribute("aria-label", p.label ?? ""); e.dataset.action = p.action; e.onclick = () => tapped(p.action, p.args); }

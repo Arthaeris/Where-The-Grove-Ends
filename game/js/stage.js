@@ -7,7 +7,7 @@ import { FORMS, pose } from '../creatures/src/creatures/species.js';
 import { makeCreature, requestKit, kitReady } from '../creatures/src/creatures/kit.js';
 import { CREATURE_UNIFORMS } from '../creatures/src/creatures/sculpt.js';
 import { tune, FIGURES, SHADE } from '../creatures/src/engine/thrift.js';
-import { PLACES, buildPlace } from './places.js?v=2';
+import { PLACES, buildPlace } from './places.js?v=3';
 
 const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
 canvas.className = 'live'; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
@@ -179,13 +179,17 @@ function tick(now) {
 canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { PW = 0; wake(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 const scaleOf = () => canvas.getBoundingClientRect().width / view.w || 1;
-// turning a creature with a finger, and a tap makes it jump
-let grip = null;
-canvas.addEventListener('pointerdown', e => { if (mode !== 'group') return; const b = canvas.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * view.w; let best = null; for (const a of actors.values()) if (!best || Math.abs(a.home.x - x) < Math.abs(best.home.x - x)) best = a; grip = { a: best, x: e.clientX, from: best?.spin ?? 0, moved: false }; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => { if (!grip?.a) return; const d = e.clientX - grip.x; if (Math.abs(d) > 5) grip.moved = true; grip.a.spin = grip.from + d * 0.012; });
-canvas.addEventListener('pointerup', () => { if (grip?.a && !grip.moved) { grip.a.act = 'yes'; if (grip.a.c) { grip.a.c.st.happy = 1; grip.a.c.st.posing = null; } } grip = null; });
+// a clear sheet to lay over creature number i of a group: a finger turns it, a tap makes it jump
+function grip(w, h, i = 0) {
+  const e = document.createElement('div'); e.className = 'grip'; e.style.width = w + 'px'; e.style.height = h + 'px'; let held = null; const who = () => actors.get('g' + i);
+  e.onpointerdown = q => { held = { x: q.clientX, from: who()?.spin ?? 0, moved: false }; e.setPointerCapture?.(q.pointerId); };
+  e.onpointermove = q => { if (!held || !who()) return; const d = q.clientX - held.x; if (Math.abs(d) > 5) held.moved = true; if (held.moved) who().spin = held.from + d * 0.012; };
+  e.onpointerup = e.onpointercancel = () => { if (held && !held.moved) cheer('g' + i); held = null; }; return e;
+}
 // sculpts creatures before they are needed
 const soon = names => { for (const n of names) if (FORMS[n.toLowerCase()] && !kitReady(n.toLowerCase())) requestKit(n.toLowerCase()); };
 
-window.Stage = { arena, group, play, cheer, soon, has: n => !!FORMS[n.toLowerCase()], ready: n => kitReady(n.toLowerCase()), get busy() { return plan.length > 0; }, actors, canvas };
+// the color that the realm has at the top of the picture, for the status bar of the phone
+const skyOf = el => '#' + new THREE.Color(PLACES[el].sky[1]).lerp(new THREE.Color(PLACES[el].sky[0]), 0.4).getHexString();
+window.Stage = { arena, group, grip, skyOf, play, cheer, soon, has: n => !!FORMS[n.toLowerCase()], ready: n => kitReady(n.toLowerCase()), get busy() { return plan.length > 0; }, actors, canvas };
 window.dispatchEvent(new Event('stage'));

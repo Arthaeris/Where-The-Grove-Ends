@@ -1,3 +1,4 @@
+html { background: #5b3a22; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: #5b3a22; color: #fff; font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 /* #safe only tells main.js how much the notch and the home bar take. #stage is the page, scaled by main.js */
@@ -5,8 +6,8 @@ body { background: #5b3a22; color: #fff; font-family: ui-rounded, "SF Pro Rounde
 #frame { position: fixed; inset: 0; }
 #stage { transform-origin: 0 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #stage.card { border-radius: 22px; }
-/* only buttons and living creatures take taps, whatever lies over them */
-#stage div, #stage img { pointer-events: none; } #stage button, #stage button * { pointer-events: auto; } #stage .live { pointer-events: auto; touch-action: pan-y; display: block; }
+/* only buttons take taps, and .grip, the clear sheet over a creature that can be turned. The canvas itself never does */
+#stage, #stage div, #stage img, #stage canvas { pointer-events: none; } #stage button, #stage button * { pointer-events: auto; } #stage .grip { pointer-events: auto; touch-action: none; } #stage .live { display: block; }
 #wait { display: grid; place-items: center; height: 554px; font-size: 17px; font-weight: 600; text-align: center; padding: 0 30px; box-sizing: border-box; }
 #stage button { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #stage button > * { transition: transform .08s, filter .08s; }

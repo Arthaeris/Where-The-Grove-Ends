@@ -27,7 +27,7 @@ function teamPage() {
 // 2 elements with a word over them
 const tags = (name, l) => col(142, 3, soft(name, 13, "bold", LEFT), line(142, 4, l.map(e => line(69, 4, disc(EL[e].icon, 13, 23, EL[e].color), ink(cap(e), 13, "bold", LEFT)))));
 const cardBack = el => [sheet(12, 10, 318, 476 + X, el.color, null, 20), sheet(20, 18, 302, 460 + X, PAPER, null, 13)];
-const picture = (el, m, w, h, d, y) => ZStack({ align: "top", width: w, height: h, cornerRadius: 14, background: look.edge, ...border(look.edge, 4) }, pic("scenes/card-" + el + ".jpg", w, h, { mode: "fill", cornerRadius: 14 }), window.Stage ? Stage.group(w, h, [{ n: m.n, key: m.n, x: (w - d) / 2, y, size: d, yaw: 0.5, down: m.hp <= 0 }]) : ZStack({ padding: { top: y } }, body(m, d)));
+const picture = (el, m, w, h, d, y) => ZStack({ align: "top", width: w, height: h, cornerRadius: 14, background: look.edge, ...border(look.edge, 4) }, pic("scenes/card-" + el + ".jpg", w, h, { mode: "fill", cornerRadius: 14 }), window.Stage ? [Stage.group(w, h, [{ n: m.n, key: m.n, x: (w - d) / 2, y, size: d, yaw: 0.5, down: m.hp <= 0 }]), Stage.grip(w, h)] : ZStack({ padding: { top: y } }, body(m, d)));
 const cardTop = (m, text, o) => idle(m.n + ", " + text, 46, line(278, 6, ink(m.n, 20, "bold", { layoutPriority: 1 }), icon(EL[elOf(m)].icon, 17, SOFT), soft(text, 15, "bold", { ...WIDE, ...RIGHT, ...o })), { padding: { top: 8 } });
 const valueRow = (name, share, tone, n) => line(278, 8, soft(name, 13, "bold", { width: 58, frameAlign: "leading" }), bar(share, 1, 156, 11, tone), ink(n, 15, "bold", { width: 48, ...RIGHT }));
 // a trading card with 2 sides

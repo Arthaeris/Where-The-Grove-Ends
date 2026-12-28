@@ -1,5 +1,5 @@
 // MAIN: loads the data and the save, picks the screen, and draws it anew after each tap
-const VERSION = "2", state = { save: null, data: null }, board = document.getElementById("stage");
+const VERSION = "3", state = { save: null, data: null }, board = document.getElementById("stage");
 // what lasts in the browser
 const storage = { get: (k, or) => { try { return JSON.parse(localStorage.getItem("grove." + k)) ?? or; } catch { return or; } }, set: (k, v) => { try { localStorage.setItem("grove." + k, JSON.stringify(v)); } catch (e) { console.warn("The save could not be stored", e); } } };
 // the screen of a run (r.screen) or between runs (s.view). All others are places with choices: placePage
@@ -18,19 +18,29 @@ function draw() {
   used = new Map; const tree = treeOf(), key = r ? r.screen + r.realm : s.view, page = build(tree, "", look.ink);
   board.replaceChildren(page); fit(board); if (window.Stage && moments.length && foe) Stage.play(moments); moments = [];
   if (key !== last) { board.classList.remove("in"); void board.offsetWidth; board.classList.add("in"); last = key; }
-  document.body.style.background = "linear-gradient(" + look.woodTop + "," + look.woodBottom + ")"; document.querySelector("meta[name=theme-color]").content = look.woodTop;
+  // what lies around the page and behind the status bar has the color of the top of the screen
+  const over = r && !["map", "path", "team", "member", "moves", "charms", "over", "full"].includes(r.screen) ? (["win", "quit"].includes(r.screen) ? "#8bcbe6" : window.Stage?.skyOf(r.el) ?? look.woodTop) : !r && s.view === "home" ? "#6fb8e2" : !r && ["settings", "reset"].includes(s.view) ? "#8bcbe6" : !r && s.view === "hero" ? EL[scene].color : look.woodTop;
+  document.documentElement.style.background = document.body.style.background = over; document.querySelector("meta[name=theme-color]").content = over;
 }
 let busy = false;
 async function tapped(name, args) { if (busy || !actions[name]) return; busy = true; try { await actions[name]({ state }, args ?? {}); if (name !== "saves") draw(); } finally { busy = false; } }
 
-// the page fills the window. On a phone it is as wide as the screen; a window that is wide and low shows it in the middle
+// the page fills the window. On a phone it is as wide as the screen; a window that is wide and low shows it in the middle.
+// Started from the Home Screen, an iPhone may lay its status bar over the page, and blur it, without telling so. Then the page keeps that strip free
+// until a first touch shows where the page really begins on the screen
+const app = navigator.standalone === true, STRIP = 60; let shape = "";
+let covered = app && storage.get("covered", true);
+if (app) addEventListener("touchstart", e => { const q = e.touches[0], gap = q.screenY - q.clientY, now = !(gap > 25); if (now !== covered) { covered = now; storage.set("covered", now); setTimeout(resize, 450); } }, { passive: true });
 function size() {
-  const w = innerWidth, h = innerHeight, safe = getComputedStyle(document.getElementById("safe")), top = parseFloat(safe.paddingTop) || 0, low = parseFloat(safe.paddingBottom) || 0;
+  const w = innerWidth, h = innerHeight, safe = getComputedStyle(document.getElementById("safe")), told = parseFloat(safe.paddingTop) || 0, low = parseFloat(safe.paddingBottom) || 0, top = told ? told + 6 : covered && h > w ? STRIP : 0;
   const f = Math.min(w / 342, (h - top - low) / 554); W = Math.min(w / f, 384); H = h / f; ST = top / f; SB = Math.max(0, low / f - 10); X = H - ST - SB - 554; EX = (W - 342) / 2;
   if (X > 190) { H -= X - 190; X = 190; } // very tall windows
   board.style.width = W + "px"; board.style.height = H + "px"; board.style.transform = "scale(" + f + ")"; board.style.margin = (h - H * f) / 2 + "px 0 0 " + (w - W * f) / 2 + "px"; board.classList.toggle("card", w > W * f + 2);
+  const now = [w, h, top, low].join(), other = now !== shape; shape = now; return other;
 }
-addEventListener("resize", () => { size(); if (state.save) draw(); }); size();
+// phones report their size late, and not always with an event
+function resize() { if (size() && state.save) draw(); }
+for (const e of ["resize", "orientationchange", "pageshow"]) addEventListener(e, resize); visualViewport?.addEventListener("resize", resize); document.addEventListener("visibilitychange", resize); for (const t of [60, 300, 900, 2500]) setTimeout(resize, t); size();
 
 // keys: 1 to 4 for the moves or choices, Enter or Space for the main button, Escape to go back
 addEventListener("keydown", e => {
