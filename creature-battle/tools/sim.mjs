@@ -11,7 +11,7 @@ export const keys=s=>{const l=[];walk(draw(s),n=>{if(n.t==="Button"&&n.p.action!
 // a simple player, for tests only: q from 0 (careless) to 1 (careful)
 export function plan(s){const r=s.run;if(!r)return s.view!=="home"?{action:"back",args:{to:"home"}}:{action:"begin"};const me=r.team[0],K=G.KIND,frac=m=>m.hp/G.stats(m,r).hp,f=frac(me),fallen=r.team.findIndex(m=>m.hp<=0),av=r.team.reduce((a,m)=>a+Math.max(0,frac(m)),0)/r.team.length;
  const sc=r.screen;
- if(sc==="over")return{action:"home"};if(sc==="path"){let b=0,t=-9;r.paths.forEach((p,i)=>{const v=Math.random();if(v>t){t=v;b=i}});return{action:"path",args:{i:b}}}if(sc==="win")return{action:Math.random()<.5?"onward":"onward"};
+ if(sc==="over")return{action:"home"};if(sc==="path"){let b=0,t=-9;r.paths.forEach((p,i)=>{const v=Math.random();if(v>t){t=v;b=i}});return{action:"path",args:{i:b}}}if(sc==="quit")return{action:"back",args:{to:"map"}};if(sc==="win")return{action:Math.random()<.5?"onward":"onward"};
  if(sc==="full")return{action:"trade",args:{}};if(sc==="forget"){const n=G.moveOf(r.learn);const w=me.mv.map((id,i)=>[G.moveOf(id).p||30,i]).sort((a,b)=>a[0]-b[0])[0];return{action:"forget",args:{i:(n.p||30)>w[0]?w[1]:-1}}}
  if(G.inFight(r)){const foe=G.foeOf(r);if(me.hp<=0&&!r.q.length&&(foe.hp>0||sc==="team")){if(sc!=="team")return{action:"next"};const l=r.team.map((m,i)=>[m.hp>0?frac(m)*m.lv*(1+(D(m,foe))):-1,i]).sort((a,b)=>b[0]-a[0]);return{action:"swap",args:{i:l[0][1]}}}
   if(sc!=="menu")return{action:"back",args:{to:"menu"}};if(G.waits(r))return{action:"next"};

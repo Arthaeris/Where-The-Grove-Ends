@@ -378,7 +378,7 @@ const footer = (l, h, low, side = 0) => row(h + 4 + low, l.map((c, i) => { const
 const plate = node => box(146, 46, CREAM, { cornerRadius: 10, ...border(look.edge) }, node), chip = (x, y, text) => (text ? at(x, y, tag(text, DARK)) : null);
 const namePlate = m => plate(col(126, 3, line(126, 4, ink(m.n, 15, "bold", LEFT), m.tr ? icon(D.traits[m.tr].icon, 13, { ...SOFT, label: D.traits[m.tr].name }) : null, m.st ? icon(D.states[m.st].icon, 13, { color: RED, label: m.st }) : null, level(m)), hpBar(m, 126)));
 function arena() {
-  const k = r ? here(r).k : "", prop = !r || r.screen === "win" ? "camp" : ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length;
+  const k = r ? here(r).k : "", prop = !r || ["win", "quit"].includes(r.screen) ? "camp" : ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length;
   // who strikes leans forward, who is hit is pushed back
   const mx = pop ? (pop.on ? 9 : hurt ? -5 : 0) : 0, fx = pop ? (pop.on ? (hurt ? 5 : 0) : -9) : 0, pals = r ? [] : company(s, 2);
   return idle(tell(me) + ". " + (foe ? tell(foe) : place.join(", ")), 230, ZStack({ align: "topLeading", width: 322, height: 226 }, pic("scenes/arena-" + scene + ".jpg", 322, 226, { mode: "fill", cornerRadius: 16, ...border(look.edge, 5), label: "Arena" }),
@@ -411,12 +411,13 @@ const forgetPage = () => page({}, arena(), lines(44, 13, r.log), moveTiles(i => 
 // all other places: choices under the arena, 1 or 2 in a row
 function placePage() {
   const l = placeChoices(), rows = []; for (let i = 0; i < l.length;) { const n = l.length > 5 ? 2 : 1; rows.push(l.slice(i, i + n)); i += n; }
-  const many = rows.length > 2; return page({}, arena(), lines(44, 13, r ? r.log : story()), choices(rows, many ? 260 / rows.length - 8 : 76), many ? null : rest());
+  const many = rows.length > 2; return page({}, arena(), lines(44, 13, r && r.screen !== "quit" ? r.log : story()), choices(rows, many ? 260 / rows.length - 8 : 76), many ? null : rest());
 }
 const book = (name, sub, to, o) => ({ name, sub, action: "book", args: { to }, ...o });
 function placeChoices() {
   if (!r) return s.view === "reset" ? [{ name: "Yes, reset", sub: "Cannot be undone", action: "wipe", warn: true }, book("Keep my save", "Go back", "settings", { main: true })]
     : [{ name: "Difficulty", sub: D.balance.difficulty[s.hard].name + " now", action: "tune", icon: "sliders-horizontal" }, book("Backup code", "To keep outside the game", "backup", { icon: "floppy-disk" }), book("Reset save", "Start over", "reset", { warn: true, icon: "trash" }), book("Back", "To menu", "home", { main: true })];
+  if (r.screen === "quit") return [{ name: "End run", sub: "With " + r.dust + " dust", action: "retire", warn: true, icon: "sign-out" }, { name: "Keep going", sub: "Back to the map", action: "back", args: { to: "map" }, main: true }];
   const x = here(r), leave = (sub = "It stays open") => ({ name: "Leave", sub, action: "leave", main: true }), cost = rollPrice(r), roll = { name: "Reroll", sub: "Other offers", icon: "arrows-clockwise", tag: cost ? cost : "free", action: "reroll", off: r.coins < cost };
   if (r.screen === "offer") { const pay = skipPay(r); return [...r.offer.map((o, i) => ({ ...offerText(o), action: "take", args: { i } })), roll, { name: "Skip", sub: "+" + pay + " coins", action: "skip", warn: true }]; }
   if (r.screen === "shop") return [...x.shop.map((o, i) => (o.sold ? { name: "Sold", sub: "Thank you", off: true } : { ...offerText(o), tag: o.p, action: "buy", args: { i }, off: r.coins < o.p || (o.t === "item" && r.bag[o.id] >= D.items[o.id].most) })), { name: "Rest", sub: "Heals and wakes all", icon: "campfire", tag: restPrice(r), action: "rest", off: r.coins < restPrice(r) }, roll, leave("To map")];
@@ -433,7 +434,7 @@ function offerText({ t: kind, id }) {
   if (kind === "seed") return { name: D.seeds[id].name, sub: D.seeds[id].text, icon: "plant", fill: "#D5E6B0" };
   const i = D.items[id]; return { name: i.name, sub: i.text, icon: i.icon, fill: i.color };
 }
-const story = () => (s.view === "reset" ? ["Delete your save for good?", "All creatures, bonds, dust and camp go."] : ["Settings", "The difficulty holds from your next run."]);
+const story = () => (r ? ["End this run?", "Dust, bond and finds come home with you."] : s.view === "reset" ? ["Delete your save for good?", "All creatures, bonds, dust and camp go."] : ["Settings", "The difficulty holds from your next run."]);
 // the ways into the next realm: a picture of each, who waits at its end, and what is special there
 function pathPage() {
   const n = r.realm + 1, big = milestone(n);
@@ -461,7 +462,7 @@ function mapPage() {
   const done = r.rooms.length - left(r), half = 163 + EX, open = doors(r), shown = open.filter(x => x.k !== "event" && !(x.d && x.m) && !(D.twists[r.twist]?.mist && !x.s)).sort((a, b) => !!b.m - !!a.m).slice(0, 5); // 8 pictures per screen: map, leader twice, 5 rooms
   const tile = (name, n, ic, fill, i, of, top, c) => { const w = 163 / of - 8 + (of < 3 ? 0 : 0.3), pad = { top: top ? 25 : 4, bottom: 4, leading: 4, trailing: i === of - 1 ? 4 + EX : 4 }, few = of < 3, long = String(n).length > 3, d = disc(ic, few && !long ? 19 : 15, few && !long ? 32 : 25, fill), node = VStack({ spacing: few ? 6 : 2, width: w, height: 72, cornerRadius: 14, background: c?.off ? "#D9C59B" : CREAM, ...border(look.edge) }, few ? HStack({ spacing: long ? 3 : 5, maxWidth: w - 8 }, d, ink(n, long ? 15 : 20, "bold", ROLL)) : [d, ink(n, 15, "bold", ROLL)], soft(name, 13, "bold", { maxWidth: w - 6 })); return c && !c.off ? tap({ ...c, say: name + ", " + n }, pad, node) : idle(name + ", " + n, 0, node, { padding: pad }); };
   return page({ wood: false, node: pic("maps/" + r.el + "-" + (r.lay ?? 0) + ".jpg", W, 358, { mode: "fill", label: "Map" }) },
-    row(55, idle(place[0] + ". " + (r.log[0] ?? ""), 0, col(190, 0, t(place[0], 20, "bold", LEFT), t(r.log.filter(Boolean).slice(0, 1).join(" "), 13, "semibold", LEFT)), { frameAlign: "topLeading", padding: { leading: 12 + EX, top: 2 } }), idle(done + " of " + r.rooms.length + " rooms done", 0, VStack({ align: "trailing", spacing: 5, width: 112 }, t(done + " of " + r.rooms.length + " rooms", 13, "bold"), bar(done, r.rooms.length, 112, 11, GOLD, "#33241B")), { width: 124 + EX, frameAlign: "topLeading", padding: { top: 6 } })),
+    row(55, idle(place[0] + ". " + (r.log[0] ?? ""), 0, col(172, 0, t(place[0], 20, "bold", LEFT), t(r.log.filter(Boolean).slice(0, 1).join(" "), 13, "semibold", LEFT)), { frameAlign: "topLeading", padding: { leading: 12 + EX, top: 2 } }), idle(done + " of " + r.rooms.length + " rooms done", 0, VStack({ align: "trailing", spacing: 5, width: 79 }, t(done + "/" + r.rooms.length + " rooms", 13, "bold"), bar(done, r.rooms.length, 79, 11, GOLD, "#33241B")), { width: 81, frameAlign: "topTrailing", padding: { top: 9 } }), cornerKey({ name: "End run", action: "quit" }, "sign-out")),
     [0, 1, 2, 3].map(y => row(57, [0, 1, 2, 3, 4].map(x => mapCell(y * COLS + x, open, shown)))),
     row(255, Button({ action: "view", args: { to: "member", i: 0 }, label: tell(me) + ", leads. See its card" }, ZStack({ width: half, maxHeight: "infinity", padding: { leading: 2 + EX, trailing: 3, top: 21, bottom: 8 } }, box(158, 226, PAPER, { cornerRadius: 16, ...border(look.edge) }, col(138, 7, box(138, 98, EL[elOf(me)].color, { cornerRadius: 10 }, body(me, 94)), line(138, 4, ink(me.n, 15, "bold", LEFT), level(me)), hpBar(me, 138), line(138, 6, soft("XP", 13, "bold", { width: 20 }), bar(me.xp, need(me), 60, 11, "#7A5FC0"), ink(xpText(me), 13, "bold", { width: 46, ...RIGHT })), ink("Beats " + beats(me).join(", "), 13, "semibold", LEFT))))),
       VStack({ spacing: 0, width: half, height: 255 }, row(101, tile("Berry", r.bag.berry, "cherries", "#F2A0A0", 0, 3, true, itemKey("berry")), tile("Honey", r.bag.honey, "drop", GOLD, 1, 3, true), tile("Roots", r.bag.wake + r.bag.dawn, "carrot", "#C9E3A0", 2, 3, true, { action: "view", args: { to: "team" } })), row(80, tile("Coins", r.coins, "coin", "#F9C08A", 0, 2), tile("Charms", r.charms.length, "crown", "#CBBCF7", 1, 2, false, { action: "view", args: { to: "charms" } })),
@@ -549,7 +550,7 @@ function campPage() {
 // the end of a run: who was there, and what it brought
 function overPage() {
   const sum = [["Fights won", r.wins, "sword"], ["Creatures befriended", r.friends ?? 0, "heart"], ["New in your book", r.found?.length ?? 0, "book-open"], ["Best hit", r.top ?? 0, "lightning"], ["Charms", r.charms.length, "crown"], ["Bond for each of the team", "+" + r.cleared, "paw-print"], ["Dust for your camp", "+" + r.dust, "campfire"]];
-  return pageOn([sheet(8, 58, 326, 149), sheet(8, 213, 326, 251)], lines(56, 15, [r.log[0], r.realm > s.best && s.top === r.realm ? "Your deepest realm so far!" : "Well played."]), idle("Your team", 158, VStack({ spacing: 4 }, [0, 3].map(y => r.team[y] && HStack({ spacing: 4 }, r.team.slice(y, y + 3).map(m => VStack({ spacing: 0, width: 101 }, HStack({ spacing: 4 }, small({ ...m, hp: 1 }, 48), soft("Lv " + m.lv, 13, "semibold")), ink(m.n, 13, "bold")))))), { frameAlign: "top", padding: { top: 5 } }),
+  return pageOn([sheet(8, 61, 326, 146), sheet(8, 213, 326, 251)], lines(56, 15, [r.log[0], r.realm > s.best && s.top === r.realm ? "Your deepest realm so far!" : "Well played."]), idle("Your team", 158, VStack({ spacing: 4 }, [0, 3].map(y => r.team[y] && HStack({ spacing: 4 }, r.team.slice(y, y + 3).map(m => VStack({ spacing: 0, width: 101 }, HStack({ spacing: 4 }, small({ ...m, hp: 1 }, 48), soft("Lv " + m.lv, 13, "semibold")), ink(m.n, 13, "bold")))))), { frameAlign: "top", padding: { top: 5 } }),
     sum.map(([name, n, ic]) => idle(name + " " + n, 35, line(298, 10, disc(ic, 15, 27, SAND), ink(name, 15, "semibold", LEFT), ink(n, 17, "bold", { fixedSize: true })))), choices([[{ name: "Go home", sub: "With " + r.dust + " dust", action: "home", main: true }]], 67));
 }
 function backupPage() {
@@ -640,14 +641,16 @@ widget = {
     // the way through the realms
     path: act((s, r, { i }) => { const p = r?.screen === "path" && r.paths[i]; if (!p) return; newRealm(r, p.el, p.tw, p.boss); r.paths = null; }),
     onward: act((s, r) => { if (r?.screen === "win") choosePath(r); }),
-    retire: act((s, r) => { if (r?.screen === "win") finish(s, r, ["You come home with the crown!"]); }),
+    // the button on the map asks first
+    quit: act((s, r) => { if (r?.screen === "map") r.screen = "quit"; }),
+    retire: act((s, r) => { if (r?.screen === "win") finish(s, r, ["You come home with the crown!"]); else if (r?.screen === "quit") finish(s, r, ["You head home from realm " + r.realm + "."]); }),
     // screens of a run
     back: async (ctx, args) => widget.actions.view(ctx, args),
     close: async ctx => widget.actions.view(ctx, { to: "team" }),
     card: async (ctx, { i }) => widget.actions.view(ctx, { to: "member", i }),
     view: act((s, r, { to, i }) => {
       if (!r) { s.view = to; return; }
-      if (!["menu", "map", "charms", "team", "member", "moves"].includes(r.screen) || (inFight(r) && r.team[0].hp <= 0 && !["team", "member"].includes(to))) return;
+      if (!["menu", "map", "quit", "charms", "team", "member", "moves"].includes(r.screen) || (inFight(r) && r.team[0].hp <= 0 && !["team", "member"].includes(to))) return;
       const home = inFight(r) ? "menu" : "map";
       if (to === "team") { if (!["member", "moves"].includes(r.screen)) r.look = home === "menu" && r.team[1] ? 1 : 0; r.from = home; r.screen = to; }
       else if (to === "member") { if (r.team[i ?? r.look]) { r.from = home; r.look = i ?? r.look; r.flip = false; r.screen = to; } }

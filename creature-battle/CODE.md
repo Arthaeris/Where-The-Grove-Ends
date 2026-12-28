@@ -108,7 +108,7 @@ If you redraw a map with other rooms, change its string too. At most 8 pictures 
 | PROGRESS | `won`, `gainXp`, evolution, `newOffer`, `newShop`, `give`, `befriendOdds` |
 | THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names, takes over old runs), `backupCode`, `RESTORE`, `act` (wraps each action: open, change, store) |
 | LOOK | Helpers: `t` text (shrinks, is never cut), `pic`, `icon`, `box`, `bar`, `tap` (a control), `idle` (no control), `page` |
-| SCREENS | One function for each: `battlePage`, `placePage` (offer, shop, grove, event, rematch, win, settings), `pathPage`, `mapPage`, `fullPage`, `teamPage`, `cardPage`, `movesPage`, `charmsPage`, `homePage`, `starterPage`, `campPage`, `overPage`, `backupPage`, `bookPage`, `kinPage`, `entryPage` |
+| SCREENS | One function for each: `battlePage`, `placePage` (offer, shop, grove, event, rematch, win, end the run early, settings), `pathPage`, `mapPage`, `fullPage`, `teamPage`, `cardPage`, `movesPage`, `charmsPage`, `homePage`, `starterPage`, `campPage`, `overPage`, `backupPage`, `bookPage`, `kinPage`, `entryPage` |
 | `widget` | `load` (fetch data), `render` (pick the page), `actions` (one per kind of tap) |
 
 ### The save
