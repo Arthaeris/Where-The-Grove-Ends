@@ -18,6 +18,7 @@ function imageOf(src) { const i = used.get(src) ?? 0, l = kept.get(src) ?? kept.
 const widths = new Map;
 function glide(e, key, to) { const from = widths.get(key); widths.set(key, to); if (from === undefined || from === to) return; requestAnimationFrame(() => { e.animate([{ width: from + "px" }, { width: from + "px", offset: 0.5 }, { width: to + "px" }], { duration: 900, easing: "ease-out" }); }); }
 
+const moved = m => "translate(" + m.dx + "px," + m.dy + "px) scale(" + m.by + ")";
 function build(n, inside, ink) {
   if (n instanceof Node) return n;
   if (typeof n !== "object") return document.createTextNode(n);
@@ -36,6 +37,7 @@ function build(n, inside, ink) {
   if (p.border) Object.assign(st, { outline: p.border.width + "px solid " + paint(p.border.color), outlineOffset: px(-p.border.width) });
   if (p.opacity !== undefined) st.opacity = p.opacity;
   if (p.offset) Object.assign(st, { position: "relative", left: px(p.offset.x ?? 0), top: px(p.offset.y ?? 0) });
+  if (p.move) Object.assign(st, { transformOrigin: px(p.move.x) + " " + px(p.move.y), transform: moved(p.move) }); // {x, y: the point that moves, dx, dy: how far, by: how much larger}
   if (p.hidden) st.visibility = "hidden";
   const frame = p.frameAlign ?? "center", H = startOf(frame), V = topOf(frame), a = p.align ?? "center", kids = () => n.c.forEach(c => e.append(build(c, n.t, ink)));
   if (n.t === "Text") {

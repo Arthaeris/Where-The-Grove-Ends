@@ -1,16 +1,29 @@
+// ---------- A ROOM: seen through its portal. Around it lies the map, close by and dim
+const ROOMS = ["menu", "offer", "shop", "grove", "event", "visit", "forget"], inRoom = () => !!r && ROOMS.includes(r.screen) && !!window.Stage;
+// where the portal stands above the controls. It is round, and a little flat on a short screen
+const highOf = () => ST + 244 + plus(0.62);
+const seatOf = () => { const top = ST + 2, low = highOf() + 6, ry = Math.min(W / 2 - 13, (low - top) / 2 - 12), rx = Math.min(W / 2 - 13, ry * 1.06); return { x: W / 2, y: low - 13 - ry, rx, ry }; };
+// the map comes nearer, until the portal of cell c is where the large one stands
+const near2 = c => { const p = portalAt(c), to = seatOf(); return { x: p.x, y: p.y, dx: to.x - p.x, dy: to.y - p.y, by: 2.1 }; };
+function roomBack() {
+  if (!inRoom()) return { flush: true };
+  const x = here(r), k = x.k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", more = foe && x.q?.length;
+  const live = Stage.arena(W, H, { el: r.el, room: r.realm * 20 + x.c + 1, prop, seat: seatOf(), color: glowOf(x), me: { n: me.n, key: me.n + me.v, st: me.st, down: me.hp <= 0 }, foe: foe && { n: foe.n, key: foe.n + foe.v + r.pos + (more ?? 0) + (x.n ?? 0), st: foe.st, down: foe.hp <= 0 } });
+  const shade = (a, b) => ({ linear: [{ color: look.woodBottom, opacity: a }, { color: look.woodBottom, opacity: b }] });
+  return { flush: true, wood: false, node: [ZStack({ align: "topLeading", width: W, height: H, move: near2(r.pos) }, pic("scenes/wood-" + scene + ".jpg", W, H, { mode: "fill" }), at(0, ST, pic("maps/" + r.el + "-" + (r.lay ?? 0) + ".jpg", W, 358, { mode: "fill" }))), Rectangle({ fill: shade(0.45, 0.93), width: W, height: H }), live] };
+}
 // ---------- THE ARENA: a stand above for the foe, and one below for the player
 const plate = node => box(146, 46, CREAM, { cornerRadius: 10, ...border(look.edge) }, node), chip = (x, y, text) => (text ? at(x, y, tag(text, DARK)) : null);
 const namePlate = m => plate(col(126, 3, line(126, 4, ink(m.n, 15, "bold", LEFT), m.tr ? icon(D.traits[m.tr].icon, 13, { ...SOFT, label: D.traits[m.tr].name }) : null, m.st ? icon(D.states[m.st].icon, 13, { color: RED, label: m.st }) : null, level(m)), hpBar(m, 126)));
 // say: a line of the story below it
 function arena(say) {
-  const high = ST + 244 + plus(0.62), w = W;
+  const high = highOf(), w = W, seen = inRoom(), seat = seatOf();
   // between runs and on the way home: a view of the camp
   if (!r || ["win", "quit"].includes(r.screen)) return ZStack({ align: "topLeading", width: w, height: high + (say ? 22 : 0) }, pic("scenes/camp.jpg", w, high, { mode: "fill", position: "50% 28%" }), at(0, high - 4, Rectangle({ fill: look.edge, width: w, height: 4 })));
-  const k = here(r).k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length, live = window.Stage;
-  const view = live ? live.arena(w, high, { el: r.el, prop, me: { n: me.n, key: me.n + me.v, st: me.st, down: me.hp <= 0 }, foe: foe && { n: foe.n, key: foe.n + foe.v + r.pos + (more ?? 0) + (here(r).n ?? 0), st: foe.st, down: foe.hp <= 0 } })
-    : ZStack({ align: "topLeading", width: w, height: high }, pic("scenes/arena-" + scene + ".jpg", w, high, { mode: "fill" }), at(w * 0.58, high * 0.2, foe ? body(foe, 104) : pic("props/" + prop + ".png", 84, 84)), at(w * 0.08, high * 0.42, body(me, 132, foe ? "cutouts-back" : "cutouts-right")));
-  const top = ST + 10, low = high - 58, foeX = w * 0.66, foeY = high * 0.3, meX = w * 0.2, meY = high * 0.5;
-  return ZStack({ align: "topLeading", width: w, height: high + (say ? 22 : 0) }, view, at(0, high - 4, Rectangle({ fill: look.edge, width: w, height: 4 })),
+  const k = here(r).k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length;
+  const view = seen ? null : ZStack({ align: "topLeading", width: w, height: high }, pic("scenes/arena-" + scene + ".jpg", w, high, { mode: "fill" }), at(w * 0.58, high * 0.2, foe ? body(foe, 104) : pic("props/" + prop + ".png", 84, 84)), at(w * 0.08, high * 0.42, body(me, 132, foe ? "cutouts-back" : "cutouts-right")));
+  const top = ST + 10, low = high - 58, foeX = seat.x + seat.rx * 0.3, foeY = seat.y - seat.ry * 0.5, meX = w * 0.2, meY = seat.y - seat.ry * 0.05;
+  return ZStack({ align: "topLeading", width: w, height: high + (say ? 22 : 0) }, view, seen ? null : at(0, high - 4, Rectangle({ fill: look.edge, width: w, height: 4 })),
     at(10, top, foe ? namePlate(foe) : plate(col(126, 2, ink(place[0], 15, "bold", LEFT), soft(place[1], 13, "semibold", LEFT)))), at(w - 156, low, namePlate(me)),
     foe ? [chip(12, top + 51, [more ? "+" + count(more, "foe") : "", marks(foe)].filter(Boolean).join("  ")), chip(w - 154, low - 22, marks(me)), pop ? at(pop.on ? foeX : meX, pop.on ? foeY : meY, t(pop.x, 24, "bold", { ...WHITE, padding: { horizontal: 10 }, height: 31, clip: "capsule", background: hurt ? RED : BROWN, fixedSize: true, transition: "scale" })) : null] : null,
     say ? at(20, high + 5, t(say, 13, "bold", { width: w - 40, frameAlign: "leading" })) : null);
@@ -30,12 +43,12 @@ function battlePage() {
   // one step of a round: what happened, who is next, and the whole lower part goes on
   if (waits(r)) {
     const down = me.hp <= 0 || foe.hp <= 0, next = r.q?.[0], who = down ? "" : next === "end" ? "End of the round" : next ? (next === "me" ? me : foe).n + " is next" : me.n + " goes on";
-    return page({ flush: true }, arena(), Button({ action: "next", label: r.log.join(" ") + " Next" }, ZStack({ ...FULL, padding: { horizontal: 4 + EX, top: 8, bottom: 8 } }, VStack({ spacing: 10, ...FULL, padding: 14, cornerRadius: 18, background: PAPER, ...border(look.edge) }, VStack({ align: "leading", spacing: 6, ...FULL }, r.log.map((x, i) => ink(x, i ? 17 : 20, i ? "semibold" : "bold", { ...LEFT, lineLimit: 3 }))), down ? tag((foe.hp <= 0 ? foe : me).n + " is worn out", foe.hp <= 0 ? GREEN : RED, { padding: { horizontal: 12 } }) : soft(who, 15, "semibold"), HStack({ spacing: 8, ...WIDE, height: 58, cornerRadius: 14, background: RED }, t("Next", 20, "bold", WHITE), icon("caret-right", 18, { ...WHITE, style: "bold" }))))));
+    return page(roomBack(), arena(), Button({ action: "next", label: r.log.join(" ") + " Next" }, ZStack({ ...FULL, padding: { horizontal: 4 + EX, top: 8, bottom: 8 } }, VStack({ spacing: 10, ...FULL, padding: 14, cornerRadius: 18, background: PAPER, ...border(look.edge) }, VStack({ align: "leading", spacing: 6, ...FULL }, r.log.map((x, i) => ink(x, i ? 17 : 20, i ? "semibold" : "bold", { ...LEFT, lineLimit: 3 }))), down ? tag((foe.hp <= 0 ? foe : me).n + " is worn out", foe.hp <= 0 ? GREEN : RED, { padding: { horizontal: 12 } }) : soft(who, 15, "semibold"), HStack({ spacing: 8, ...WIDE, height: 58, cornerRadius: 14, background: RED }, t("Next", 20, "bold", WHITE), icon("caret-right", 18, { ...WHITE, style: "bold" }))))));
   }
   const x = here(r), boss = shy(r), dry = me.u.every(u => u < 1), l = [{ name: "Befriend", sub: boss ? (x.k === "legend" ? "Never" : "Not yet") : Math.round(befriendOdds(r) * 100) + "%", icon: "heart", action: "befriend", off: boss }, { name: "Team", sub: r.team.length + " of " + RULE.teamSize, icon: "paw-print", action: "view", args: { to: "team" } }, itemKey("berry"), { ...itemKey("honey"), ...(x.k === "legend" ? { off: true } : {}) }, { name: "Run", sub: "To map", icon: "sneaker-move", action: "run" }];
-  return page({ flush: true }, arena(), lines(44 - 6 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "move", args: { i }, off: me.u[i] < 1 && !dry })), row(80 + plus(0.08), l.map((c, i) => tap(c, pads(i, 5, 8), VStack({ spacing: 1, ...shell(c, 57.2, 68 + plus(0.08)) }, icon(c.icon, 20, face(c)), t(c.name, 13, "bold", { ...face(c), maxWidth: 53 }), t(c.sub, 13, "regular", { ...face(c), maxWidth: 53 }))))));
+  return page(roomBack(), arena(), lines(44 - 6 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "move", args: { i }, off: me.u[i] < 1 && !dry })), row(80 + plus(0.08), l.map((c, i) => tap(c, pads(i, 5, 8), VStack({ spacing: 1, ...shell(c, 57.2, 68 + plus(0.08)) }, icon(c.icon, 20, face(c)), t(c.name, 13, "bold", { ...face(c), maxWidth: 53 }), t(c.sub, 13, "regular", { ...face(c), maxWidth: 53 }))))));
 }
-const forgetPage = () => page({ flush: true }, arena(), lines(38 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "forget", args: { i } })), row(80, tap({ name: "Keep all", action: "forget", args: { i: -1 } }, pads(0, 1, 8), VStack({ spacing: 0, ...shell({}, 318, 68) }, ink("Keep my 4 moves", 17, "bold"), soft("You can change them on its card", 13, "regular")))));
+const forgetPage = () => page(roomBack(), arena(), lines(38 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "forget", args: { i } })), row(80, tap({ name: "Keep all", action: "forget", args: { i: -1 } }, pads(0, 1, 8), VStack({ spacing: 0, ...shell({}, 318, 68) }, ink("Keep my 4 moves", 17, "bold"), soft("You can change them on its card", 13, "regular")))));
 // all other places: choices under the arena, 1 or 2 in a row
 function placePage() {
   const l = placeChoices(), rows = [];
@@ -43,7 +56,7 @@ function placePage() {
   while (l.length) rows.push(l.splice(0, r?.screen === "offer" ? (l.length > 2 ? 1 : 2) : l.length + rows.length * 2 > 5 ? 2 : 1));
   // 5 rewards need the room of the second line of the story, and the shop that of both: the sign in the arena tells the coins
   const n = rows.length, shop = n > 4 && r.screen !== "offer", tight = shop || n > 5, log = r && r.screen !== "quit" ? r.log : story();
-  return page({ flush: true }, arena(tight && !shop && log.join(" ")), tight ? null : lines(44, 13, log), choices(rows, n > 2 ? ((shop ? 304 : tight ? 282 : 260) - 6 + plus(0.38)) / n - 8 : 76 + plus(0.1)), n > 2 ? null : rest());
+  return page(roomBack(), arena(tight && !shop && log.join(" ")), tight ? null : lines(44, 13, log), choices(rows, n > 2 ? ((shop ? 304 : tight ? 282 : 260) - 6 + plus(0.38)) / n - 8 : 76 + plus(0.1)), n > 2 ? null : rest());
 }
 const book = (name, sub, to, o) => ({ name, sub, action: "book", args: { to }, ...o });
 function placeChoices() {

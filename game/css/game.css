@@ -7,7 +7,7 @@ body { background: #5b3a22; color: #fff; font-family: ui-rounded, "SF Pro Rounde
 #stage { transform-origin: 0 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #stage.card { border-radius: 22px; }
 /* only buttons take taps, and .grip, the clear sheet over a creature that can be turned. The canvas itself never does */
-#stage, #stage div, #stage img, #stage canvas { pointer-events: none; } #stage button, #stage button * { pointer-events: auto; } #stage .grip { pointer-events: auto; touch-action: none; } #stage .live { display: block; }
+#stage, #stage div, #stage img, #stage canvas { pointer-events: none; } #stage button, #stage button * { pointer-events: auto; } #stage .grip { pointer-events: auto; touch-action: none; } #stage .live, #stage .portals { display: block; } #stage .past, #stage .past * { pointer-events: none !important; } #stage .veil { position: absolute; inset: 0; }
 #wait { display: grid; place-items: center; height: 554px; font-size: 17px; font-weight: 600; text-align: center; padding: 0 30px; box-sizing: border-box; }
 #stage button { appearance: none; border: 0; margin: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #stage button > * { transition: transform .08s, filter .08s; }

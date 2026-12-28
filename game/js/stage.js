@@ -1,5 +1,5 @@
 // THE STAGE: the living creatures. One canvas for the whole game, which moves into whatever screen needs it. It has two ways of showing:
-//   Stage.arena(...)  a 3D place in the style of the realm, with your creature in front and the foe (or a thing) at the back
+//   Stage.arena(...)  a 3D place in the style of the realm, with your creature in front and the foe (or a thing) at the back. It is seen through a round portal
 //   Stage.group(...)  creatures alone, on a clear ground, each in a box of the page
 // The creatures themselves (shapes, bones, poses) are in creatures/, taken over unchanged from Project Wonder. This file only places, lights and moves them.
 import * as THREE from 'three';
@@ -7,7 +7,8 @@ import { FORMS, pose } from '../creatures/src/creatures/species.js';
 import { makeCreature, requestKit, kitReady } from '../creatures/src/creatures/kit.js';
 import { CREATURE_UNIFORMS } from '../creatures/src/creatures/sculpt.js';
 import { tune, FIGURES, SHADE } from '../creatures/src/engine/thrift.js';
-import { PLACES, buildPlace } from './places.js?v=3';
+import { PLACES, buildPlace, buildThing } from './places.js?v=4';
+import { EDGE, tones, FULL as SMALL } from './portal.js?v=4';
 
 const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
 canvas.className = 'live'; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
@@ -25,27 +26,38 @@ const quadVS = 'varying vec2 u; void main() { u = uv; gl_Position = vec4(positio
 const shader = (fragmentShader, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: quadVS, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...o });
 const bright = shader('varying vec2 u; uniform sampler2D t; void main() { vec4 c = texture2D(t, u); gl_FragColor = vec4(min(max(c.rgb - 0.985, 0.0) * c.a * 1.1, vec3(1.6)), 1.0); }', { t: { value: null } });
 const blur = shader('varying vec2 u; uniform sampler2D t; uniform vec2 d; void main() { vec3 s = vec3(0.0); float w = 0.0; for (int i = -5; i <= 5; i++) { float k = exp(-float(i * i) / 11.0); s += texture2D(t, u + d * float(i)).rgb * k; w += k; } gl_FragColor = vec4(s / w, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() } });
-const final = shader(`varying vec2 u; uniform sampler2D t, z, b1, b2; uniform vec2 px; uniform float near, far, ortho, ink;
+const GRADE = `varying vec2 u; uniform sampler2D t, z, b1, b2; uniform vec2 px; uniform float near, far, ortho, ink;
   float lin(float d) { return mix(near * far / (far - d * (far - near)), near + d * (far - near), ortho); }
-  void main() { vec4 c = texture2D(t, u); float d0 = lin(texture2D(z, u).x), e = 0.0;
+  vec4 graded(vec2 u) { vec4 c = texture2D(t, u); float d0 = lin(texture2D(z, u).x), e = 0.0;
     e = max(max(lin(texture2D(z, u + vec2(px.x, 0.0)).x), lin(texture2D(z, u - vec2(px.x, 0.0)).x)), max(lin(texture2D(z, u + vec2(0.0, px.y)).x), lin(texture2D(z, u - vec2(0.0, px.y)).x))) - d0;
     vec3 q = c.rgb / max(c.a, 0.001); q = mix(q, 0.7 + (1.0 - exp(-(q - 0.7) * 1.9)) * 0.29, step(0.7, q));
     float line = smoothstep(ink * 0.4, ink, e / mix(max(1.0, d0 * 0.16), 1.0, ortho)) * step(0.6, c.a) * 0.6 * mix(1.0 - smoothstep(9.0, 20.0, d0), 1.0, ortho); q = mix(q, q * vec3(0.24, 0.16, 0.32), line);
-    vec3 g = texture2D(b1, u).rgb * 0.6 + texture2D(b2, u).rgb * 0.75; q = pow(clamp(q + g, 0.0, 1.0), vec3(1.0 / 2.2)); float a = max(c.a, min(1.0, max(g.r, max(g.g, g.b)) * 1.4)); gl_FragColor = vec4(q * a, a); }`,
-  { t: { value: null }, z: { value: null }, b1: { value: null }, b2: { value: null }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 90 }, ortho: { value: 0 }, ink: { value: 0.14 } }, { transparent: true, blending: THREE.NoBlending });
+    vec3 g = texture2D(b1, u).rgb * 0.6 + texture2D(b2, u).rgb * 0.75; q = pow(clamp(q + g, 0.0, 1.0), vec3(1.0 / 2.2)); float a = max(c.a, min(1.0, max(g.r, max(g.g, g.b)) * 1.4)); return vec4(q * a, a); }`;
+const known = { t: { value: null }, z: { value: null }, b1: { value: null }, b2: { value: null }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 90 }, ortho: { value: 0 }, ink: { value: 0.14 } }, clear = { transparent: true, blending: THREE.NoBlending };
+const final = shader(GRADE + ' void main() { gl_FragColor = graded(u); }', known, clear);
+// the room inside a portal. mid_: its middle in points of the page, from below. zoom: how large the room is drawn, 1 is as large as the window can get
+const V3 = () => ({ value: new THREE.Vector3() }), window_ = shader(GRADE + EDGE + `uniform vec2 mid_, R; uniform float T, time, k, zoom, wide; uniform vec3 hot, mid, deep;
+  void main() { vec2 q = gl_FragCoord.xy / k - mid_, v = 0.5 + bent(q, R, T) / wide / zoom; vec4 c = graded(clamp(v, 0.004, 0.996) * zoom); gl_FragColor = edge(q, R, T, time, 0.7 / k, hot, mid, deep, c.rgb); }`,
+  { ...known, mid_: { value: new THREE.Vector2() }, R: { value: new THREE.Vector2() }, T: { value: 1 }, time: { value: 0 }, k: { value: 1 }, zoom: { value: 1 }, wide: { value: 1 }, hot: V3(), mid: V3(), deep: V3() }, clear);
 let rt = null, small = [], PW = 0, PH = 0;
-function sized(w, h) {
-  if (w === PW && h === PH) return; PW = w; PH = h; gl.setSize(w, h, false); rt?.dispose(); small.forEach(b => b.dispose());
+let CW = 0, CH = 0;
+// cw, ch: the canvas. w, h: the picture of the scene, which can be smaller
+function sized(cw, ch, w = cw, h = ch) {
+  if (cw !== CW || ch !== CH) { CW = cw; CH = ch; gl.setSize(cw, ch, false); }
+  if (w === PW && h === PH) return; PW = w; PH = h; rt?.dispose(); small.forEach(b => b.dispose());
   rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
   small = [4, 4, 12, 12].map(k => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { type: THREE.HalfFloatType }));
 }
 const pass = (m, to) => { quad.material = m; gl.setRenderTarget(to); gl.render(qs, qc); };
-function picture(cam) {
+function picture(cam, g = null) {
+  if (g) rt.viewport.set(0, 0, Math.ceil(PW * g.zoom), Math.ceil(PH * g.zoom)); else rt.viewport.set(0, 0, PW, PH);
   if (cam === flat) for (const f of FIGURES) { if (f.at !== -1) { f.at = -1; f.mesh.geometry = f.base; } } else tune(cam, PH); gl.setRenderTarget(rt); gl.setClearColor(0x000000, 0); gl.clear(); gl.render(scene, cam);
   bright.uniforms.t.value = rt.texture; pass(bright, small[0]);
   const soft = (a, b, from) => { blur.uniforms.t.value = from.texture; blur.uniforms.d.value.set(1 / a.width, 0); pass(blur, b); blur.uniforms.t.value = b.texture; blur.uniforms.d.value.set(0, 1 / a.height); pass(blur, a); };
   soft(small[0], small[1], small[0]); soft(small[2], small[3], small[0]);
-  const v = final.uniforms, line = Math.max(1, PW / canvas.offsetWidth_ * 0.8); v.t.value = rt.texture; v.z.value = rt.depthTexture; v.b1.value = small[0].texture; v.b2.value = small[2].texture; v.px.value.set(line / PW, line / PH); v.near.value = cam.near; v.far.value = cam.far; v.ortho.value = cam === flat ? 1 : 0; v.ink.value = cam === flat ? 0.05 : 0.14; pass(final, null);
+  const v = final.uniforms, line = Math.max(1, (g ? g.k * 0.8 : PW / canvas.offsetWidth_ * 0.8)); v.t.value = rt.texture; v.z.value = rt.depthTexture; v.b1.value = small[0].texture; v.b2.value = small[2].texture; v.px.value.set(line / PW, line / PH); v.near.value = cam.near; v.far.value = cam.far; v.ortho.value = cam === flat ? 1 : 0; v.ink.value = cam === flat ? 0.05 : 0.14; if (!g) { pass(final, null); return; }
+  const o = window_.uniforms, y = view.h - g.y, far = g.T * 3.5; o.mid_.value.set(g.x, y); o.R.value.set(g.rx, g.ry); o.T.value = g.T; o.time.value = gate.swirl; o.k.value = g.k; o.zoom.value = g.zoom; o.wide.value = WIDE_; for (const n of ['hot', 'mid', 'deep']) o[n].value.set(gate[n].r, gate[n].g, gate[n].b);
+  gl.setRenderTarget(null); gl.clear(); gl.setScissor((g.x - g.rx - far) * g.k, (y - g.ry - far) * g.k, (g.rx + far) * 2 * g.k, (g.ry + far) * 2 * g.k); gl.setScissorTest(true); pass(window_, null); gl.setScissorTest(false);
 }
 
 // ---------- SPARKS: one cloud of points for all bursts
@@ -73,7 +85,7 @@ function moveDots(dt) {
 }
 
 // ---------- ONE CREATURE ON THE STAGE
-const actors = new Map(), SPAN = { 1: 1.15, 2: 1.4, 3: 1.65, 4: 2.35 }, middle = new THREE.Vector3();
+const DOOR = new THREE.Vector3(-0.9, 0, 2.3), actors = new Map(), SPAN = { 1: 1.15, 2: 1.4, 3: 1.65, 4: 2.35 }, middle = new THREE.Vector3();
 class Actor {
   constructor(key, n) { this.key = key; this.n = n; this.box = new THREE.Group(); this.c = null; this.age = 0; this.dash = 0; this.dashTo = 0; this.act = null; this.flash = 0; this.spin = 0; this.spun = 0; this.dir = new THREE.Vector3(); this.scale = 1; this.st = ''; this.down = false; this.blink = 2 + Math.random() * 3; scene.add(this.box); }
   get height() { return this.c ? this.c.kit.height * this.size : 1; }
@@ -84,8 +96,8 @@ class Actor {
     if (!this.c) { const kit = requestKit(this.n.toLowerCase()); if (!kit) return; this.c = makeCreature(this.n.toLowerCase(), null, kit); this.box.add(this.c.root); this.age = 0; if (this.puff) burst(this.home.clone().setY(this.home.y + 0.4), '#ffffff', 14, { speed: 1.6, up: 0.6, fall: 1.5, size: 0.2 }); }
     this.age += dt; const { c } = this, st = c.st, k = c.kit; this.size = this.span / Math.max(k.height, k.radius * 1.25);
     const come = Math.min(1, this.age / 0.35), pop = this.puff ? 1 + 2.2 * (come - 1) ** 3 + 1.2 * (come - 1) ** 2 : 1; this.dash += (this.dashTo - this.dash) * (1 - Math.exp(-dt * (this.dashTo ? 22 : 9))); this.spun += (this.spin - this.spun) * (1 - Math.exp(-dt * 12));
-    this.box.position.copy(this.home).addScaledVector(this.dir, this.dash); this.box.rotation.y = this.yaw + this.spun; this.box.scale.setScalar(Math.max(0.001, this.size * pop * this.scale));
-    st.t += dt; st.moving = Math.min(1, Math.abs(this.dashTo - this.dash) * 1.5); st.phase += dt * 9 * st.moving; const asleep = this.st === 'asleep' && !this.act ? 1 : 0; st.sleep += (asleep - st.sleep) * (1 - Math.exp(-dt * 4)); st.happy *= Math.exp(-dt * 1.2);
+    this.come = Math.max(0, (this.come ?? 0) - dt / 0.75); const far = Math.min(1, this.come); this.box.position.copy(this.home).addScaledVector(this.dir, this.dash).addScaledVector(DOOR, far); this.box.rotation.y = this.yaw + this.spun; this.box.scale.setScalar(Math.max(0.001, this.size * pop * this.scale));
+    st.t += dt; st.moving = Math.min(1, Math.abs(this.dashTo - this.dash) * 1.5 + (far > 0.02 ? 0.9 : 0)); st.phase += dt * 9 * st.moving; const asleep = this.st === 'asleep' && !this.act ? 1 : 0; st.sleep += (asleep - st.sleep) * (1 - Math.exp(-dt * 4)); st.happy *= Math.exp(-dt * 1.2);
     this.blink -= dt; if (this.blink < -0.12) this.blink = 1.6 + Math.random() * 4; st.blink = this.blink < 0 ? 1 : 0; st.lookYaw = Math.sin(st.t * 0.43 + this.n.length) * 0.22; st.lookPitch = Math.sin(st.t * 0.31) * 0.06;
     pose(st, this.down ? 'down' : this.act, dt, this.act === 'hit' ? 18 : this.act ? 14 : 8); c.animate();
     if (this.act === 'yes' && st.pt > 0.8) this.act = null;
@@ -102,26 +114,51 @@ function actorOf(slot, key, n) { const old = actors.get(slot); if (old && old.ke
 let mode = '', view = { w: 1, h: 1 }, placeOf = '', cloudOff = false, shake = 0, push = 0, thing = null;
 const ME = new THREE.Vector3(-1.02, 0.16, 1.5), FOE = new THREE.Vector3(1.12, 0.16, -1.7);
 const spanOf = n => { const f = FORMS[n.toLowerCase()]; return SPAN[KIND[n]?.legend ? 4 : f?.stage] ?? 1.2; };
-function frameOf(w, h) { view = { w, h }; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; canvas.offsetWidth_ = w; wake(); return canvas; }
-// el: the element of the realm. me, foe: {n, key, st, down}. thing: the name of a picture in art/props that stands in the place of a foe
-function arena(w, h, { el, me, foe, prop }) {
-  mode = 'arena'; cloudOff = false;
-  if (placeOf !== el) { placeOf = el; place.clear(); place.add(buildPlace(el, ME, FOE)); const p = PLACES[el]; sky.color.set(p.light ?? '#ffffff'); sky.groundColor.set(p.bounce ?? '#a898d0'); sky.intensity = p.dim ?? 1.25; sun.color.set(p.sun ?? '#fff0d6'); sun.intensity = 2.1 * (p.dim ?? 1.25) / 1.25; scene.fog = new THREE.Fog(p.sky[1], 11, 30); }
-  place.visible = true; keep(['me', 'foe'].filter(k => (k === 'me' ? me : foe)));
-  const toFoe = Math.atan2(FOE.x - ME.x, FOE.z - ME.z), a = actorOf('me', me.key, me.n); a.stand(ME, foe ? toFoe : 0.55, spanOf(me.n)); a.st = me.st; a.down = !!me.down; a.dir.copy(FOE).sub(ME).normalize(); a.spin = 0; a.scale = 1;
-  if (foe) { const b = actorOf('foe', foe.key, foe.n); b.stand(FOE, toFoe + Math.PI + 0.12, spanOf(foe.n)); b.st = foe.st; b.down = !!foe.down; b.dir.copy(ME).sub(FOE).normalize(); b.spin = 0; b.scale = 1; }
+function frameOf(w, h) { view = { w, h }; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; canvas.offsetWidth_ = w; canvas.style.position = ''; wake(); return canvas; }
+// the light of a place, or the plain light for creatures on the page
+function mood(el) {
+  const p = PLACES[el] ?? {}, dim = p.dim ?? 1.25; place.visible = !!el; sky.color.set(p.light ?? '#ffffff'); sky.groundColor.set(p.bounce ?? '#a898d0'); sky.intensity = dim; sun.color.set(p.sun ?? '#fff0d6'); sun.intensity = 2.1 * dim / 1.25; scene.fog = el ? new THREE.Fog(p.sky[1], 11, 30) : null;
+}
+// each room of a realm looks a little different
+function build(el, room = 0) { const key = el + room; if (placeOf === key) return; placeOf = key; place.traverse(o => o.geometry?.dispose()); place.clear(); place.add(buildPlace(el, ME, FOE, room)); }
+
+// THE PORTAL. seat: where it stands while one is in the room, {x, y, rx, ry} on the page. While it opens it grows from its small place on the map to the middle
+// of the page, and then goes to its seat. While it closes it goes back to the map
+const WIDE_ = 340, gate = { seat: null, from: null, way: '', t: 0, rate: 1, swirl: 0, done: null, ...tones('#ffffff') };
+const ease = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x)), mix = (a, b, k) => a + (b - a) * k;
+function gateNow(k) {
+  const s = gate.seat, big = Math.min(view.w / 2 - 6, 172), mid = { x: view.w / 2, y: Math.max(view.h / 2, s.y), rx: big, ry: big }; let g = s;
+  const between = (a, b, p) => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), rx: mix(a.rx, b.rx, p), ry: mix(a.ry, b.ry, p) });
+  if (gate.way === 'open') { const p = ease(gate.t / 0.85), q = ease((gate.t - 0.95) / 0.45); g = between(gate.from, mid, p); const over = 1 + 0.05 * Math.sin(Math.min(1, Math.max(0, (gate.t - 0.5) / 0.6)) * Math.PI); g.rx *= over; g.ry *= over; if (q) g = between(g, s, q); }
+  if (gate.way === 'close') { g = between(s, gate.from, ease(gate.t / 0.65)); const e = 1 - ease((gate.t - 0.55) / 0.2) * (gate.gone ? 1 : 0); g.rx *= e; g.ry *= e; }
+  const r = Math.max(g.rx, g.ry), size = Math.min(1, r / (WIDE_ / 2)); return { ...g, k, T: 4.5 + 7.5 * size, zoom: Math.min(1, Math.pow(size, 0.72)), size };
+}
+const LONG = { open: 1.42, close: 0.76 };
+function openGate(from, done) { Object.assign(gate, { way: 'open', t: 0, rate: 1, from: { rx: SMALL.x, ry: SMALL.y, ...from }, done }); const a = actors.get('me'); if (a) a.come = 1.7; wake(); }
+// gone: the portal vanishes at the end, as nobody can enter it again
+function closeGate(from, gone, done) { Object.assign(gate, { way: 'close', t: 0, rate: 1, gone, from: { rx: SMALL.x, ry: SMALL.y, ...from }, done }); wake(); }
+function endGate() { const f = gate.done; gate.way = ''; gate.done = null; f?.(); }
+
+// el: the element of the realm. me, foe: {n, key, st, down}. prop: the thing that stands in the place of a foe (places.js). seat, color: of the portal
+function arena(w, h, { el, room, me, foe, prop, seat, color }) {
+  mode = 'arena'; cloudOff = false; build(el, room); mood(el); gate.seat = seat; Object.assign(gate, tones(color)); keep(['me', 'foe'].filter(k => (k === 'me' ? me : foe)));
+  const toFoe = Math.atan2(FOE.x - ME.x, FOE.z - ME.z), fresh = !actors.has('me'), a = actorOf('me', me.key, me.n); a.stand(ME, foe ? toFoe : 0.55, spanOf(me.n)); a.st = me.st; a.down = !!me.down; a.dir.copy(FOE).sub(ME).normalize(); a.spin = 0; a.scale = 1;
+  if (foe) { const b = actorOf('foe', foe.key, foe.n); if (fresh) b.puff = false; b.stand(FOE, toFoe + Math.PI + 0.12, spanOf(foe.n)); b.st = foe.st; b.down = !!foe.down; b.dir.copy(ME).sub(FOE).normalize(); b.spin = 0; b.scale = 1; }
   setThing(foe ? null : prop); return frameOf(w, h);
 }
-const pictures = new Map();
-function setThing(name) {
-  if (thing) { thing.removeFromParent(); thing = null; } if (!name) return;
-  if (!pictures.has(name)) { const t = new THREE.TextureLoader().load('art/props/' + name + '.png', wake); t.colorSpace = THREE.SRGBColorSpace; pictures.set(name, t); }
-  thing = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshBasicMaterial({ map: pictures.get(name), alphaTest: 0.4, fog: false })); thing.position.set(FOE.x, FOE.y + 0.86, FOE.z); scene.add(thing);
+let thingOf = '';
+function setThing(name) { if (thingOf === (name ?? '')) return; thingOf = name ?? ''; if (thing) { thing.removeFromParent(); thing = null; } if (name) { thing = buildThing(name); thing.position.copy(FOE); scene.add(thing); } }
+// a small still picture of a place, for the portals on the map: the colors, row by row from below
+let peep = null;
+function glimpse(el) {
+  const size = 160, was = { size: fine }; peep ??= new THREE.WebGLRenderTarget(size, size, { samples: 4 }); build(el, 0); mood(el); const off = [...actors.values()].filter(a => a.box.visible); off.forEach(a => { a.box.visible = false; }); if (thing) thing.visible = false; cloud.visible = false;
+  aim(1, 0, 0, 0); gl.setRenderTarget(peep); gl.clear(); gl.render(scene, eye); const data = new Uint8Array(size * size * 4); gl.readRenderTargetPixels(peep, 0, 0, size, size, data); for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : Math.pow(data[i] / 255, 1 / 2.2) * 255;
+  off.forEach(a => { a.box.visible = true; }); if (thing) thing.visible = true; cloud.visible = true; gl.setRenderTarget(null); if (mode !== 'arena') mood(null); return { data, size };
 }
 // list: {n, key, x, y, size, yaw, st, turn}: x, y the top left corner of its box on the page, size its width and height
 const UNIT = 100; // points of the page in one unit of the scene
 function group(w, h, list) {
-  mode = 'group'; cloudOff = true; place.visible = false; placeOf = placeOf; scene.fog = null; placeOf = ''; setThing(null); sky.color.set('#ffffff'); sky.groundColor.set('#a898d0'); sky.intensity = 1.25; sun.color.set('#fff0d6'); sun.intensity = 2.1;
+  mode = 'group'; gate.way = ''; cloudOff = true; mood(null); setThing(null);
   keep(list.map((_, i) => 'g' + i));
   list.forEach((o, i) => { const a = actorOf('g' + i, o.key ?? o.n, o.n); a.puff = false; a.stand(new THREE.Vector3((o.x + o.size / 2 - w / 2) / UNIT, (h / 2 - o.y - o.size * 0.94) / UNIT, -i * 0.5), o.yaw ?? 0.55, o.size * 0.86 / UNIT); a.st = o.st ?? ''; a.down = !!o.down; a.dir.set(0, 0, 0); a.box.rotation.x = 0; });
   return frameOf(w, h);
@@ -161,22 +198,33 @@ function tick(now) {
   for (const a of actors.values()) a.update(dt); moveDots(dt); CREATURE_UNIFORMS.uCT.value = clock; CREATURE_UNIFORMS.uGlow.value = 0.8; let f = 0; for (const a of actors.values()) f = Math.max(f, a.flash); CREATURE_UNIFORMS.uLift.value = 0;
   shake *= Math.exp(-dt * 9); push *= Math.exp(-dt * 5); // if the phone cannot keep up, the picture gets a little coarser
   slow += ((dt > 0.03 ? 1 : 0) - slow) * 0.03; if (slow > 0.6 && fine > 0.55) { fine -= 0.15; slow = 0; }
-  const k = Math.min(2.5, devicePixelRatio) * scaleOf() * fine, w = Math.round(view.w * k), h = Math.round(view.h * k); sized(w, h);
+  if (gate.way) { gate.t += dt * gate.rate; gate.swirl += dt * 2.2; gate.along?.(gate.t); if (gate.t >= LONG[gate.way]) endGate(); } gate.swirl += dt * (STILL.matches ? 0.12 : 0.8);
+  if (!canvas.isConnected) return; paint();
+}
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+// the eye. a: width by height. x, y: how far it stands aside, as one who looks through a window from the side. back: how far behind it
+function aim(a, x, y, back) {
+  const wide = Math.tan(20.6 * Math.PI / 180); eye.fov = 2 * Math.atan(wide / a) * 180 / Math.PI; eye.aspect = a;
+  eye.position.set(-1.5 + Math.sin(clock * 0.41) * 0.2 + x, 2.75 + Math.sin(clock * 0.53) * 0.08 + y, 6.4 - push * 0.35 + back); look.set(0.02 + (Math.random() - 0.5) * shake, 0.72 + (Math.random() - 0.5) * shake, -0.6); eye.lookAt(look); eye.updateProjectionMatrix();
+  sun.position.set(-3.6, 6.4, 4.6); sun.target.position.set(0, 0, -0.2); rim.position.set(4, 3, -5); const S = sun.shadow.camera; if (S.right !== 4.4) { S.left = S.bottom = -4.4; S.right = S.top = 4.4; S.near = 0.5; S.far = 20; S.updateProjectionMatrix(); }
+}
+function paint() {
+  const k = Math.min(2.5, devicePixelRatio) * scaleOf() * fine, w = Math.round(view.w * k), h = Math.round(view.h * k);
   if (mode === 'arena') {
-    // the same width of the scene is always seen; a taller window shows more sky and ground
-    const asp = view.w / view.h, wide = Math.tan(19.5 * Math.PI / 180); eye.fov = 2 * Math.atan(wide / asp) * 180 / Math.PI; eye.aspect = asp;
-    eye.position.set(-1.5 + Math.sin(clock * 0.23) * 0.1, 2.75 + Math.sin(clock * 0.31) * 0.05, 6.4 - push * 0.35); look.set(0.12 + (Math.random() - 0.5) * shake, 0.72 + (Math.random() - 0.5) * shake, -0.6); eye.lookAt(look); eye.updateProjectionMatrix(); dotMat.uniforms.k.value = h / (2 * Math.tan(eye.fov * Math.PI / 360));
-    if (thing) thing.rotation.y = Math.atan2(eye.position.x - thing.position.x, eye.position.z - thing.position.z);
-    sun.position.set(-3.6, 6.4, 4.6); sun.target.position.set(0, 0, -0.2); rim.position.set(4, 3, -5); const S = sun.shadow.camera; if (S.right !== 4.4) { S.left = S.bottom = -4.4; S.right = S.top = 4.4; S.near = 0.5; S.far = 20; S.updateProjectionMatrix(); }
-    picture(eye);
+    const side = Math.round(WIDE_ * k), g = gateNow(k); sized(w, h, side, side); aim(1, (view.w / 2 - g.x) / 60 * (1 - g.size), (g.y - view.h / 2) / 160 * (1 - g.size), (1 - g.size) * 1.6); dotMat.uniforms.k.value = side * g.zoom / (2 * Math.tan(eye.fov * Math.PI / 360));
+    if (thing) { const f = thing.userData.floats; thing.rotation.y = f ? -0.3 + Math.sin(clock * 1.1) * 0.45 : -0.42; thing.position.y = FOE.y + (f ? 0.12 + Math.sin(clock * 2) * 0.06 : 0); }
+    picture(eye, g);
   } else {
-    flat.right = view.w / 2 / UNIT; flat.left = -flat.right; flat.top = view.h / 2 / UNIT; flat.bottom = -flat.top; flat.position.set(0, 0, 5); flat.near = 0.1; flat.far = 14; flat.updateProjectionMatrix();
+    sized(w, h); flat.right = view.w / 2 / UNIT; flat.left = -flat.right; flat.top = view.h / 2 / UNIT; flat.bottom = -flat.top; flat.position.set(0, 0, 5); flat.near = 0.1; flat.far = 14; flat.updateProjectionMatrix();
     for (const a of actors.values()) a.box.rotation.set(0.16, a.yaw + a.spun, 0, 'XYZ');
     sun.position.set(-3, 5, 6); sun.target.position.set(0, 0, 0); rim.position.set(3, 2.4, -4); const S = sun.shadow.camera; if (S.right !== 5) { S.left = S.bottom = -5; S.right = S.top = 5; S.near = 0.1; S.far = 20; S.updateProjectionMatrix(); }
     picture(flat);
   }
 }
-canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { PW = 0; wake(); });
+// puts a still copy in the place of the canvas, so that the canvas can go on to the next screen
+function copyOut() { if (!canvas.isConnected) return; paint(); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); c.style.cssText = canvas.style.cssText; canvas.replaceWith(c); }
+// along: called at each step of the way with its time, so that the page moves together with the portal
+canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { PW = CW = 0; wake(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 const scaleOf = () => canvas.getBoundingClientRect().width / view.w || 1;
 // a clear sheet to lay over creature number i of a group: a finger turns it, a tap makes it jump
@@ -191,5 +239,5 @@ const soon = names => { for (const n of names) if (FORMS[n.toLowerCase()] && !ki
 
 // the color that the realm has at the top of the picture, for the status bar of the phone
 const skyOf = el => '#' + new THREE.Color(PLACES[el].sky[1]).lerp(new THREE.Color(PLACES[el].sky[0]), 0.4).getHexString();
-window.Stage = { arena, group, grip, skyOf, play, cheer, soon, has: n => !!FORMS[n.toLowerCase()], ready: n => kitReady(n.toLowerCase()), get busy() { return plan.length > 0; }, actors, canvas };
+window.Stage = { gate, paint, openGate, closeGate, copyOut, glimpse, get moving() { return gate.way; }, hurry() { gate.rate = 3; }, calm: STILL, arena, group, grip, skyOf, play, cheer, soon, has: n => !!FORMS[n.toLowerCase()], ready: n => kitReady(n.toLowerCase()), get busy() { return plan.length > 0; }, actors, canvas };
 window.dispatchEvent(new Event('stage'));

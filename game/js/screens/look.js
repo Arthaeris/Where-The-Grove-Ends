@@ -36,12 +36,12 @@ const sheet = (x, y, w, h, fill = PAPER, edge = look.edge, round = 16) => at(x +
 // tone: a color like that of the picture that covers the wood, as iOS changes a text that does not stand out from them
 // a screen: wood, then what lies behind, then the rows, which fill 538 points
 // back: {node, wood: false if it covers all, tone, flush: true if the first row starts at the very top, behind the notch}
-const page = (back, ...rows) => ZStack({ containerBackground: back.tone ?? { linear: [look.woodTop, look.woodBottom] }, color: look.ink, align: "topLeading", width: W, height: H }, back.wood === false ? null : pic("scenes/wood-" + scene + ".jpg", W, H, { mode: "fill" }), back.node, VStack({ spacing: 0, frameAlign: "top", padding: { horizontal: 8, top: back.flush ? 0 : 8 + ST, bottom: 8 + SB }, ...FULL }, rows));
+const page = (back, ...rows) => ZStack({ containerBackground: back.tone ?? { linear: [look.woodTop, look.woodBottom] }, color: look.ink, align: "topLeading", width: W, height: H }, back.wood === false ? null : pic("scenes/wood-" + scene + ".jpg", W, H, { mode: "fill" }), back.node, back.more, VStack({ spacing: 0, frameAlign: "top", padding: { horizontal: 8, top: back.flush ? 0 : 8 + ST, bottom: 8 + SB }, ...FULL }, rows));
 const pageOn = (sheets, ...rows) => page({ node: at(0, ST, ZStack({ align: "topLeading" }, sheets)) }, ...rows);
 // a page on which everything is put at its place: free(tone, at(x, y, node), ...)
 const free = (tone, ...kids) => ZStack({ background: tone, color: look.ink, align: "topLeading", width: W, height: H }, kids);
-// living creatures on a clear ground, or still pictures until the stage is there. list: {n, x, y, size, yaw}
-const living = (w, h, list) => (window.Stage ? Stage.group(w, h, list) : ZStack({ align: "topLeading", width: w, height: h }, list.map(o => at(o.x, o.y, body({ n: o.n, hp: 1 }, o.size)))));
+// living creatures on a clear ground, or still pictures until the stage is there, or while it still shows a portal that closes. list: {n, x, y, size, yaw}
+const living = (w, h, list) => (window.Stage && Stage.moving !== "close" ? Stage.group(w, h, list) : ZStack({ align: "topLeading", width: w, height: h }, list.map(o => at(o.x, o.y, body({ n: o.n, hp: 1 }, o.size, "cutouts-right")))));
 const cornerKey = (c, name) => Button({ action: c.action, args: c.args, label: c.name }, HStack({ width: 54 + EX, maxHeight: "infinity", padding: { leading: 8, trailing: 12 + EX } }, icon(name, 18, { style: name === "caret-left" ? "bold" : "fill", width: 34, height: 34, background: CREAM, cornerRadius: 12 })));
 // 2 lines of text, with a back button if there is a screen to go back to
 const lines = (h, size, l, to) => row(h, idle(l.filter(Boolean).join(" ") || "Story", 0, col(to ? 260 : 302, size > 13 ? 6 : 4, [0, 1].map(i => t(l[i] ?? "", size, i && size > 13 ? "semibold" : "bold", LEFT))), { ...FULL, frameAlign: "leading", padding: { leading: 12 + EX } }), to ? cornerKey({ name: "Back", action: "back", args: { to } }, "caret-left") : null);

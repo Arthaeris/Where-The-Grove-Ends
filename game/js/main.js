@@ -1,5 +1,5 @@
 // MAIN: loads the data and the save, picks the screen, and draws it anew after each tap
-const VERSION = "3", state = { save: null, data: null }, board = document.getElementById("stage");
+const VERSION = "4", state = { save: null, data: null }, board = document.getElementById("stage");
 // what lasts in the browser
 const storage = { get: (k, or) => { try { return JSON.parse(localStorage.getItem("grove." + k)) ?? or; } catch { return or; } }, set: (k, v) => { try { localStorage.setItem("grove." + k, JSON.stringify(v)); } catch (e) { console.warn("The save could not be stored", e); } } };
 // the screen of a run (r.screen) or between runs (s.view). All others are places with choices: placePage
@@ -13,17 +13,39 @@ function treeOf() {
   place = r ? [cap(scene) + " realm " + (r.realm || ""), count(r.coins, "coin"), r.team.length + " of " + RULE.teamSize] : ["Your camp", s.dust + " dust"];
   return (PAGES[r ? r.screen : s.view] ?? placePage)();
 }
-let last = "", TALES = {};
+let last = "", TALES = {}, screen = "", cell = 0;
+// from the map into a room and back: the portal of the room grows, or goes back to its place (stage.js), and the map comes nearer, or goes away
+const map2room = (e, m, back, o) => e.animate([{ transformOrigin: m.x + "px " + m.y + "px", transform: "none" }, { transformOrigin: m.x + "px " + m.y + "px", transform: moved(m) }], { direction: back ? "reverse" : "normal", fill: "both", easing: "ease-in-out", ...o });
+let moving = []; const Stage_moving = () => !!window.Stage?.moving;
+const over = () => { moving.forEach(a => a.finish()); moving = []; }, along = () => { moving.forEach(a => a.pause()); Stage.gate.along = t => moving.forEach(a => { a.currentTime = t * 1000; }); };
+function enterRoom(old) {
+  const page = board.firstElementChild, live = Stage.canvas, rows = [...page.lastElementChild.children], show = (e, from, delay, duration) => e.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], { delay, duration, fill: "backwards", easing: "cubic-bezier(.2,.9,.3,1.15)" });
+  old.inert = true; old.classList.add("past"); Object.assign(old.style, { gridArea: "1 / 1", zIndex: live.style.zIndex }); live.before(old); window.Portals?.hide(r.pos);
+  moving = [map2room(old, near2(r.pos), false, { duration: 850 }), old.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 850, fill: "both" }), ...[...rows[0].children].map((e, i) => show(e, i ? "translateY(30px)" : "translateY(-30px)", 960 + i * 60, 300)), ...rows.slice(1).map((e, i) => show(e, "translateY(120px)", 980 + i * 50, 380))];
+  Stage.openGate(portalAt(r.pos), () => { old.remove(); over(); }); along();
+}
+function leaveRoom(c) {
+  const page = board.firstElementChild, live = Stage.canvas, veil = document.createElement("div"); veil.className = "veil"; veil.style.background = look.woodBottom; Object.assign(live.style, { position: "absolute", left: 0, top: 0 }); board.append(veil, live); window.Portals?.hide(c);
+  const x = roomAt(r, c), gone = !doors(r).includes(x) && x.c !== r.pos || x.d; moving = [map2room(page, near2(c), true, { duration: 650 }), veil.animate([{ opacity: 0.6 }, { opacity: 0 }], { duration: 600, fill: "both" })];
+  Stage.closeGate(portalAt(c), gone, () => { over(); window.Portals?.hide(-1); draw(); }); along();
+}
 function draw() {
-  used = new Map; const tree = treeOf(), key = r ? r.screen + r.realm : s.view, page = build(tree, "", look.ink);
+  const now = state.save.run?.screen ?? "", was = screen, enters = window.Stage && was === "map" && ROOMS.includes(now), leaves = window.Stage && now === "map" && ROOMS.includes(was) && Stage.canvas.isConnected, old = board.firstElementChild; screen = now;
+  if (enters) Stage.copyOut(); else if (leaves) Stage.gate.way = "close"; else if (!Stage_moving()) window.Portals?.hide(-1);
+  used = new Map; if (enters) kept.clear(); const tree = treeOf(), key = r ? r.screen + r.realm : s.view, page = build(tree, "", look.ink);
   board.replaceChildren(page); fit(board); if (window.Stage && moments.length && foe) Stage.play(moments); moments = [];
+  if (enters) enterRoom(old); else if (leaves) leaveRoom(cell); if (ROOMS.includes(now)) cell = r.pos;
+  if (enters || leaves) { board.classList.remove("in"); last = key; }
   if (key !== last) { board.classList.remove("in"); void board.offsetWidth; board.classList.add("in"); last = key; }
   // what lies around the page and behind the status bar has the color of the top of the screen
-  const over = r && !["map", "path", "team", "member", "moves", "charms", "over", "full"].includes(r.screen) ? (["win", "quit"].includes(r.screen) ? "#8bcbe6" : window.Stage?.skyOf(r.el) ?? look.woodTop) : !r && s.view === "home" ? "#6fb8e2" : !r && ["settings", "reset"].includes(s.view) ? "#8bcbe6" : !r && s.view === "hero" ? EL[scene].color : look.woodTop;
+  const over = r && !["map", "path", "team", "member", "moves", "charms", "over", "full"].includes(r.screen) ? (["win", "quit"].includes(r.screen) ? "#8bcbe6" : inRoom() ? look.woodTop : window.Stage?.skyOf(r.el) ?? look.woodTop) : !r && s.view === "home" ? "#6fb8e2" : !r && ["settings", "reset"].includes(s.view) ? "#8bcbe6" : !r && s.view === "hero" ? EL[scene].color : look.woodTop;
   document.documentElement.style.background = document.body.style.background = over; document.querySelector("meta[name=theme-color]").content = over;
 }
 let busy = false;
-async function tapped(name, args) { if (busy || !actions[name]) return; busy = true; try { await actions[name]({ state }, args ?? {}); if (name !== "saves") draw(); } finally { busy = false; } }
+async function tapped(name, args) { if (busy || !actions[name] || Stage_moving()) return; busy = true; try { await actions[name]({ state }, args ?? {}); if (name !== "saves") draw(); } finally { busy = false; } }
+
+// who does not want to watch a portal taps the screen
+addEventListener("pointerdown", () => { if (Stage_moving()) { Stage.hurry(); } }, true);
 
 // the page fills the window. On a phone it is as wide as the screen; a window that is wide and low shows it in the middle.
 // Started from the Home Screen, an iPhone may lay its status bar over the page, and blur it, without telling so. Then the page keeps that strip free
