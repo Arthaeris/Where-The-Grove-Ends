@@ -8,7 +8,7 @@ This file is built from widget-source.js in the repository (see ART): there it h
 const ART = "https://raw.githubusercontent.com/Arthaeris/Widget-Assets/main/creature-battle/", COLS = 5, ROWS = 4;
 
 // ---------- DATA
-let D = null, EL, ELS, KIND, MOVES;
+let D = null, EL, ELS, KIND, MOVES, BEST;
 // true if the data is there. KIND: name -> {el, stage 1-3, next forms, legend}. MOVES: "fire0" -> the move with all that its kind does
 function use(d) {
   if (!d || d === D) return !!d;
@@ -23,6 +23,8 @@ function use(d) {
   // first: the first form of its line
   for (const n in KIND) if (KIND[n].stage === 1) { KIND[n].first = n; for (const a of KIND[n].next) { KIND[a].first = n; for (const b of KIND[a].next) KIND[b].first = n; } }
   for (const el in EL) EL[el].moves.forEach((m, i) => { const [name, kind] = m.split(":"), k = d.kinds[kind], brings = k.st ? EL[el].brings : ""; MOVES[el + i] = { ...k, el, name, brings, text: k.text.replace("{}", d.states[brings]?.does ?? (el === "none" ? "basic" : el)) }; });
+  // the highest base value that any creature has, for each of the four
+  BEST = [0, 1, 2, 3].map(i => Math.max(...Object.keys(KIND).map(n => Math.round(baseOf(n)[i]))));
   return true;
 }
 
@@ -290,7 +292,7 @@ function gain(s, r, g) {
 const enter = (r, x) => { r.screen = "menu"; r.turn = 0; r.calm = 0; r.q = []; r.pop = null; const tr = D.traits[x.m.tr], big = x.k === "legend" && milestone(r.realm), more = x.q?.length; r.log = big ? [big + (more ? " has " + (more + 1) + " creatures!" : "!"), x.m.n + " comes first."] : [(x.k === "legend" ? "The legend " : x.k === "elite" ? "The elite " : "A wild ") + x.m.n + (more ? " and " + count(more, "friend") : "") + "!", tr ? tr.name + ": " + tr.text + "." : "What will " + r.team[0].n + " do?"]; };
 
 // ---------- THE SAVE
-const FRESH = { v: 2, dex: ["Whimlet"], best: 0, runs: 0, won: 0, lead: "Whimlet", at: "wonder", see: "Whimlet", view: "home", run: null, up: {}, bond: {}, beat: {}, top: 0, dust: 0, hard: 1 };
+const FRESH = { v: 2, dex: ["Whimlet"], best: 0, runs: 0, won: 0, lead: "Whimlet", at: "wonder", see: "Whimlet", view: "home", run: null, up: {}, bond: {}, beat: {}, kit: {}, top: 0, dust: 0, hard: 1 };
 const copyOf = x => JSON.parse(JSON.stringify(x));
 // legends start only after they were beaten 3 times
 const canLead = (s, n) => s.dex.includes(n) && (!KIND[n].legend || (s.beat[n] ?? 0) >= D.balance.legendWins);
@@ -311,6 +313,10 @@ function openSave(x) {
   return s;
 }
 const bondOf = (s, n) => D.balance.bondSteps.filter(x => (s.bond[firstForm(n)] ?? 0) >= x).length, upCost = (s, id) => D.camp[id].price * ((s.up[id] ?? 0) + 1);
+// what a starter knows at its first level, and the 4 moves it starts with: chosen by the player (s.kit) only if it knows more than 4
+const startLv = (s, n) => D.balance.startLevel + bondOf(s, n), knows = (s, n) => learnset(n).filter((_, i) => startLv(s, n) >= D.balance.learnAt[i]);
+const kitOf = (s, n) => { const l = knows(s, n), on = s.kit[n]?.filter(id => l.includes(id)); return l.length < 5 ? l : on?.length ? on : [l[0], ...l.slice(-3)]; };
+const starterOf = (s, n) => { const m = newStarter(n, startLv(s, n)); m.mv = [...new Set([...kitOf(s, n), ...m.mv])].slice(0, 4); refill(m); return m; };
 // the backup code: all that lasts between runs, as letters and digits. tools/backup.py in the repository reads it and explains its bits
 const ABC = "0123456789ACDEFGHJKLMNPQRTUVWXYZ";
 function backupCode(s) {
@@ -361,8 +367,9 @@ const beats = m => EL[elOf(m)].strong, fears = m => ELS.filter(e => EL[e].strong
 const hits = mv => (mv.h > 1 ? "Sure" : Math.round(mv.h * 100) + "%"), marks = m => Object.entries(m.g ?? {}).filter(([, v]) => v).map(([k, v]) => cap(k) + (v > 0 ? "+" : "") + v).join(" ");
 // a sheet of paper or a card behind the controls
 const sheet = (x, y, w, h, fill = PAPER, edge = look.edge, round = 16) => at(x + EX, y, ZStack({ width: w, height: h, cornerRadius: round, background: fill, ...(edge ? border(edge) : {}) }));
+// tone: a color like that of the picture that covers the wood, as iOS changes a text that does not stand out from them
 // a screen: wood, then what lies behind, then the rows, which fill 538 points
-const page = (back, ...rows) => ZStack({ fullBleed: true, containerBackground: { linear: [look.woodTop, look.woodBottom] }, tint: RED, color: look.ink, design: "rounded", align: "topLeading", ...FULL }, back.wood === false ? null : pic("scenes/wood-" + scene + ".jpg", W, H, { mode: "fill", label: "Table" }), back.node, VStack({ spacing: 0, padding: 8, ...FULL }, rows));
+const page = (back, ...rows) => ZStack({ fullBleed: true, containerBackground: back.tone ?? { linear: [look.woodTop, look.woodBottom] }, tint: RED, color: look.ink, design: "rounded", align: "topLeading", ...FULL }, back.wood === false ? null : pic("scenes/wood-" + scene + ".jpg", W, H, { mode: "fill", label: "Table" }), back.node, VStack({ spacing: 0, padding: 8, ...FULL }, rows));
 const pageOn = (sheets, ...rows) => page({ node: ZStack({ align: "topLeading" }, sheets) }, ...rows);
 const cornerKey = (c, name) => Button({ action: c.action, args: c.args, label: c.name }, HStack({ width: 54 + EX, maxHeight: "infinity", padding: { leading: 8, trailing: 12 + EX } }, icon(name, 18, { style: name === "caret-left" ? "bold" : "fill", width: 34, height: 34, background: CREAM, cornerRadius: 12 })));
 // 2 lines of text, with a back button if there is a screen to go back to
@@ -378,11 +385,13 @@ const footer = (l, h, low, side = 0) => row(h + 4 + low, l.map((c, i) => { const
 const plate = node => box(146, 46, CREAM, { cornerRadius: 10, ...border(look.edge) }, node), chip = (x, y, text) => (text ? at(x, y, tag(text, DARK)) : null);
 const namePlate = m => plate(col(126, 3, line(126, 4, ink(m.n, 15, "bold", LEFT), m.tr ? icon(D.traits[m.tr].icon, 13, { ...SOFT, label: D.traits[m.tr].name }) : null, m.st ? icon(D.states[m.st].icon, 13, { color: RED, label: m.st }) : null, level(m)), hpBar(m, 126)));
 function arena() {
-  const k = r ? here(r).k : "", prop = !r || ["win", "quit"].includes(r.screen) ? "camp" : ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length;
+  // between runs and on the way home: a view of the camp
+  if (!r || ["win", "quit"].includes(r.screen)) return idle("Your camp", 230, pic("scenes/camp-top.jpg", 322, 226, { mode: "fill", cornerRadius: 16, ...border(look.edge, 5), label: "Your camp" }), { padding: { top: 2 } });
+  const k = here(r).k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length;
   // who strikes leans forward, who is hit is pushed back
-  const mx = pop ? (pop.on ? 9 : hurt ? -5 : 0) : 0, fx = pop ? (pop.on ? (hurt ? 5 : 0) : -9) : 0, pals = r ? [] : company(s, 2);
+  const mx = pop ? (pop.on ? 9 : hurt ? -5 : 0) : 0, fx = pop ? (pop.on ? (hurt ? 5 : 0) : -9) : 0;
   return idle(tell(me) + ". " + (foe ? tell(foe) : place.join(", ")), 230, ZStack({ align: "topLeading", width: 322, height: 226 }, pic("scenes/arena-" + scene + ".jpg", 322, 226, { mode: "fill", cornerRadius: 16, ...border(look.edge, 5), label: "Arena" }),
-    foe ? at(188, 3, Group({ offset: { x: fx, y: -fx / 3 } }, body(foe, 104))) : [at(198, 28, pic("props/" + prop + ".png", 84, 84, { label: cap(prop) })), pals.map((n, i) => at(i ? 264 : 172, i ? 66 : 58, small({ n, hp: 1 }, 44)))],
+    foe ? at(188, 3, Group({ offset: { x: fx, y: -fx / 3 } }, body(foe, 104))) : at(198, 28, pic("props/" + prop + ".png", 84, 84, { label: cap(prop) })),
     foe ? at(21, 61, Group({ offset: { x: mx, y: -mx / 2 } }, body(me, 132, "cutouts-back"))) : at(25, 63, body(me, 126, "cutouts-right")),
     at(12, 14, foe ? namePlate(foe) : plate(col(126, 2, ink(place[0], 15, "bold", LEFT), soft(place[1], 13, "semibold", LEFT)))), at(164, 166, namePlate(me)),
     foe ? [chip(20, 65, [more ? "+" + count(more, "foe") : "", marks(foe)].filter(Boolean).join("  ")), chip(172, 143, marks(me)), pop ? at(pop.on ? 290 - pop.x.length * 13 : 28, pop.on ? 76 : 150, t(pop.x, 22, "bold", { ...WHITE, padding: { horizontal: 9 }, height: 28, clip: "capsule", background: hurt ? RED : BROWN, fixedSize: true, transition: "scale" })) : null] : null), { padding: { top: 2 } });
@@ -528,19 +537,47 @@ function charmsPage() {
 // ---------- BETWEEN RUNS: menu, starter, camp, the end of a run
 const pips = (n, of, d = 11) => HStack({ spacing: 4 }, Array.from({ length: of }, (_, i) => Circle({ fill: i < n ? RED : "#E3D3B0", width: d, height: d })));
 const bondText = n => { const b = s.bond[firstForm(n)] ?? 0, next = D.balance.bondSteps.find(x => x > b); return next ? b + " of " + next : b + ", full"; };
+const title = (h, a, b, color, key) => row(h, idle(a + ", " + b, 0, col(250, 1, t(a, 20, "bold", { ...LEFT, color }), t(b, 13, "semibold", { ...LEFT, color })), { ...FULL, frameAlign: "leading", padding: { leading: 12 + EX, top: 6 } }), key);
+// the camp: one picture with a tent and a book. Your starter stands in it, and those who come along with the upgrade Company
 function homePage() {
-  const n = s.lead, all = Object.keys(KIND).length, ups = Object.entries(D.camp), has = ups.reduce((v, [id]) => v + (s.up[id] ?? 0), 0), most = ups.reduce((v, [, u]) => v + u.most, 0), done = v => v / 1;
-  const card = (c, ic, fill, text, share, i) => tap(c, pads(i, 2, 8, 4), VStack({ align: "leading", spacing: 5, padding: { horizontal: 10 }, ...shell(c, 151, 104) }, line(131, 7, disc(ic, 17, 32, fill), ink(c.name, 17, "bold", LEFT)), ink(text, 15, "bold", LEFT), bar(share, 1, 131, 9, RED), soft(c.sub, 13, "semibold", LEFT)));
-  return page({}, row(52, idle("Creature Battle", 0, col(250, 1, t("Creature Battle", 20, "bold", LEFT), t(s.runs ? count(s.runs, "run") + ", deepest realm " + s.top + (s.won ? ", " + count(s.won, "crown") : "") : "How deep will you get?", 13, "semibold", LEFT)), { ...FULL, frameAlign: "leading", padding: { leading: 12 + EX, top: 6 } }), cornerKey({ name: "Settings", action: "book", args: { to: "settings" } }, "gear-six")), arena(),
-    row(66, tap({ name: "Starter: " + n, sub: "Change it", action: "book", args: { to: "starter" } }, pads(0, 1, 4, 4), HStack({ spacing: 8, padding: { horizontal: 12 }, ...shell({ fill: PAPER }, 310, 58) }, VStack({ align: "leading", spacing: 1, ...LEFT }, soft("Starter", 13, "bold", LEFT), ink(n, 17, "bold", LEFT)), VStack({ align: "trailing", spacing: 5, width: 118 }, soft("Bond " + bondText(n), 13, "bold"), pips(bondOf(s, n), D.balance.bondSteps.length)), icon("caret-right", 15, { style: "bold" })))),
-    row(74, tap({ name: "Start run", sub: D.balance.difficulty[s.hard].name, action: "begin" }, pads(0, 1, 4, 4), VStack({ spacing: 1, ...shell({ main: true }, 310, 66, 18) }, t("Start run", 22, "bold", WHITE), t(D.balance.difficulty[s.hard].name + " difficulty", 13, "semibold", WHITE)))),
-    row(116, card(book("Camp", has + " of " + most + " upgrades", "camp"), "campfire", "#F9C08A", s.dust + " dust", has / most, 0), card(book("Creatures", "Base stats and more", "book"), "book-open", "#CBBCF7", s.dex.length + " of " + all, s.dex.length / all, 1)));
+  const n = s.lead, sign = (c, w, x, y) => tap(c, 0, ZStack({ align: "topLeading", width: w + EX, height: 222 }, at(x, y, VStack({ spacing: 0, width: 110, height: 42, cornerRadius: 10, background: CREAM, ...border("#5B3524") }, ink(c.name, 15, "bold"), soft(c.sub, 13, "semibold", { maxWidth: 102 })))));
+  return page({ wood: false, tone: "#6BAA6E", node: ZStack({ align: "topLeading" }, pic("scenes/camp.jpg", W, H, { mode: "fill", label: "Your camp" }), company(s, s.up.pal ?? 0).map((n, i) => { const [x, y, d] = [[130, 196, 56], [246, 322, 88], [212, 398, 70]][i]; return [at(x + EX + d * 0.12, y + d * 0.86, Ellipse({ fill: "#00000033", width: d * 0.76, height: d * 0.17 })), at(x + EX, y, small({ n, hp: 1 }, d))]; })) },
+    title(52, "Creature Battle", s.runs ? count(s.runs, "run") + ", deepest realm " + s.top + (s.won ? ", " + count(s.won, "crown") : "") : "How deep will you get?", "#132B1C", cornerKey({ name: "Settings", action: "book", args: { to: "settings" } }, "gear-six")),
+    row(222, sign(book("Camp", s.dust + " dust", "camp"), 132, 21 + EX, 176), idle("Path", 222), sign(book("Creatures", s.dex.length + " of " + Object.keys(KIND).length, "book"), 134, 7, 178)),
+    row(140, tap({ ...book("Your starter", n, "hero") }, 0, ZStack({ align: "topLeading", width: 172 + EX, height: 140 }, at(28 + EX, 0, body(me, 136, "cutouts-right")))), idle("Meadow", 140)),
+    row(54, tap(book(n, "level " + me.lv + ", bond " + bondText(n), "hero"), { leading: 8 + EX, top: 2, bottom: 4 }, HStack({ spacing: 6, padding: { horizontal: 10 }, ...shell({}, 190, 48) }, VStack({ align: "leading", spacing: 4, ...LEFT }, ink(n, 17, "bold"), pips(bondOf(s, n), D.balance.bondSteps.length, 9)), level(me), icon("caret-right", 14, { style: "bold" }))), idle("Meadow", 54)),
+    row(70, tap({ name: "Start run", sub: D.balance.difficulty[s.hard].name, action: "begin" }, pads(0, 1, 8, 4), VStack({ spacing: 1, ...shell({ main: true }, 310, 58, "concentric") }, t("Start run", 22, "bold", WHITE), t(D.balance.difficulty[s.hard].name + " difficulty", 13, "semibold", WHITE)))));
 }
-// all that can start, those with the most bond first, 8 on a page
+// the four base values: v without, now with the camp upgrades. up: the factor of the upgrade. A full bar is the best of all creatures with the same upgrade
+const STATS = [["Health", "heart", "#2C8542", "vigor", 0.04], ["Attack", "sword", "#B5451F", "might", 0.03], ["Defence", "shield", "#3767A8"], ["Speed", "sneaker-move", "#8F6508"]];
+const baseNow = n => baseOf(n).map((x, i) => { const [name, ic, tone, id, step] = STATS[i], up = 1 + (step ?? 0) * (s.up[id] ?? 0), v = Math.round(x); return { name, ic, tone, id, v, up, now: Math.round(v * up), best: BEST[i] * up }; });
+// your starter: its base values, and the ways to another one and to its moves
+function heroPage() {
+  const n = s.lead, l = baseNow(n), W2 = 302;
+  return page({ wood: false, tone: "#A89878", node: ZStack({ align: "topLeading" }, pic("scenes/stage-" + scene + ".jpg", W, H, { mode: "fill", label: "Stage" }), at(0, 273, Rectangle({ fill: "#F5E7C6", width: W, height: H - 273 }))) }, title(50, "Your starter", "Leads the next run", DARK, cornerKey({ name: "Back", action: "back", args: { to: "home" } }, "caret-left")), idle(n, 214, body(me, 176), { frameAlign: "top", padding: { top: 20 } }),
+    idle(n + ", level " + me.lv + ", bond " + bondText(n), 60, VStack({ spacing: 4 }, line(W2, 8, ink(n, 24, "bold", LEFT), HStack({ spacing: 4, padding: { horizontal: 9 }, height: 24, clip: "capsule", background: EL[scene].color }, icon(EL[scene].icon, 14), ink(cap(scene), 13, "bold")), ink("Lv " + me.lv, 15, "bold", { fixedSize: true })), line(W2, 0, soft("Bond " + bondText(n), 13, "semibold", LEFT), soft("Total " + l.reduce((a, x) => a + x.now, 0), 13, "bold", { fixedSize: true })))),
+    l.map(x => { const add = x.now - x.v, w = W2 * x.v / x.best, w2 = Math.max(30, W2 * add / x.best); return idle(x.name + " " + x.now + (add ? ", " + add + " of it from the camp" : ""), 40, VStack({ spacing: 2, width: W2 }, line(W2, 5, icon(x.ic, 15, { color: x.tone }), ink(x.name, 14, "bold", LEFT), add ? t(D.camp[x.id].name + " +" + Math.round(x.up * 100 - 100) + "%", 13, "bold", { color: "#8A4B00", fixedSize: true }) : null, soft("Best " + Math.round(x.best), 13, "semibold", { width: 62, ...RIGHT })),
+      HStack({ spacing: 0, frameAlign: "leading", width: W2, height: 18, clip: "capsule", background: "#E3D3B0" }, t(x.v, 14, "bold", { ...WHITE, width: w, height: 18, ...RIGHT, padding: { trailing: 6 }, background: x.tone }), add ? ink("+" + add, 13, "bold", { width: w2, height: 18, background: "#FFC93C" }) : null))); }),
+    choices([[{ ...book("Change", "Another starter", "starter"), icon: "swap" }, { ...book("Moveset", "Knows " + knows(s, n).length + " of " + learnset(n).length, "kit"), icon: "list-bullets", main: true }]], 42));
+}
+// all that can start a run, those with the most bond first
 function starterPage() {
   const l = s.dex.filter(n => canLead(s, n)).sort((a, b) => (s.bond[firstForm(b)] ?? 0) - (s.bond[firstForm(a)] ?? 0) || KIND[b].stage - KIND[a].stage), of = Math.ceil(l.length / 8), p = Math.min(s.pg ?? 0, of - 1);
-  return page({ wood: false }, lines(50, 15, ["Who leads the next run?", s.dex.length > l.length ? "Legends join after " + D.balance.legendWins + " wins" : count(l.length, "creature") + " to choose from"], "home"), [0, 2, 4, 6].map(y => row(110, [y, y + 1].map((i, k) => { const n = l[p * 8 + i]; if (!n) return idle("Table", 110); const m = newStarter(n, D.balance.startLevel + bondOf(s, n)); return tile(m, { action: "lead", args: { n } }, pads(k, 2), { on: n === s.lead, foot: line(141, 5, pips(bondOf(s, n), D.balance.bondSteps.length, 10), soft(bondText(n), 13, "semibold", { ...WIDE, ...RIGHT })) }); }))),
+  return page({ wood: false }, lines(50, 15, ["Who leads the next run?", s.dex.length > l.length ? "Legends join after " + D.balance.legendWins + " wins" : count(l.length, "creature") + " to choose from"], "hero"), [0, 2, 4, 6].map(y => row(110, [y, y + 1].map((i, k) => { const n = l[p * 8 + i], on = n === s.lead; if (!n) return idle("Table", 110); const v = baseNow(n);
+    return tap({ name: n, sub: "level " + startLv(s, n) + ", " + v.map(x => x.name + " " + x.now).join(", ") + (on ? ", leads now" : ""), action: "lead", args: { n } }, pads(k, 2), VStack({ spacing: 2, width: 155, height: 102, cornerRadius: 15, background: on ? PAPER : CREAM, ...border(on ? RED : look.edge, on ? 3 : 2) },
+      line(143, 1, box(52, 54, EL[KIND[n].el].color, { cornerRadius: 10 }, small({ n, hp: 1 }, 52)), v.map(x => VStack({ spacing: 1, width: 21.5 }, ZStack({ frameAlign: "bottom", width: 15, height: 35, cornerRadius: 5, background: "#E3D3B0" }, Rectangle({ fill: x.tone, width: 15, height: 35 * x.now / x.best })), ink(x.now, x.now > 99 ? 11 : 13, "bold", { fixedSize: true })))),
+      line(141, 4, ink(n, 15, "bold", LEFT), soft("Lv " + startLv(s, n), 13, "semibold", { fixedSize: true })), line(141, 5, pips(bondOf(s, n), D.balance.bondSteps.length, 9), soft(bondText(n), 13, "semibold", { ...WIDE, ...RIGHT })))); }))),
     of > 1 ? footer([{ name: "Page up", ic: "caret-up", action: "turn", args: { d: -1 }, off: !p }, { name: p + 1 + " of " + of, off: true }, { name: "Page down", ic: "caret-down", action: "turn", args: { d: 1 }, off: p >= of - 1 }], 36, 8) : rest());
+}
+// the 8 moves of your starter by level, and the 4 it starts with
+function kitPage() {
+  const n = s.lead, all = learnset(n), know = knows(s, n), on = kitOf(s, n), free = know.length > 4, rail = (i, fill) => at(31 + EX, 80, Rectangle({ fill, width: 6, height: 44 * i }));
+  return page({ wood: false, node: ZStack({ align: "topLeading" }, rail(7, "#00000059"), rail(know.length - 1, RED), sheet(10, 414, 322, 130)) }, lines(50, 15, [n + "'s moves", "Level " + me.lv + ", learns " + all.length + " in all"], "hero"),
+    all.map((id, i) => { const mv = moveOf(id), has = i < know.length, is = on.includes(id), lv = D.balance.learnAt[i];
+      return row(44, tap({ name: mv.name, sub: "level " + lv + ", " + mv.text + (is ? ", starts with it" : has ? ", known" : ", later"), action: "kit", args: { id }, off: !free || !has || (!is && on.length > 3) || (is && on.length < 2) }, { leading: 9 + EX, trailing: 8 + EX, vertical: 1.5 }, HStack({ spacing: 7 }, VStack({ spacing: -2, width: 34, height: 34, clip: "circle", background: has ? RED : SAND, ...border(CREAM) }, t("Lv", 11, "bold", has ? WHITE : INK), t(lv, 14, "bold", has ? WHITE : INK)),
+        HStack({ spacing: 8, padding: { horizontal: 10 }, width: 268, height: 41, cornerRadius: 13, background: EL[mv.el].color, opacity: has ? 1 : 0.76, ...border(is ? RED : CREAM, is ? 3 : 2) }, icon(EL[mv.el].icon, 19), VStack({ align: "leading", spacing: 0, ...LEFT }, ink(mv.name, 15, "bold"), ink(mv.text, 13, "semibold")), mv.p > 1 ? ink(mv.p, 17, "bold", { fixedSize: true }) : null, is ? disc("check", 13, 22, RED, { ...WHITE, style: "bold" }) : has ? Circle({ stroke: "#3A241580", lineWidth: 2, width: 20, height: 20 }) : icon("lock", 17, { width: 22 }))))); }),
+    idle("The run starts with " + on.map(id => moveOf(id).name).join(", "), 0, VStack({ spacing: 5 }, line(298, 0, ink("The run starts with", 15, "bold", LEFT), soft(free ? on.length + " of 4" : "Fixed for now", 13, "bold", { fixedSize: true })), [0, 2].map(y => HStack({ spacing: 6 }, [y, y + 1].map(k => { const mv = on[k] && moveOf(on[k]); return HStack({ spacing: 5, padding: { horizontal: 8 }, width: 146, height: 27, cornerRadius: 9, background: mv ? EL[mv.el].color : "#E9DDC0" }, mv ? icon(EL[mv.el].icon, 14) : null, ink(mv ? mv.name : free ? "Pick one" : "Free", 14, "bold", LEFT)); }))),
+      soft(free ? (on.length < 4 ? "Tap a move to add it" : "Tap a move to take it out") : know.length < 4 ? "Learns the next at level " + D.balance.learnAt[know.length] : "From level " + D.balance.learnAt[4] + " on you can choose", 13, "semibold")), { padding: { top: 2 } }));
 }
 function campPage() {
   const l = Object.entries(D.camp), h = 486 / l.length;
@@ -590,7 +627,7 @@ function entryPage() {
 const PLAIN = { ink: "#F6E2B8", woodTop: "#6E4A30", woodBottom: "#4C3020" };
 // a creature or an icon over 2 lines of text, and a button if there is one
 const note = (ctx, node, a, b, button) => VStack({ fullBleed: true, containerBackground: { linear: [PLAIN.woodTop, PLAIN.woodBottom] }, tint: RED, color: PLAIN.ink, design: "rounded", spacing: 0, padding: 8, ...FULL }, idle(a + ". " + b.join(". "), 0, VStack({ spacing: 4 }, node, t(a, ctx.family === "small" ? 15 : 20, "bold"), b.map(x => t(x, ctx.family === "small" ? 13 : 15, "semibold")))), button);
-const PAGES = { menu: battlePage, map: mapPage, team: teamPage, member: cardPage, moves: movesPage, charms: charmsPage, forget: forgetPage, full: fullPage, path: pathPage, over: overPage, home: homePage, starter: starterPage, camp: campPage, backup: backupPage, book: bookPage, kin: kinPage, entry: entryPage };
+const PAGES = { menu: battlePage, map: mapPage, team: teamPage, member: cardPage, moves: movesPage, charms: charmsPage, forget: forgetPage, full: fullPage, path: pathPage, over: overPage, home: homePage, hero: heroPage, starter: starterPage, kit: kitPage, camp: campPage, backup: backupPage, book: bookPage, kin: kinPage, entry: entryPage };
 
 widget = {
   layout: 2,
@@ -614,9 +651,9 @@ widget = {
     if (!big || !known) return note(ctx, known ? body({ n: s.lead, hp: 1 }, size) : icon("paw-print", big ? 120 : size * 0.6, { color: GOLD }), known ? "Creature Battle" : "Fetching the game",
       !known ? ["Needs internet once"] : ctx.family === "small" ? ["Tallest size only"] : ["Made for the tallest widget size", count(s.dex.length, "creature") + ", deepest realm " + s.top, ctx.family === "large" ? count(s.runs, "run") + " played, " + s.dust + " dust" : null].filter(Boolean),
       big ? Button({ action: "refetch", label: "Try again" }, ZStack({ ...WIDE, padding: { horizontal: 8, bottom: 8 } }, box(302, 48, RED, {}, t("Try again", 17, "bold", WHITE)))) : null);
-    r = s.run; W = ctx.width; H = ctx.height; EX = (W - 342) / 2; scene = r?.el || (["kin", "entry"].includes(s.view) ? s.at : "nature"); look = D.realms[scene];
+    r = s.run; W = ctx.width; H = ctx.height; EX = (W - 342) / 2; scene = r?.el || (["kin", "entry"].includes(s.view) ? s.at : ["hero", "starter", "kit"].includes(s.view) ? KIND[s.lead].el : "nature"); look = D.realms[scene];
     foe = inFight(r) ? foeOf(r) : null; boost = r ?? { charms: [], up: s.up };
-    if (r) me = r.team[0]; else { me = newStarter(s.lead, D.balance.startLevel + bondOf(s, s.lead)); me.hp = stats(me, boost).hp; }
+    if (r) me = r.team[0]; else { me = starterOf(s, s.lead); me.hp = stats(me, boost).hp; }
     place = r ? [cap(scene) + " realm " + (r.realm || ""), count(r.coins, "coin"), r.team.length + " of " + D.balance.teamSize] : ["Your camp", s.dust + " dust"];
     return (PAGES[r ? r.screen : s.view] ?? placePage)();
   },
@@ -625,7 +662,9 @@ widget = {
     refetch: async ctx => { await widget.load(ctx); },
     // between runs
     book: act((s, r, { to, at, see }) => { if (r) return; s.view = to; s.pg = 0; if (at) s.at = at; if (see) s.see = see; }),
-    lead: act((s, r, { n }) => { if (!r && canLead(s, n)) { s.lead = n; s.view = "home"; } }),
+    lead: act((s, r, { n }) => { if (!r && canLead(s, n)) { s.lead = n; s.view = "hero"; } }),
+    // takes a move into the start moves of your starter, or out of them
+    kit: act((s, r, { id }) => { const l = knows(s, s.lead), on = kitOf(s, s.lead); if (r || l.length < 5 || !l.includes(id)) return; const to = on.includes(id) ? on.filter(x => x !== id) : [...on, id]; if (to.length && to.length < 5) s.kit = { ...s.kit, [s.lead]: to }; }),
     turn: act((s, r, { d }) => { s.pg = Math.max(0, (s.pg ?? 0) + d); }),
     tune: act((s, r) => { if (!r) s.hard = (s.hard + 1) % D.balance.difficulty.length; }),
     // deletes the save, only from the second question. act() then writes the new one over the copy in storage
@@ -634,7 +673,7 @@ widget = {
     begin: act((s, r) => {
       if (r) return;
       const up = s.up, n = up.pouch ?? 0; s.view = "home";
-      r = s.run = { realm: 0, el: "", hard: s.hard, up: { ...up }, team: [s.lead, ...company(s, up.pal ?? 0)].map(x => newStarter(x, D.balance.startLevel + bondOf(s, x))), bag: { berry: 3 + n, honey: 2 + n, wake: up.root ?? 0, dawn: 0 }, coins: 5 + 6 * (up.purse ?? 0), charms: shuffle(Object.keys(D.charms).filter(c => !D.charms[c].rare)).slice(0, up.keep ?? 0), rooms: [{ c: 0, k: "start", d: true, s: true }], pos: 0, q: [], wins: 0, turn: 0, calm: 0, dust: 0, cleared: 0, offer: null, saved: false, log: [] };
+      r = s.run = { realm: 0, el: "", hard: s.hard, up: { ...up }, team: [s.lead, ...company(s, up.pal ?? 0)].map(x => starterOf(s, x)), bag: { berry: 3 + n, honey: 2 + n, wake: up.root ?? 0, dawn: 0 }, coins: 5 + 6 * (up.purse ?? 0), charms: shuffle(Object.keys(D.charms).filter(c => !D.charms[c].rare)).slice(0, up.keep ?? 0), rooms: [{ c: 0, k: "start", d: true, s: true }], pos: 0, q: [], wins: 0, turn: 0, calm: 0, dust: 0, cleared: 0, offer: null, saved: false, log: [] };
       r.team.forEach(m => { m.hp = stats(m, r).hp; }); choosePath(r);
     }),
     home: act((s, r) => { if (r?.screen === "over") { s.run = null; s.view = "home"; } }),

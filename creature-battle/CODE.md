@@ -87,6 +87,8 @@ If you change what a code holds, raise its version number in both places and kee
 | `cutouts-back/<name>.png` | 396 x 396 | The player's creature in fights, seen from behind at an angle, looking to the right (view 9 of 16, counted from 0, of the turning pictures) |
 | `cutouts-small/<name>.png` | 162 x 162 | Player and creatures on the map, team tiles, evolution line |
 | `maps/<element>-<0 to 8>.jpg` | 1116 x 1074 | Whole map background with the stands and paths drawn in |
+| `scenes/camp.jpg`, `camp-top.jpg` | 1116 x 1662, 966 x 678 | The menu: the camp in the woods, and its upper part for the settings. Made by `tools/menu-art` |
+| `scenes/stage-<element>.jpg` | 1116 x 1662 | Behind the page of the starter. Made by `tools/menu-art` |
 | `scenes/arena-<element>.jpg`, `card-`, `wood-` | | Arena, picture on the card, table behind a screen |
 | `dex/<element>.jpg` | 978 x 285 per row | All creatures of an element in one picture, for the creature book. Made by `tools/bake_dex.py` |
 | `props/<kind>.png` | 330 x 330 | Things in rooms: `chest shop grove event elite legend gift camp` |
@@ -108,18 +110,21 @@ If you redraw a map with other rooms, change its string too. At most 8 pictures 
 | PROGRESS | `won`, `gainXp`, evolution, `newOffer`, `newShop`, `give`, `befriendOdds` |
 | THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names, takes over old runs), `backupCode`, `RESTORE`, `act` (wraps each action: open, change, store) |
 | LOOK | Helpers: `t` text (shrinks, is never cut), `pic`, `icon`, `box`, `bar`, `tap` (a control), `idle` (no control), `page` |
-| SCREENS | One function for each: `battlePage`, `placePage` (offer, shop, grove, event, rematch, win, end the run early, settings), `pathPage`, `mapPage`, `fullPage`, `teamPage`, `cardPage`, `movesPage`, `charmsPage`, `homePage`, `starterPage`, `campPage`, `overPage`, `backupPage`, `bookPage`, `kinPage`, `entryPage` |
+| SCREENS | One function for each: `battlePage`, `placePage` (offer, shop, grove, event, rematch, win, end the run early, settings), `pathPage`, `mapPage`, `fullPage`, `teamPage`, `cardPage`, `movesPage`, `charmsPage`, `homePage` (the camp), `heroPage` (your starter), `starterPage` (Change), `kitPage` (Moveset), `campPage`, `overPage`, `backupPage`, `bookPage`, `kinPage`, `entryPage` |
 | `widget` | `load` (fetch data), `render` (pick the page), `actions` (one per kind of tap) |
 
 ### The save
 
-`v` 2, `dex` found creatures, `bond` by first form, `beat` wins over legends, `up` camp, `dust`, `top` deepest realm, `best` deepest legend, `runs`, `won` crowns, `hard`, `lead` starter, `view` `at` `see` `pg` menu page, `run`.
+`v` 2, `dex` found creatures, `bond` by first form, `beat` wins over legends, `up` camp, `dust`, `top` deepest realm, `best` deepest legend, `runs`, `won` crowns, `hard`, `lead` starter, `kit` start moves that the player chose, by creature (only used if it knows more than 4 at its first level; not in backup codes), `view` `at` `see` `pg` menu page, `run`.
 
 `run`: `realm el twist lay` (map), `rooms`, `pos`, `screen`, `from` (where Back leads), `look` (chosen member), `slot` (chosen move), `team`, `guest`, `bag`, `coins`, `charms`, `offer` and `of` (what can be chosen and why), `then` (screen after it), `learn`, `log`, `q i j pop` (the round), `turn`, `calm`, `rests rolls free` (prices), `paths`, `wins cleared dust friends found top` (summary).
 
 A creature: `n` name, `lv`, `xp`, `v` its luck, `b` raised [hp, atk, def], `hp`, `mv` moves, `u` their uses, `st` effect and `t` its turns, `g` steps of values in this fight, `kn` moves that it was taught; foes also `x` health factor, `tw` twist, `tr` trait. A room: `c` cell, `k` kind, `d` done, `s` seen, `m` its foe, `q` more foes, `n` rematches, `shop`, `e` event.
 
 ## Build and test
+
+The build gives names 1 or 2 letters, and layout props (`background`, `padding` ...) 1 capital letter: the functions that draw (`VStack` ...) translate them back. A prop that the code itself reads (`c.action`) keeps its name.
+The base values on the starter's page: a full bar is `BEST`, the highest of all creatures, times the upgrade. `baseNow` adds the upgrades (Vigor on health, Might on attack, as it raises all hits).
 
 ```
 npm install -g typescript
@@ -134,6 +139,7 @@ Things that are easy to break:
 - **Old saves.** A run can be from an older version. A new field of `run` needs a default in `openSave`.
 - **Two copies of the save.** `ctx.state.save` is the real one, `storage` has a copy. If a new version resets the state, `load` brings the save back.
 - **`ctx.state.data` is shared.** Never change it in the rules. Copy a list before it goes into a creature.
+- **Pictures behind a whole page** (`camp`, `stage`) need a `tone`: iOS judges the contrast of texts against `containerBackground`, not against the picture, and recolors texts that do not stand out.
 - **KO on a move** stands there only if it is certain. `KO?` needs luck.
 - **Limits:** `widget.js` 64 KB, state 64 KB, 8 pictures and 400 nodes per screen (the charms page is the fullest), no animation or timer between taps.
 - **Sizes:** the three smaller sizes only show a card that points to the big one (`note`).
