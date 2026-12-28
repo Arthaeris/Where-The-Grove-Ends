@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Grove lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1d3b36"><meta name="robots" content="noindex">
+<script type="importmap">{ "imports": { "three": "../game/creatures/lib/three.min.js?v=0.186.0" } }</script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1d3b36;color:#17324a;font:600 16px/1.3 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view,#view canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}button{font:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid #ff6f4e;outline-offset:2px}[hidden]{display:none!important}
+#top{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
+#title{background:#fffffff2;border-radius:16px;padding:8px 15px 9px;box-shadow:0 6px 16px #0b3a5a33}#name{font-size:18px;font-weight:700}#count{font-size:14px;color:#54718a}
+#menu{margin-left:auto;background:#fffffff2;border-radius:22px;height:44px;padding:0 17px;box-shadow:0 6px 16px #0b3a5a33;color:inherit}
+#pick{position:fixed;right:14px;top:calc(64px + env(safe-area-inset-top));background:#fff;border-radius:18px;padding:8px;box-shadow:0 12px 34px #0b3a5a55;z-index:5}#pick a{display:block;padding:11px 16px;border-radius:12px;color:inherit;text-decoration:none}#pick a[aria-current]{background:#e3f0f7}
+#low{position:fixed;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;justify-items:center;pointer-events:none}#low>*{pointer-events:auto}
+#tools{display:flex;gap:12px}#tools button{background:#17324a;color:#fff;border-radius:26px;height:52px;padding:0 24px;font-size:17px;font-weight:700;box-shadow:0 6px 16px #0b3a5a44}
+#card{background:#fffffff5;border-radius:22px;padding:10px 12px 10px 20px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 22px #0b3a5a40;font-size:17px;min-height:48px;max-width:420px}#go{background:#ff6f4e;color:#fff;border-radius:22px;height:46px;padding:0 24px;font-weight:700;font-size:18px;flex:none}
+#hint{background:#17324ae0;color:#fff;border-radius:18px;padding:9px 18px;text-align:center;pointer-events:none}
+#stick{position:fixed;width:96px;height:96px;margin:-48px;border-radius:50%;background:#ffffff40;box-shadow:inset 0 0 0 3px #ffffffa0;pointer-events:none}#knob{position:absolute;left:25px;top:25px;width:46px;height:46px;border-radius:50%;background:#ffffffe0}
+#flash{position:fixed;left:50%;top:50%;width:20vmax;height:20vmax;margin:-10vmax;border-radius:50%;transform:scale(0);opacity:0;transition:transform .5s ease-in,opacity .2s;pointer-events:none;z-index:6}#flash.on{transform:scale(12);opacity:1}
+#fight{position:fixed;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:20px;padding:30px;text-align:center;font-size:21px;font-weight:700;color:#17324a}#back{background:#17324a;color:#fff;border-radius:26px;height:54px;padding:0 28px;font-size:18px;font-weight:700}
+#wait{position:fixed;inset:0;display:grid;place-items:center;background:#1d3b36;color:#fff;font-size:18px;z-index:4}
+@media(prefers-reduced-motion:reduce){#flash{transition:none}}
+</style></head><body>
+<div id="view"></div>
+<div id="top"><div id="title"><div id="name"></div><div id="count"></div></div><button id="menu" aria-expanded="false" aria-controls="pick">Levels</button></div><nav id="pick" hidden></nav>
+<div id="low"><div id="hint"></div><div id="card" role="status" hidden><span id="text"></span><button id="go"></button></div><div id="tools"></div></div>
+<div id="stick" hidden><div id="knob"></div></div><div id="flash"></div><div id="fight" hidden><span id="what"></span><button id="back">Won, back to the level</button></div><div id="wait">Loading ...</div>
+<script type="module" src="js/main.js?v=1"></script>
+</body></html>
