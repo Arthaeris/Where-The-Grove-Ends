@@ -70,11 +70,11 @@ With the simple computer player of `tools/sim.mjs` a first run ends on average i
 
 Menu, Settings, "Backup code" shows all that lasts between runs (`backupCode` in the code). The player keeps a screenshot. To give a lost save back:
 
-1. Run `python3 tools/backup.py "ABCD EFGH ..."`. It checks the code, mends one misread character and prints the save. It reads versions 1 and 2.
+1. Run `python3 tools/backup.py "ABCD EFGH ..."`. It checks the code, mends one misread character and prints the save. It reads versions 1 to 3.
 2. Compare the save with the words under the code on the screenshot.
 3. In `widget-source.js` set `RESTORE = { id: "<any new text>", save: <the printed save> }`, build, and update the widget. `load` puts it in place of the save there, once for each `id`.
 
-If you change what a code holds, raise its version number in both places and keep the old ways of reading.
+If you change what a code holds, raise its version number in both places and keep the old ways of reading. This also holds for a new camp upgrade: all levels are in the code, in the order of `camp`.
 
 ## Pictures
 
@@ -108,7 +108,7 @@ If you redraw a map with other rooms, change its string too. At most 8 pictures 
 | ROUNDS | `round` puts the turns of a round into the queue `r.q` in their order, `step` does the next one, `fallen` and `lead` handle knock-outs. While `waits(r)` is true the screen shows one step and Next |
 | REALMS | `r.paths` to choose from, `newRealm`, `doors` (rooms in reach), rivals and The Crown (`milestone`) |
 | PROGRESS | `won`, `gainXp`, evolution, `newOffer`, `newShop`, `give`, `befriendOdds` |
-| THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names, takes over old runs), `backupCode`, `RESTORE`, `act` (wraps each action: open, change, store) |
+| THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names), `backupCode`, `RESTORE`, `act` (wraps each action: open, change, store) |
 | LOOK | Helpers: `t` text (shrinks, is never cut), `pic`, `icon`, `box`, `bar`, `tap` (a control), `idle` (no control), `page` |
 | SCREENS | One function for each: `battlePage`, `placePage` (offer, shop, grove, event, rematch, win, end the run early, settings), `pathPage`, `mapPage`, `fullPage`, `teamPage`, `cardPage`, `movesPage`, `charmsPage`, `homePage` (the camp), `heroPage` (your starter), `starterPage` (Change), `kitPage` (Moveset), `campPage`, `overPage`, `backupPage`, `bookPage`, `kinPage`, `entryPage` |
 | `widget` | `load` (fetch data), `render` (pick the page), `actions` (one per kind of tap) |
@@ -124,7 +124,7 @@ A creature: `n` name, `lv`, `xp`, `v` its luck, `b` raised [hp, atk, def], `hp`,
 ## Build and test
 
 The build gives names 1 or 2 letters, and layout props (`background`, `padding` ...) 1 capital letter: the functions that draw (`VStack` ...) translate them back. A prop that the code itself reads (`c.action`) keeps its name.
-The base values on the starter's page: a full bar is `BEST`, the highest of all creatures, times the upgrade. `baseNow` adds the upgrades (Vigor on health, Might on attack, as it raises all hits).
+The base values on the starter's page: a full bar is `BEST`, the highest of all creatures, times the upgrade. `baseNow` adds the upgrades (Vigor, Might, Grit, Stride). In `stats` they raise health, defence and speed; Might raises all hits instead.
 
 ```
 npm install -g typescript

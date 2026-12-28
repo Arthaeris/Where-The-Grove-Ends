@@ -280,6 +280,8 @@
   "camp": {
     "vigor": {"name":"Vigor","text":"+4% health","most":10,"price":20,"icon":"heart"},
     "might": {"name":"Might","text":"+3% hit","most":10,"price":20,"icon":"sword"},
+    "grit": {"name":"Grit","text":"+3% defence","icon":"shield-plus","most":10,"price":20},
+    "stride": {"name":"Stride","text":"+3% speed","icon":"sneaker-move","most":10,"price":20},
     "pouch": {"name":"Pouch","text":"+1 of each item","most":3,"price":25,"icon":"backpack"},
     "purse": {"name":"Purse","text":"+6 coins","most":3,"price":15,"icon":"coins"},
     "keep": {"name":"Keepsake","text":"Start with a charm","most":2,"price":100,"icon":"star"},

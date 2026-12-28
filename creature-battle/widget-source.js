@@ -44,8 +44,8 @@ function boon(m, run, k) {
 function baseOf(n) { const k = KIND[n], z = D.balance.bodySize, size = k.legend ? z.legend : k.stage === 3 ? z.third : k.stage === 2 ? z.second : k.next.length ? z.first : z.firstNoEvolution; return [0, 1, 2, 3].map(i => size * (0.82 + trait(n, i) * 0.36)); }
 // the values of a creature. run: only for the player's side. m.x: foes have more health in later realms
 function stats(m, run) {
-  const [hp, atk, def, spd] = baseOf(m.n).map(b => Math.floor((b + m.v) * 2 * m.lv / 100)), up = k => Math.max(0.3, 1 + boon(m, run, k));
-  return { hp: Math.round((hp + m.lv + 10 + m.b[0]) * (up("hp") + 0.04 * (run?.up?.vigor ?? 0)) * (m.x ?? 1)), atk: atk + 5 + m.b[1], def: Math.round((def + 5 + m.b[2]) * up("def")), spd: Math.round((spd + 5) * up("spd")) };
+  const [hp, atk, def, spd] = baseOf(m.n).map(b => Math.floor((b + m.v) * 2 * m.lv / 100)), up = (k, more = 0) => Math.max(0.3, 1 + boon(m, run, k)) + more, camp = run?.up ?? {};
+  return { hp: Math.round((hp + m.lv + 10 + m.b[0]) * up("hp", 0.04 * (camp.vigor ?? 0)) * (m.x ?? 1)), atk: atk + 5 + m.b[1], def: Math.round((def + 5 + m.b[2]) * up("def", 0.03 * (camp.grit ?? 0))), spd: Math.round((spd + 5) * up("spd", 0.03 * (camp.stride ?? 0))) };
 }
 // what a move has raised or lowered in this fight, from -3 to 3 steps
 const stage = (m, k) => { const g = (m.g?.[k] ?? 0) * D.balance.stage; return g >= 0 ? 1 + g : 1 / (1 - g); }, shift = (m, by) => { for (const k in by) m.g = { ...m.g, [k]: Math.max(-3, Math.min(3, (m.g?.[k] ?? 0) + by[k])) }; };
@@ -300,14 +300,10 @@ function openSave(x) {
   const s = { ...copyOf(FRESH), ...(x?.v === 2 ? x : {}) }, r = s.run;
   // what the data no longer knows is left out, so that a mistake there cannot break the game
   s.dex = s.dex.filter(n => KIND[n]); if (!s.dex.length) s.dex = ["Whimlet"];
-  // saves from before beat: a legend in the collection was beaten once
-  if (!x?.beat) for (const n of s.dex) if (KIND[n].legend) s.beat[n] = 1;
   if (!canLead(s, s.lead)) s.lead = s.dex.find(n => canLead(s, n)) ?? "Whimlet";
   if (!KIND[s.see]) s.see = "Whimlet"; if (!D.families[s.at]) s.at = "wonder";
   if (r) {
     const team = r.team.filter(m => KIND[m.n]); s.run = team.length && r.rooms?.length ? { up: {}, dust: 0, cleared: 0, wins: 0, turn: 0, rests: 0, rolls: 0, free: 0, charms: [], q: [], ...r, bag: { berry: 0, honey: 0, wake: 0, dawn: 0, ...r.bag }, team, charms: r.charms.filter(c => D.charms[c]) } : null;
-    // runs from version 1 of the data: screens that work in another way now go back to the map
-    if (s.run && !r.q) { if (["offer", "forget", "grove", "event", "shop"].includes(r.screen)) { here(s.run).d = !["event", "grove"].includes(here(s.run).k); toMap(s.run); } if (s.run.realm > D.balance.finalRealm) s.run.log = [s.run.log[0]]; }
     if (s.run?.guest && !KIND[s.run.guest.n]) { s.run.guest = null; s.run.screen = "map"; }
   }
   return s;
@@ -322,7 +318,7 @@ const ABC = "0123456789ACDEFGHJKLMNPQRTUVWXYZ";
 function backupCode(s) {
   const order = D.order.split(", ").slice(0, 255), bit = (n, size) => Math.max(0, Math.min(2 ** size - 1, Math.floor(n) || 0)).toString(2).padStart(size, "0"), points = order.filter(n => firstForm(n) === n).map(n => s.bond[n] ?? 0);
   const all = points.map(p => bit(p, 10)).join(""), some = points.map(p => (p ? "1" + bit(p, 10) : "0")).join(""), short = some.length < all.length;
-  const bits = bit(2, 4) + bit(order.length, 8) + bit(short, 1) + order.map(n => bit(s.dex.includes(n), 1)).join("") + (short ? some : all) + order.filter(n => KIND[n].legend).map(n => bit(s.beat[n] ?? 0, 2)).join("") + bit(s.dust, 15) + Object.entries(D.camp).map(([id, u]) => bit(s.up[id] ?? 0, u.most.toString(2).length)).join("") + bit(s.top, 7) + bit(s.best, 7) + bit(s.runs, 10) + bit(s.won, 7) + bit(s.hard, 2) + bit(order.indexOf(s.lead), 8);
+  const bits = bit(3, 4) + bit(order.length, 8) + bit(short, 1) + order.map(n => bit(s.dex.includes(n), 1)).join("") + (short ? some : all) + order.filter(n => KIND[n].legend).map(n => bit(s.beat[n] ?? 0, 2)).join("") + bit(s.dust, 15) + Object.entries(D.camp).map(([id, u]) => bit(s.up[id] ?? 0, u.most.toString(2).length)).join("") + bit(s.top, 7) + bit(s.best, 7) + bit(s.runs, 10) + bit(s.won, 7) + bit(s.hard, 2) + bit(order.indexOf(s.lead), 8);
   const l = bits.match(/.{1,5}/g).map(x => parseInt(x.padEnd(5, "0"), 2)); let h = 7;
   for (const x of l) h = (h * 33 + x + 1) % 1048573;
   return [...l, h >> 15 & 31, h >> 10 & 31, h >> 5 & 31, h & 31].map((x, i) => ABC[x ^ i * 11 & 31]).join(""); // mixed by place, so that no long rows of one character come
@@ -549,8 +545,8 @@ function homePage() {
     row(70, tap({ name: "Start run", sub: D.balance.difficulty[s.hard].name, action: "begin" }, pads(0, 1, 8, 4), VStack({ spacing: 1, ...shell({ main: true }, 310, 58, "concentric") }, t("Start run", 22, "bold", WHITE), t(D.balance.difficulty[s.hard].name + " difficulty", 13, "semibold", WHITE)))));
 }
 // the four base values: v without, now with the camp upgrades. up: the factor of the upgrade. A full bar is the best of all creatures with the same upgrade
-const STATS = [["Health", "heart", "#2C8542", "vigor", 0.04], ["Attack", "sword", "#B5451F", "might", 0.03], ["Defence", "shield", "#3767A8"], ["Speed", "sneaker-move", "#8F6508"]];
-const baseNow = n => baseOf(n).map((x, i) => { const [name, ic, tone, id, step] = STATS[i], up = 1 + (step ?? 0) * (s.up[id] ?? 0), v = Math.round(x); return { name, ic, tone, id, v, up, now: Math.round(v * up), best: BEST[i] * up }; });
+const STATS = [["Health", "heart", "#2C8542", "vigor", 0.04], ["Attack", "sword", "#B5451F", "might", 0.03], ["Defence", "shield", "#3767A8", "grit", 0.03], ["Speed", "sneaker-move", "#8F6508", "stride", 0.03]];
+const baseNow = n => baseOf(n).map((x, i) => { const [name, ic, tone, id, step] = STATS[i], up = 1 + step * (s.up[id] ?? 0), v = Math.round(x); return { name, ic, tone, id, v, up, now: Math.round(v * up), best: BEST[i] * up }; });
 // your starter: its base values, and the ways to another one and to its moves
 function heroPage() {
   const n = s.lead, l = baseNow(n), W2 = 302;
