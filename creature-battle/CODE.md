@@ -1,84 +1,80 @@
 # Creature Battle: guide to the data, the pictures and the code
 
 Creature Battle is a creature-collecting roguelike as an iPhone Home Screen widget (Claude app, extra large size only, 342 x 554 points).
-It has two parts:
 
-- **The code**, `widget.js`, is in the Claude artifact "Creature Battle". It holds rules and screens, and starts with its own short guide.
-- **The data and the pictures** are in this folder. The widget fetches them from
-  `https://raw.githubusercontent.com/Arthaeris/Widget-Assets/main/creature-battle/`.
+- **The code**, `widget-source.js`, is written to be read. `tools/build.mjs` makes `widget.js` from it (short names, no comments), which is what the Claude artifact "Creature Battle" holds. Always change the source, never the built file.
+- **The data and the pictures** are in this folder. The widget fetches them from `https://raw.githubusercontent.com/Arthaeris/Widget-Assets/main/creature-battle/`.
 
-The widget fetches `game-data.json` when it is placed and then about twice a day, and keeps the last good copy. So a change in this file
-reaches the game with no new version of the widget. With no internet it plays on with its copy, but new pictures cannot load.
+The widget fetches `game-data-2.json` when it is placed and then about twice a day, and keeps the last good copy. So a change in this file reaches the game with no new version of the widget. With no internet it plays on with its copy, but new pictures cannot load. (`game-data.json` is version 1, for widgets from before December 28, 2026. Do not change it.)
 
 ## Rules for changes
 
-1. **Never rename or delete** a creature, an element, a charm id or a camp id, and never change the order of `moves` or `realms.*.maps`.
-   Saves hold these names and numbers. New entries are fine.
-2. A new creature needs its three pictures **before** its name goes into the data.
-3. Keep `"version": 1`. The widget refuses any other number. Raise it only together with a new widget that knows the new shape.
-4. `game-data.json` must stay valid JSON, without comments. If it is broken, the widget keeps its old copy, but a newly placed widget cannot start.
-5. Data and save share 64 KB. The data takes about 14 KB of that, a long run about 4 KB.
-6. Icons are names from Phosphor Icons (`paw-print`, `fire`). Colors are `#RRGGBB`.
+1. **Never rename, reorder or delete** a creature, an element, a move, a charm id, a twist, a trait, an event, an item or a camp id, and never change the order of `realms.*.maps`. Saves hold these names and numbers (a move is its element and its place in the list: `fire3`). New entries at the end are fine.
+2. A new creature needs its pictures **before** its name goes into the data.
+3. Keep `"version": 2`. The widget refuses any other number.
+4. The file must stay valid JSON, without comments.
+5. Data and save share 64 KB. The data takes about 31 KB of that, a long run up to 8 KB.
+6. Icons are names from Phosphor Icons (`paw-print`, `fire`). Colors are `#RRGGBB`. Texts on tiles have room for about 22 letters.
 
-## game-data.json
+## game-data-2.json
 
 | Field | What it holds |
 |---|---|
 | `balance` | All numbers for difficulty and growth, see below |
-| `elements` | Per element: `color`, `icon`, `strong` (elements that it beats), `moves` (3 names: plain, heavy, with an effect), `brings` (the effect: `burnt`, `numb`, `asleep` or empty). `none` is only for the move Bump |
-| `states` | The three effects: `icon`, and `does`, the word on a move ("45% burns") |
-| `families` | Per element a list of lines. `A > B > C` is an evolution, `B \| C` are two forms, one of which comes by chance |
-| `whimletForms` | Whimlet evolves by the realm in which it reaches the level: realm element -> form |
-| `startMoves` | Starters whose 4 moves differ from the rule (own plain, own effect, own heavy, Bump) |
-| `legends` | Creatures that count as legends. They do not evolve |
-| `bosses` | Who waits at the end of a realm. Without a legend it is the greatest of its kind. **Only elements in this list can be a realm** |
-| `realms` | Per element the colors of the screen (`woodTop`, `woodBottom`, `ink` for text on wood, `edge` for borders, `cloud`, `cloudMark`) and `maps`, see Pictures |
-| `charms` | Per id: `name`, `text`, `icon`. What a charm **does** is in the code: search for `has(r, "id")` |
-| `charmUses` | The three groups on the charms page, with the ids in order. Each charm must be in one group |
-| `seeds` | Rewards that raise a value for this run: `stat` (`hp`, `atk`, `def`) and `plus` |
-| `camp` | Upgrades between runs: `most` (highest level), `price` (dust for level 1, twice that for level 2, and so on). What they do is in the code: search for `up.id` |
-| `events` | The three event rooms, in the order that the code knows (action `deal`, function `eventOff`) |
-| `rooms` | Name and icon of the kinds of rooms |
-| `order` | Written by `tools/bake_dex.py`: the number of each creature in backup codes. **Only add at the end**, or old codes give wrong creatures |
-| `sheets` | Written by `tools/bake_dex.py`: which creature is in which cell of `dex/<element>.jpg` (3 columns, row by row) |
+| `elements` | Per element: `color`, `icon`, `strong` (elements that it beats), `brings` (its effect), `moves`: a list of `"Name:kind"`. The place in the list is the order in which a creature learns them. `none` holds the moves that all can get |
+| `kinds` | What the kinds of moves do: `p` power, `h` chance to hit, `u` uses per fight, `text` (`{}` becomes the effect or the element), `first` strikes first, `times` hits [from, to], `st` chance of the effect, `up` and `down` raise own or lower foe values, `heal`, `guard`, `drain`, `recoil` (harm to oneself), `pierce`, `ill`, `low`, `cure`, `charge`, `tired`, `fixed` damage by level |
+| `states` | The three effects burnt, numb, asleep |
+| `families`, `whimletForms`, `learn` | Lines (`A > B > C`, `B \| C` for two forms), the forms of Whimlet by realm, and its own list of moves |
+| `legends`, `legendTraits` | Creatures that count as legends, and the trait of each |
+| `bosses` | Who waits at the end of a realm. Only elements in this list can be a realm |
+| `traits` | Traits of wild elites: what they do for the foe, as boons (below) |
+| `twists` | Rules of a realm: `e` boons for the player, `f` for the foes, `rooms` that come extra, `mist` hides the rooms |
+| `charms` | Per id: `name`, `text` (`{}` is the number, times the level), `icon`, `rare` 0 to 2, `e` boons |
+| `rarities` | Name, color, weight in rewards, price |
+| `items`, `seeds`, `camp`, `grove`, `events`, `rooms`, `realms` | Bag, raised values, upgrades between runs, rooms with choices (`pay` and `get`), colors and maps of the realms |
+| `sheets`, `order` | Written by `tools/bake_dex.py`. `order` gives each creature its number in backup codes: **only add at the end** |
+
+### Boons: what charms, traits and twists can do
+
+`boon(creature, run, key)` adds up all sources, and `balance.caps` limits some. A new charm needs no code if it uses these keys (0.1 is 10%):
+
+`hp def spd` values; `hit` damage, `hurt` damage taken; `crit` chance and `critx` strength of critical hits; `own` own element, `strong`, `weak` by the elements; `el_<element>` damage of one element; `burn numb sleep` chance after a hit; `ill` more against ill foes; `fuse` more each turn; `suck` heals by hits; `thorn` harms attackers; `first` goes first; `regen` health each turn; `kill` heals after a win; `low` more below half health; `full` more at full health; `open` first turn; `lone` alone in the team; `many` per member; `rich` per coins; `aim` chance to hit; `times` more hits; `safe` against effects; `slow` slows; `coins xp bench rest friend berry cheap luck dust` rewards; `pick` one more to choose; `wake` stands up again; `breath` more uses.
 
 ### balance
 
 | Field | Meaning |
 |---|---|
-| `teamSize`, `startLevel` | Most creatures in a team; level of a starter without bond |
-| `evolveAt` | Levels of the first and the second evolution |
-| `moveKinds` | Plain, heavy, with effect: `power`, `hit` (chance), `uses` per fight |
-| `bumpPower` | Power of Bump |
-| `strong`, `weak`, `ownElement` | Factors on damage |
-| `effectChance`, `critChance` | Chances from 0 to 1 |
-| `roomHeal` | Share of health that comes back when the player enters a new room |
-| `foeGrowth`, `foeGrowthCurve` | Foes in realm n are `1 + foeGrowth * (n - 1) ^ foeGrowthCurve` times as tough |
-| `difficulty` | Easy, Normal, Hard: `factor` on the toughness of foes. It counts twice (damage dealt and taken), so small steps matter |
-| `bondSteps` | Bond points at which a starter begins one level higher |
-| `bodySize` | Base for the values of a creature by its stage. Each creature differs by up to 18% from it, fixed by its name |
+| `teamSize`, `startLevel`, `evolveAt` | Team, level of a starter without bond, levels of evolution |
+| `learnAt` | Level at which move 0, 1, 2 ... of the element's list is learned |
+| `strong`, `weak`, `ownElement`, `critChance`, `stage` | Factors on damage; `stage` is what one step of attack, defence or speed changes |
+| `foeHealth`, `foeHit` | [a, b]: in realm n foes have `1 + a (n - 1) + b (n - 1)^2` times the health or damage |
+| `early` | Factor that softens the first realms |
+| `endless` | After the final realm foes grow by this factor for each realm |
+| `packs`, `packXp` | From which realm elites, and wild ones, come with more foes, and the chance per realm; XP for each of those |
+| `difficulty` | Easy, Normal, Hard |
+| `bondSteps`, `legendWins` | Bond for one more start level; wins until a legend can start |
+| `benchXp`, `faintXp`, `catchUp` | XP of those who did not fight, who fell, and the most a creature far behind gets |
+| `rematches`, `rematchXp` | Rematches per room and their XP |
+| `finalRealm`, `finalDust` | Realm of The Crown, and the dust for it |
 
-The base values in the creature book are `bodySize` with that difference, before level and luck.
-With a simple computer player, a first run with no upgrades ends on average in realm 4.3 (Easy), 3.0 (Normal) or 2.2 (Hard).
+With the simple computer player of `tools/sim.mjs` a first run ends on average in realm 8 (Easy), 6 (Normal) or 3.5 (Hard). People do much better.
 
 ### Recipes
 
-- **New creature line:** put the pictures in place (4 sets of cutouts), then add `"Newkit > Newbeast"` to `families.<element>`, and run
-  `python3 tools/bake_dex.py` for the creature book. Without that the book shows a paw in its place. An element has room for 15 creatures.
-- **Easier or harder:** change `difficulty[].factor` by 0.05 at a time, or `foeGrowth` for the later realms.
-- **New charm:** add it to `charms` and to one group in `charmUses`, and its effect to the code with `has(r, "id")`.
-- **New realm element:** needs entries in `elements`, `families`, `realms`, `bosses` and `whimletForms`, and all its pictures.
+- **New creature line:** pictures (4 sets of cutouts), then `"Newkit > Newbeast"` in `families.<element>`, then `python3 tools/bake_dex.py`. An element has room for 15 creatures.
+- **New charm:** one line in `charms`. **New event:** one line in `events`. **New twist or trait:** one line each.
+- **Easier or harder:** `difficulty[].factor` by 0.05 at a time, or `foeHealth` and `foeHit`.
+- **A new move:** `"Name:kind"` at the end of the element's list.
 
 ## Backup codes
 
-Menu, Settings, "Backup code" shows all that lasts between runs as up to 165 letters and digits (`backupCode` in the code). The player keeps a screenshot.
-To give a lost save back:
+Menu, Settings, "Backup code" shows all that lasts between runs (`backupCode` in the code). The player keeps a screenshot. To give a lost save back:
 
-1. Read the code from the screenshot and run `python3 tools/backup.py "ABCD EFGH ..."`. It checks the code, mends one misread character and prints the save.
-2. Compare the save with the words under the code on the screenshot (creatures, dust, runs).
-3. In `widget.js` set `RESTORE = { id: "<any new text>", save: <the printed save> }` and update the widget. `load` puts it in place of the save there, once for each `id`.
+1. Run `python3 tools/backup.py "ABCD EFGH ..."`. It checks the code, mends one misread character and prints the save. It reads versions 1 and 2.
+2. Compare the save with the words under the code on the screenshot.
+3. In `widget-source.js` set `RESTORE = { id: "<any new text>", save: <the printed save> }`, build, and update the widget. `load` puts it in place of the save there, once for each `id`.
 
-If you change what a code holds, raise its version number in both places and keep the old way of reading. Never change the order of `camp` or `order`.
+If you change what a code holds, raise its version number in both places and keep the old ways of reading.
 
 ## Pictures
 
@@ -103,28 +99,41 @@ If you redraw a map with other rooms, change its string too. At most 8 pictures 
 
 ## The code, from top to bottom
 
-Spaces are left out of `widget.js` to stay under 64 KB. Any code formatter puts them back. Names and comments are complete.
-
 | Part | What it does |
 |---|---|
-| Comment at the top | How it works, the save with its short keys, names, the tap rule |
-| DATA | `use(data)` builds `D` (all data), `EL` (elements), `ELS`, `KIND` (name -> element, stage, next forms), `BASES` (first forms) |
-| RULES | `stats`, `moveOf`, `effect`, `tough`, `damage` (average, also shown on the tiles), `bestMove`, `strike` (one hit with luck) |
-| THE MAP | `newRealm` picks element and map, puts the legend farthest away; `doors` are the rooms in reach |
-| PROGRESS | `turn` (one turn of a fight), `won`, `grow` (levels, evolution), `offerFor` (rewards), `befriendOdds` |
-| THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names), `backupCode`, `RESTORE`, `act` (wraps each action: open, change, store) |
-| LOOK | Small helpers: `t` text, `fit` text that may shrink, `pic`, `icon`, `box`, `bar`, `tap` (a control), `idle` (no control), `page` |
-| SCREENS | `battlePage`, `placePage` (menu, rewards, shop, grove, event, end), `mapPage`, `teamPage`, `cardPage`, `charmsPage`, `campPage`, `fullPage` (full team: who makes room?) |
-| THE CREATURE BOOK | `bookPage` (elements), `kinPage` (creatures of one), `entryPage` (base values, evolution, start with it) |
+| DATA | `use(data)` builds `D` (all data), `EL` (elements), `KIND` (name -> element, stage, next forms, first form), `MOVES` |
+| RULES | `boon`, `stats`, `effect`, `damage` (average, also on the tiles), `pickMove` (foes), `strike` (one move with luck) |
+| ROUNDS | `round` puts the turns of a round into the queue `r.q` in their order, `step` does the next one, `fallen` and `lead` handle knock-outs. While `waits(r)` is true the screen shows one step and Next |
+| REALMS | `r.paths` to choose from, `newRealm`, `doors` (rooms in reach), rivals and The Crown (`milestone`) |
+| PROGRESS | `won`, `gainXp`, evolution, `newOffer`, `newShop`, `give`, `befriendOdds` |
+| THE SAVE | `FRESH`, `openSave` (fills gaps, drops unknown names, takes over old runs), `backupCode`, `RESTORE`, `act` (wraps each action: open, change, store) |
+| LOOK | Helpers: `t` text (shrinks, is never cut), `pic`, `icon`, `box`, `bar`, `tap` (a control), `idle` (no control), `page` |
+| SCREENS | One function for each: `battlePage`, `placePage` (offer, shop, grove, event, rematch, win, settings), `pathPage`, `mapPage`, `fullPage`, `teamPage`, `cardPage`, `movesPage`, `charmsPage`, `homePage`, `starterPage`, `campPage`, `overPage`, `backupPage`, `bookPage`, `kinPage`, `entryPage` |
 | `widget` | `load` (fetch data), `render` (pick the page), `actions` (one per kind of tap) |
+
+### The save
+
+`v` 2, `dex` found creatures, `bond` by first form, `beat` wins over legends, `up` camp, `dust`, `top` deepest realm, `best` deepest legend, `runs`, `won` crowns, `hard`, `lead` starter, `view` `at` `see` `pg` menu page, `run`.
+
+`run`: `realm el twist lay` (map), `rooms`, `pos`, `screen`, `from` (where Back leads), `look` (chosen member), `slot` (chosen move), `team`, `guest`, `bag`, `coins`, `charms`, `offer` and `of` (what can be chosen and why), `then` (screen after it), `learn`, `log`, `q i j pop` (the round), `turn`, `calm`, `rests rolls free` (prices), `paths`, `wins cleared dust friends found top` (summary).
+
+A creature: `n` name, `lv`, `xp`, `v` its luck, `b` raised [hp, atk, def], `hp`, `mv` moves, `u` their uses, `st` effect and `t` its turns, `g` steps of values in this fight, `kn` moves that it was taught; foes also `x` health factor, `tw` twist, `tr` trait. A room: `c` cell, `k` kind, `d` done, `s` seen, `m` its foe, `q` more foes, `n` rematches, `shop`, `e` event.
+
+## Build and test
+
+```
+npm install -g typescript
+node tools/build.mjs widget-source.js widget.js    # must stay below 65,536 bytes
+node tools/sim.mjs 100                             # a computer player: how far do runs get?
+node tools/monkey.mjs 120                          # random taps for 120 s, checks each screen
+```
 
 Things that are easy to break:
 
-- **Taps.** iOS opens the Claude app on a tap beside a control. So everything that is no control is an `idle()` button that does nothing, and
-  the rows fill the screen without gaps or overlaps.
+- **Taps.** iOS opens the Claude app on a tap beside a control. So everything that is no control is an `idle()` button, and the rows fill the screen without gaps or overlaps.
+- **Old saves.** A run can be from an older version. A new field of `run` needs a default in `openSave`.
 - **Two copies of the save.** `ctx.state.save` is the real one, `storage` has a copy. If a new version resets the state, `load` brings the save back.
-- **`ctx.state.data` is shared.** Never change it in the rules. Copy a list before it goes into a creature (see `fullSet`).
-- **Health bars show true values.** No steps, no rounding.
-- **Starters** are exactly the names in the save's `dex`, in the form that was found. Bond counts for the whole line, by its first form.
-- **Limits:** `widget.js` 64 KB, state 64 KB, 8 pictures per screen, no animation or timer between taps.
-- **Sizes:** iOS always offers all widget sizes. The three smaller ones only show a card that points to the big one (`note`).
+- **`ctx.state.data` is shared.** Never change it in the rules. Copy a list before it goes into a creature.
+- **KO on a move** stands there only if it is certain. `KO?` needs luck.
+- **Limits:** `widget.js` 64 KB, state 64 KB, 8 pictures and 400 nodes per screen (the charms page is the fullest), no animation or timer between taps.
+- **Sizes:** the three smaller sizes only show a card that points to the big one (`note`).

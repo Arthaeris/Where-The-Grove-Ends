@@ -1,4 +1,4 @@
-"""Bakes the picture sheets of the creature book: dex/<element>.jpg, one per element, and writes "sheets" and "order" into game-data.json.
+"""Bakes the picture sheets of the creature book: dex/<element>.jpg, one per element, and writes "sheets" and "order" into game-data-2.json.
 
 Why: a widget may load 8 pictures per screen, but an element has 14 creatures. So one picture holds them all.
 Run it from any folder after you added creatures (needs Pillow):  python3 tools/bake_dex.py
@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent.parent
 CW, CH, COLS, ROWS, PAPER = 326, 285, 3, 5, "#FBF1DA"
-file = HERE / "game-data.json"
+file = HERE / "game-data-2.json"
 text = file.read_text()
 data = json.loads(text)
 sheets = {}
@@ -34,11 +34,11 @@ for el, lines in data["families"].items():
     sheet.save(HERE / "dex" / f"{el}.jpg", quality=86)
     sheets[el] = names
 rows = ",\n".join(f"    {json.dumps(k)}: {json.dumps(v)}" for k, v in sheets.items())
-order = data.get("order", [])
+order = [n for n in data.get("order", "").split(", ") if n]
 order += [n for names in sheets.values() for n in names if n not in order]
-text = re.sub(r',\s*"sheets": \{.*?\n  \}(,\s*"order": \[[^\]]*\])?', "", text, flags=re.S).rstrip()
+text = re.sub(r',\s*"sheets": \{.*?\n  \}(,\s*"order": "[^"]*")?', "", text, flags=re.S).rstrip()
 assert text.endswith("}")
-text = text[:-1].rstrip() + ',\n  "sheets": {\n' + rows + '\n  },\n  "order": ' + json.dumps(order) + "\n}\n"
+text = text[:-1].rstrip() + ',\n  "sheets": {\n' + rows + '\n  },\n  "order": ' + json.dumps(", ".join(order)) + "\n}\n"
 json.loads(text)
 file.write_text(text)
 print("sheets:", {k: len(v) for k, v in sheets.items()})
