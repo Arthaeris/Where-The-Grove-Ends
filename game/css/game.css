@@ -30,3 +30,8 @@ dialog button.main { background: #a8392b; border-color: #a8392b; color: #fff; }
 dialog input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 dialog label:focus-within, dialog button:focus-visible, dialog textarea:focus-visible { outline: 3px solid #2c8542; outline-offset: 2px; }
 #saves-say { min-height: 1.35em; margin: 8px 0 0; font-weight: 600; color: #22703a; } #saves-say.bad { color: #a8392b; }
+
+/* a round that plays out: the box with the text, and the numbers that jump out of a creature */
+.talk { width: 100%; box-sizing: border-box; padding: 0 20px; color: #3a2415; font-size: 19px; font-weight: 700; line-height: 1.28; text-wrap: pretty; } .talk .ahead { visibility: hidden; }
+.hit { position: absolute; z-index: 60; font-size: 27px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px #3a2415; paint-order: stroke fill; white-space: nowrap; will-change: transform; }
+.hit.good { font-size: 34px; color: #ffd95a; } .hit.crit { font-size: 38px; color: #ff9a6a; } .hit.bad { font-size: 22px; color: #dfe4ea; } .hit.heal { color: #9df08e; }

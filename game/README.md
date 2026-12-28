@@ -19,7 +19,8 @@ There is no build step: the browser runs these files as they are. To try a chang
 | `js/screens/` | One function for each screen: `look.js` (colors and building blocks), `fight.js` (arena, fights, places with choices, paths), `map.js`, `team.js`, `camp.js`, `book.js` |
 | `js/stage.js` | The living creatures: one 3D canvas that moves into the screen that needs it. `arena` for fights, `group` for creatures on a page, `play` for what happens in a fight |
 | `js/places.js` | The 14 realms in 3D: colors, light and what stands around |
-- `js/portal.js`: the portals. Their swirling edge, and the small ones on the map. `stage.js` draws the large one around the 3D room, and `main.js` moves the map along when a portal opens or closes.
+| `js/portal.js` | The portals: their swirling edge, and the small ones on the map. `stage.js` draws the large one around the 3D room |
+| `js/show.js` | How a round plays out by itself: the rules leave notes of what happened (`report` in `battle.js`), and this plays them one after the other |
 | `creatures/` | Shapes and movements of all creatures, see its README |
 | `data/creature-texts.json` | The stories of the creatures |
 | `js/draw.js` | Turns the tree of a screen into HTML. Any HTML element may stand in a tree too |

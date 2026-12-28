@@ -7,8 +7,8 @@ import { FORMS, pose } from '../creatures/src/creatures/species.js';
 import { makeCreature, requestKit, kitReady } from '../creatures/src/creatures/kit.js';
 import { CREATURE_UNIFORMS } from '../creatures/src/creatures/sculpt.js';
 import { tune, FIGURES, SHADE } from '../creatures/src/engine/thrift.js';
-import { PLACES, buildPlace, buildThing } from './places.js?v=4';
-import { EDGE, tones, FULL as SMALL } from './portal.js?v=4';
+import { PLACES, buildPlace, buildThing } from './places.js?v=5';
+import { EDGE, tones, FULL as SMALL } from './portal.js?v=5';
 
 const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
 canvas.className = 'live'; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
@@ -96,7 +96,7 @@ class Actor {
     if (!this.c) { const kit = requestKit(this.n.toLowerCase()); if (!kit) return; this.c = makeCreature(this.n.toLowerCase(), null, kit); this.box.add(this.c.root); this.age = 0; if (this.puff) burst(this.home.clone().setY(this.home.y + 0.4), '#ffffff', 14, { speed: 1.6, up: 0.6, fall: 1.5, size: 0.2 }); }
     this.age += dt; const { c } = this, st = c.st, k = c.kit; this.size = this.span / Math.max(k.height, k.radius * 1.25);
     const come = Math.min(1, this.age / 0.35), pop = this.puff ? 1 + 2.2 * (come - 1) ** 3 + 1.2 * (come - 1) ** 2 : 1; this.dash += (this.dashTo - this.dash) * (1 - Math.exp(-dt * (this.dashTo ? 22 : 9))); this.spun += (this.spin - this.spun) * (1 - Math.exp(-dt * 12));
-    this.come = Math.max(0, (this.come ?? 0) - dt / 0.75); const far = Math.min(1, this.come); this.box.position.copy(this.home).addScaledVector(this.dir, this.dash).addScaledVector(DOOR, far); this.box.rotation.y = this.yaw + this.spun; this.box.scale.setScalar(Math.max(0.001, this.size * pop * this.scale));
+    this.come = Math.max(0, (this.come ?? 0) - dt / 0.75); const far = Math.min(1, this.come); this.box.position.copy(this.home).addScaledVector(this.dir, this.dash).addScaledVector(DOOR, far); this.box.rotation.y = this.yaw + this.spun; this.left = (this.left ?? 1) + ((this.gone ? 0 : 1) - (this.left ?? 1)) * (1 - Math.exp(-dt * 12)); this.box.scale.setScalar(Math.max(0.001, this.size * pop * this.scale * this.left));
     st.t += dt; st.moving = Math.min(1, Math.abs(this.dashTo - this.dash) * 1.5 + (far > 0.02 ? 0.9 : 0)); st.phase += dt * 9 * st.moving; const asleep = this.st === 'asleep' && !this.act ? 1 : 0; st.sleep += (asleep - st.sleep) * (1 - Math.exp(-dt * 4)); st.happy *= Math.exp(-dt * 1.2);
     this.blink -= dt; if (this.blink < -0.12) this.blink = 1.6 + Math.random() * 4; st.blink = this.blink < 0 ? 1 : 0; st.lookYaw = Math.sin(st.t * 0.43 + this.n.length) * 0.22; st.lookPitch = Math.sin(st.t * 0.31) * 0.06;
     pose(st, this.down ? 'down' : this.act, dt, this.act === 'hit' ? 18 : this.act ? 14 : 8); c.animate();
@@ -127,7 +127,7 @@ function build(el, room = 0) { const key = el + room; if (placeOf === key) retur
 const WIDE_ = 340, gate = { seat: null, from: null, way: '', t: 0, rate: 1, swirl: 0, done: null, ...tones('#ffffff') };
 const ease = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x)), mix = (a, b, k) => a + (b - a) * k;
 function gateNow(k) {
-  const s = gate.seat, big = Math.min(view.w / 2 - 6, 172), mid = { x: view.w / 2, y: Math.max(view.h / 2, s.y), rx: big, ry: big }; let g = s;
+  const s = gate.at ?? gate.seat, big = Math.min(view.w / 2 - 6, 172), mid = { x: view.w / 2, y: Math.max(view.h / 2, s.y), rx: big, ry: big }; let g = gate.at ?? s;
   const between = (a, b, p) => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), rx: mix(a.rx, b.rx, p), ry: mix(a.ry, b.ry, p) });
   if (gate.way === 'open') { const p = ease(gate.t / 0.85), q = ease((gate.t - 0.95) / 0.45); g = between(gate.from, mid, p); const over = 1 + 0.05 * Math.sin(Math.min(1, Math.max(0, (gate.t - 0.5) / 0.6)) * Math.PI); g.rx *= over; g.ry *= over; if (q) g = between(g, s, q); }
   if (gate.way === 'close') { g = between(s, gate.from, ease(gate.t / 0.65)); const e = 1 - ease((gate.t - 0.55) / 0.2) * (gate.gone ? 1 : 0); g.rx *= e; g.ry *= e; }
@@ -141,13 +141,13 @@ function endGate() { const f = gate.done; gate.way = ''; gate.done = null; f?.()
 
 // el: the element of the realm. me, foe: {n, key, st, down}. prop: the thing that stands in the place of a foe (places.js). seat, color: of the portal
 function arena(w, h, { el, room, me, foe, prop, seat, color }) {
-  mode = 'arena'; cloudOff = false; build(el, room); mood(el); gate.seat = seat; Object.assign(gate, tones(color)); keep(['me', 'foe'].filter(k => (k === 'me' ? me : foe)));
+  if (mode !== 'arena' || !canvas.isConnected) gate.at = null; mode = 'arena'; cloudOff = false; build(el, room); mood(el); gate.seat = seat; Object.assign(gate, tones(color)); keep(['me', 'foe'].filter(k => (k === 'me' ? me : foe)));
   const toFoe = Math.atan2(FOE.x - ME.x, FOE.z - ME.z), fresh = !actors.has('me'), a = actorOf('me', me.key, me.n); a.stand(ME, foe ? toFoe : 0.55, spanOf(me.n)); a.st = me.st; a.down = !!me.down; a.dir.copy(FOE).sub(ME).normalize(); a.spin = 0; a.scale = 1;
   if (foe) { const b = actorOf('foe', foe.key, foe.n); if (fresh) b.puff = false; b.stand(FOE, toFoe + Math.PI + 0.12, spanOf(foe.n)); b.st = foe.st; b.down = !!foe.down; b.dir.copy(ME).sub(FOE).normalize(); b.spin = 0; b.scale = 1; }
   setThing(foe ? null : prop); return frameOf(w, h);
 }
 let thingOf = '';
-function setThing(name) { if (thingOf === (name ?? '')) return; thingOf = name ?? ''; if (thing) { thing.removeFromParent(); thing = null; } if (name) { thing = buildThing(name); thing.position.copy(FOE); scene.add(thing); } }
+function setThing(name) { if (thingOf === (name ?? '')) return; thingOf = name ?? ''; if (thing) { thing.removeFromParent(); thing = null; } if (name) { thing = buildThing(name); thing.position.copy(FOE); thing.userData.age = 0; scene.add(thing); } }
 // a small still picture of a place, for the portals on the map: the colors, row by row from below
 let peep = null;
 function glimpse(el) {
@@ -164,28 +164,44 @@ function group(w, h, list) {
   return frameOf(w, h);
 }
 
-// ---------- WHAT HAPPENS IN A FIGHT: a list of moments in time
-let plan = [], clock = 0;
+// ---------- WHAT HAPPENS IN A FIGHT
+let plan = [], clock = 0, lift = 0;
 const later = (t, f) => plan.push({ t: clock + t, f });
 const RANGED = m => m.charge || m.tired || m.p >= 60 || m.times;
-// e: {by: "me" or "foe", el, mv, miss, n, big, down, idle}
-function play(list) {
-  plan.forEach(p => p.f()); plan = []; let t = 0;
-  for (const e of list) {
-    const a = actors.get(e.by), b = actors.get(e.by === 'me' ? 'foe' : 'me'); if (!a) continue; const color = EL[e.el]?.color ?? '#ffffff', to = () => b?.chest() ?? a.chest();
-    if (e.idle) { later(t, () => { a.act = 'no'; }); later(t + 0.7, () => { a.act = null; }); t += 0.7; continue; }
-    if (e.down && b) { b.down = false; later(t + 0.62, () => { b.down = true; }); }
-    if (!e.n && !e.miss) {   // it changes something in itself or in the other
-      later(t, () => { a.act = 'cast'; }); later(t + 0.2, () => { if (e.self) burst(a.box.position.clone().setY(a.box.position.y + 0.15), e.heal ? '#8dea8a' : '#ffd95a', 22, { speed: 0.8, up: 2.2, fall: 0.6, life: 0.9, spread: a.span * 0.4 }); else burst(a.chest(), color, 16, { to: to(), life: 0.42 }); });
-      later(t + 0.62, () => { a.act = null; if (!e.self && b) { b.act = 'hit'; burst(to(), color, 12, { speed: 1.4 }); } }); later(t + 0.95, () => { if (b && b.act === 'hit') b.act = null; }); t += 0.95; continue;
-    }
-    const far = RANGED(e.mv), hit = far ? 0.62 : 0.42, reach = ME.distanceTo(FOE) - (a.span + (b?.span ?? 1)) * 0.36;
-    later(t, () => { a.act = 'wind'; });
-    if (far) { later(t + 0.24, () => { a.act = 'cast'; burst(a.chest(), color, 26, { to: to(), life: 0.4, size: 0.2, spread: 0.12 }); }); } else later(t + 0.26, () => { a.act = 'lunge'; a.dashTo = Math.max(0.2, reach); });
-    later(t + hit, () => { if (!b) return; if (e.miss) { b.act = 'roll'; return; } b.act = 'hit'; b.flash = 1; burst(to(), color, e.big ? 34 : 20, { speed: e.big ? 4 : 2.8, size: e.big ? 0.19 : 0.14 }); burst(to(), '#fff6dc', 8, { speed: 1.8, size: 0.1 }); shake = e.big ? 0.16 : 0.07; push = e.big ? 1 : 0.4; });
-    later(t + hit + 0.12, () => { a.dashTo = 0; a.act = null; }); later(t + hit + 0.36, () => { if (b) b.act = null; }); t += hit + 0.45;
+const again = (a, act) => { a.act = act; if (a.c) { a.c.st.pt = 0; a.c.st.posing = null; } };
+// shows one note of the rules (battle.js). Gives back when it hits, and when it is over, in seconds
+function play(e) {
+  plan.forEach(p => p.f()); plan = []; const a = actors.get(e.by), b = actors.get(e.by === 'me' ? 'foe' : 'me'); if (!a) return { hits: [0.2], end: 0.4 }; const color = EL[e.el]?.color ?? '#ffffff', to = () => b?.chest() ?? a.chest();
+  if (e.idle) { a.act = 'no'; later(0.7, () => { a.act = null; }); return { hits: [0.3], end: 0.75 }; }
+  if (e.burn) { later(0.15, () => { again(a, 'hit'); burst(a.chest(), '#ff7a2a', 18, { speed: 1.6, up: 1.6, fall: 0.5, size: 0.17 }); }); later(0.55, () => { a.act = null; }); return { hits: [0.2], end: 0.7 }; }
+  if (e.ask || e.gift) { // hearts or honey fly over. The other one thinks about it
+    a.act = 'cast'; for (const t of e.ask ? [0.1, 0.45, 0.8] : [0.1, 0.3]) later(t, () => burst(a.chest(), e.ask ? '#ff8fb4' : '#ffc23a', 9, { to: to(), life: 0.55, size: 0.19, spread: 0.2 })); later(0.95, () => { a.act = null; });
+    const end = e.ask ? 1.75 : 1.1; later(end - 0.1, () => { if (!b) return; if (e.gift || e.yes) { cheer('foe'); burst(to(), e.ask ? '#ff8fb4' : '#ffd95a', 26, { speed: 1.5, up: 1.6, fall: 0.8, size: 0.18, life: 1 }); } else again(b, 'no'); }); later(end + 0.7, () => { if (b?.act === 'no') b.act = null; }); return { hits: [end], end: end + 0.25 };
   }
+  if (!e.n && !e.miss) {   // it changes something in itself or in the other
+    a.act = 'cast'; later(0.2, () => { if (e.self) burst(a.box.position.clone().setY(a.box.position.y + 0.15), e.heal ? '#8dea8a' : '#ffd95a', 22, { speed: 0.8, up: 2.2, fall: 0.6, life: 0.9, spread: a.span * 0.4 }); else burst(a.chest(), color, 16, { to: to(), life: 0.42 }); });
+    later(0.62, () => { a.act = null; if (!e.self && b) { again(b, 'hit'); burst(to(), color, 12, { speed: 1.4 }); } }); later(0.95, () => { if (b && b.act === 'hit') b.act = null; }); return { hits: [0.4], end: 0.95 };
+  }
+  const far = RANGED(e.mv), n = e.miss ? 1 : Math.max(1, e.hits ?? 1), hit = far ? 0.62 : 0.42, reach = ME.distanceTo(FOE) - (a.span + (b?.span ?? 1)) * 0.36, hits = Array.from({ length: n }, (_, i) => hit + i * 0.26), all = hits[n - 1];
+  a.act = 'wind';
+  if (far) later(0.22, () => { a.act = 'cast'; }); else later(0.26, () => { a.act = 'lunge'; a.dashTo = Math.max(0.2, reach); });
+  hits.forEach(t => { if (far) later(t - 0.38, () => burst(a.chest(), color, n > 1 ? 14 : 26, { to: to(), life: 0.4, size: 0.2, spread: 0.12 }));
+    later(t, () => { if (!b) return; if (e.miss) { again(b, 'roll'); return; } again(b, 'hit'); b.flash = 1; burst(to(), color, e.big ? 34 : 20, { speed: e.big ? 4 : 2.8, size: e.big ? 0.19 : 0.14 }); burst(to(), '#fff6dc', 8, { speed: 1.8, size: 0.1 }); shake = e.big ? 0.16 : 0.07; push = e.big ? 1 : 0.4; }); });
+  later(all + 0.12, () => { a.dashTo = 0; a.act = null; }); later(all + 0.36, () => { if (b) b.act = null; }); return { hits, end: all + 0.42 };
 }
+const drop = who => { const a = actors.get(who); if (a) { a.act = null; a.down = true; } };
+function vanish(who) { const a = actors.get(who); if (!a) return; burst(a.chest(), '#ffffff', 24, { speed: 1.5, up: 1, fall: 0.4, size: 0.2, life: 0.8, spread: a.span * 0.3 }); a.gone = true; }
+const sick = (who, st) => { const a = actors.get(who); if (a) a.st = st; };
+function shine(who) { const a = actors.get(who); if (!a) return; burst(a.box.position.clone().setY(a.box.position.y + 0.1), '#ffd95a', 34, { speed: 0.9, up: 3, fall: 1.2, life: 1, spread: a.span * 0.4 }); cheer(who); }
+// it turns into its next form: it glows, swells and shrinks, and comes out as the other one. during: the clock of the show
+async function evolve(who, n, key, during) {
+  const a = actors.get(who); if (!a) return; soon([n]); a.act = 'cast'; let next = 0;
+  await during(2.1, k => { lift = k * 1.6; a.scale = 1 + Math.sin(k * k * 46) * 0.16 * k; a.spin = k * k * 12.566; if (k > next) { next = k + 0.07; burst(a.box.position.clone().setY(a.box.position.y + 0.1), k > 0.6 ? '#ffffff' : '#ffe27a', 12, { speed: 0.7, up: 2.4, fall: -0.5, life: 0.8, spread: a.span * 0.5 }); } });
+  for (let i = 0; i < 40 && !kitReady(n.toLowerCase()); i++) { requestKit(n.toLowerCase()); await during(0.1); }
+  burst(a.chest(), '#ffffff', 90, { speed: 4.2, up: 1, fall: 1.5, size: 0.24, life: 1 }); shake = 0.12; const b = actorOf(who, key, n); b.stand(a.home, a.yaw, spanOf(n)); b.dir.copy(a.dir); b.scale = 1; await during(0.5, k => { lift = 1.6 * (1 - k); }); lift = 0; cheer(who);
+}
+// where a creature is on the page
+function where(who) { const a = actors.get(who), g = gate.at; if (!a || !g || mode !== 'arena') return null; const p = a.chest().setY(a.box.position.y + a.height * 0.8).project(eye), z = gateNow(1); return { x: z.x + p.x * WIDE_ / 2 * z.zoom, y: z.y - p.y * WIDE_ / 2 * z.zoom }; }
 const cheer = (slot = 'me') => { const a = actors.get(slot); if (a && !a.down) { a.act = 'yes'; if (a.c) { a.c.st.happy = 1; a.c.st.pt = 0; a.c.st.posing = null; } } };
 
 // ---------- THE CLOCK
@@ -193,11 +209,12 @@ let last = 0, running = false, slow = 0, fine = 1; const look = new THREE.Vector
 function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
 function tick(now) {
   if (!canvas.isConnected || document.hidden) { running = false; return; } requestAnimationFrame(tick);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt; if (!dt) return;
+  const real = (now - last) / 1000, dt = Math.min(0.05, real) * (gate.way ? 1 : window.showRate?.() ?? 1); last = now; clock += dt; if (!dt) return;
   const due = plan.filter(p => p.t <= clock); if (due.length) { plan = plan.filter(p => p.t > clock); due.forEach(p => p.f()); }
-  for (const a of actors.values()) a.update(dt); moveDots(dt); CREATURE_UNIFORMS.uCT.value = clock; CREATURE_UNIFORMS.uGlow.value = 0.8; let f = 0; for (const a of actors.values()) f = Math.max(f, a.flash); CREATURE_UNIFORMS.uLift.value = 0;
+  for (const a of actors.values()) a.update(dt); moveDots(dt); if (thing) { const k = Math.min(1, thing.userData.age += dt / 0.45) - 1; thing.scale.setScalar(Math.max(0.01, 1 + 2.7 * k ** 3 + 1.7 * k * k)); } CREATURE_UNIFORMS.uCT.value = clock; CREATURE_UNIFORMS.uGlow.value = 0.8; let f = 0; for (const a of actors.values()) f = Math.max(f, a.flash); CREATURE_UNIFORMS.uLift.value = lift;
   shake *= Math.exp(-dt * 9); push *= Math.exp(-dt * 5); // if the phone cannot keep up, the picture gets a little coarser
-  slow += ((dt > 0.03 ? 1 : 0) - slow) * 0.03; if (slow > 0.6 && fine > 0.55) { fine -= 0.15; slow = 0; }
+  slow += ((real > 0.03 ? 1 : 0) - slow) * 0.03; if (slow > 0.6 && fine > 0.55) { fine -= 0.15; slow = 0; }
+  if (gate.seat) { const s = gate.seat, a = gate.at; if (!a || gate.way) gate.at = { ...s }; else for (const k in s) a[k] += (s[k] - a[k]) * (1 - Math.exp(-dt * 11)); }
   if (gate.way) { gate.t += dt * gate.rate; gate.swirl += dt * 2.2; gate.along?.(gate.t); if (gate.t >= LONG[gate.way]) endGate(); } gate.swirl += dt * (STILL.matches ? 0.12 : 0.8);
   if (!canvas.isConnected) return; paint();
 }
@@ -239,5 +256,5 @@ const soon = names => { for (const n of names) if (FORMS[n.toLowerCase()] && !ki
 
 // the color that the realm has at the top of the picture, for the status bar of the phone
 const skyOf = el => '#' + new THREE.Color(PLACES[el].sky[1]).lerp(new THREE.Color(PLACES[el].sky[0]), 0.4).getHexString();
-window.Stage = { gate, paint, openGate, closeGate, copyOut, glimpse, get moving() { return gate.way; }, hurry() { gate.rate = 3; }, calm: STILL, arena, group, grip, skyOf, play, cheer, soon, has: n => !!FORMS[n.toLowerCase()], ready: n => kitReady(n.toLowerCase()), get busy() { return plan.length > 0; }, actors, canvas };
+window.Stage = { gate, paint, openGate, closeGate, copyOut, glimpse, get moving() { return gate.way; }, hurry() { gate.rate = 3; }, calm: STILL, arena, group, grip, skyOf, play, drop, vanish, sick, shine, evolve, where, cheer, soon, has: n => !!FORMS[n.toLowerCase()], ready: n => kitReady(n.toLowerCase()), get busy() { return plan.length > 0; }, actors, canvas };
 window.dispatchEvent(new Event('stage'));

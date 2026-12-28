@@ -1,5 +1,5 @@
 // MAIN: loads the data and the save, picks the screen, and draws it anew after each tap
-const VERSION = "4", state = { save: null, data: null }, board = document.getElementById("stage");
+const VERSION = "5", state = { save: null, data: null }, board = document.getElementById("stage");
 // what lasts in the browser
 const storage = { get: (k, or) => { try { return JSON.parse(localStorage.getItem("grove." + k)) ?? or; } catch { return or; } }, set: (k, v) => { try { localStorage.setItem("grove." + k, JSON.stringify(v)); } catch (e) { console.warn("The save could not be stored", e); } } };
 // the screen of a run (r.screen) or between runs (s.view). All others are places with choices: placePage
@@ -29,11 +29,20 @@ function leaveRoom(c) {
   const x = roomAt(r, c), gone = !doors(r).includes(x) && x.c !== r.pos || x.d; moving = [map2room(page, near2(c), true, { duration: 650 }), veil.animate([{ opacity: 0.6 }, { opacity: 0 }], { duration: 600, fill: "both" })];
   Stage.closeGate(portalAt(c), gone, () => { over(); window.Portals?.hide(-1); draw(); }); along();
 }
+// the controls go and the box comes, or the other way around. The plates glide to their new places
+let acted = false, still_ = 0; // no taps until the controls stand still, or a finger could hit the wrong one
+function turnOver(page, act, stood) {
+  const k = board.getBoundingClientRect().width / W || 1, o = { duration: 380 / Math.min(2, rate()), easing: "cubic-bezier(.3,.8,.3,1)", fill: "backwards" }; still_ = performance.now() + o.duration;
+  for (const id in stood) { const e = part(id), a = stood[id], b = e?.querySelector("div > div")?.getBoundingClientRect(); if (a && b) e.animate([{ transform: "translateY(" + (a.top - b.top) / k + "px)" }, { transform: "none" }], o); }
+  for (const e of act ? [part("box")] : [...page.lastElementChild.children].slice(1)) e?.animate([{ opacity: 0, transform: "translateY(70px)" }, { opacity: 1, transform: "none" }], o);
+}
 function draw() {
   const now = state.save.run?.screen ?? "", was = screen, enters = window.Stage && was === "map" && ROOMS.includes(now), leaves = window.Stage && now === "map" && ROOMS.includes(was) && Stage.canvas.isConnected, old = board.firstElementChild; screen = now;
   if (enters) Stage.copyOut(); else if (leaves) Stage.gate.way = "close"; else if (!Stage_moving()) window.Portals?.hide(-1);
   used = new Map; if (enters) kept.clear(); const tree = treeOf(), key = r ? r.screen + r.realm : s.view, page = build(tree, "", look.ink);
-  board.replaceChildren(page); fit(board); if (window.Stage && moments.length && foe) Stage.play(moments); moments = [];
+  const act = acting(), stood = Object.fromEntries(["meplate", "foeplate"].map(id => [id, part(id)?.querySelector("div > div")?.getBoundingClientRect()])), turns = act !== acted && ((act && screen === last.replace(/\d+$/, "")) || (acted && now === "menu")); acted = act; if (!playing) { moments = []; news = []; }
+  board.replaceChildren(page); fit(board);
+  if (turns) turnOver(page, act, stood);
   if (enters) enterRoom(old); else if (leaves) leaveRoom(cell); if (ROOMS.includes(now)) cell = r.pos;
   if (enters || leaves) { board.classList.remove("in"); last = key; }
   if (key !== last) { board.classList.remove("in"); void board.offsetWidth; board.classList.add("in"); last = key; }
@@ -42,7 +51,9 @@ function draw() {
   document.documentElement.style.background = document.body.style.background = over; document.querySelector("meta[name=theme-color]").content = over;
 }
 let busy = false;
-async function tapped(name, args) { if (busy || !actions[name] || Stage_moving()) return; busy = true; try { await actions[name]({ state }, args ?? {}); if (name !== "saves") draw(); } finally { busy = false; } }
+async function tapped(name, args) { if (busy || !actions[name] || Stage_moving() || performance.now() < still_) return; busy = true; try { if (TURNS.includes(name) && inFight(state.save.run)) await perform(name, args); else { await actions[name]({ state }, args ?? {}); if (name !== "saves") draw(); } } finally { busy = false; } goOn(); }
+// a round that was cut off, by closing the game, goes on
+const goOn = () => { const run = state.save?.run; if (run?.screen === "menu" && waits(run) && !busy) { still_ = 0; tapped("next"); } };
 
 // who does not want to watch a portal taps the screen
 addEventListener("pointerdown", () => { if (Stage_moving()) { Stage.hurry(); } }, true);
@@ -68,7 +79,7 @@ for (const e of ["resize", "orientationchange", "pageshow"]) addEventListener(e,
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || document.querySelector("dialog[open]") || (["Enter", " "].includes(e.key) && document.activeElement?.closest?.("#stage button"))) return;
   const all = [...board.querySelectorAll("button")], of = (...names) => all.filter(b => names.includes(b.dataset.action));
-  const b = /^[1-9]$/.test(e.key) ? of("move", "take", "deal", "path", "forget", "buy")[e.key - 1] : ["Enter", " "].includes(e.key) ? of("next", "begin", "home", "rematch", "onward")[0] : e.key === "Escape" ? of("back", "close", "leave", "quit")[0] ?? of("book").find(b => /^Back/.test(b.getAttribute("aria-label"))) : null;
+  const b = /^[1-9]$/.test(e.key) ? of("move", "take", "deal", "path", "forget", "buy")[e.key - 1] : ["Enter", " "].includes(e.key) ? of("begin", "home", "rematch", "onward")[0] : e.key === "Escape" ? of("back", "close", "leave", "quit")[0] ?? of("book").find(b => /^Back/.test(b.getAttribute("aria-label"))) : null;
   if (b) { e.preventDefault(); b.click(); }
 });
 
@@ -77,6 +88,6 @@ addEventListener("keydown", e => {
     const a = await fetch("data/game-data.json?v=" + VERSION); if (!a.ok) throw new Error("No data: " + a.status);
     state.data = await a.json(); fetch("data/creature-texts.json?v=" + VERSION).then(x => x.json()).then(x => { TALES = x; }).catch(() => {}); use(state.data); state.save = openSave(storage.get("save", null)); draw(); navigator.storage?.persist?.();
     document.fonts?.ready.then(() => fit(board));
-    addEventListener("stage", draw); if (window.Stage) draw();
+    addEventListener("stage", draw); if (window.Stage) draw(); goOn();
   } catch (e) { console.error(e); document.getElementById("wait").textContent = "The game could not be loaded. Please try again."; }
 })();

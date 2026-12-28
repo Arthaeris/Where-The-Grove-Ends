@@ -14,6 +14,8 @@ const actions = {
   kit: act((s, r, { id }) => { const l = knows(s, s.lead), on = kitOf(s, s.lead); if (r || l.length < 5 || !l.includes(id)) return; const to = on.includes(id) ? on.filter(x => x !== id) : [...on, id]; if (to.length && to.length < 5) s.kit = { ...s.kit, [s.lead]: to }; }),
   turn: act((s, r, { d }) => { s.pg = Math.max(0, (s.pg ?? 0) + d); }),
   tune: act((s, r) => { if (!r) s.hard = (s.hard + 1) % RULE.difficulty.length; }),
+  // how fast a round plays out
+  pace: async () => { pace = (pace + 1) % PACES.length; storage.set("pace", pace); },
   // deletes the save, only from the second question. act() then writes the new one over the copy in storage
   wipe: act((s, r) => { if (!r && s.view === "reset") Object.assign(s, copyOf(FRESH)); }),
   improve: act((s, r, { id }) => { const u = D.camp[id], n = s.up[id] ?? 0; if (r || !u || n >= u.most || s.dust < upCost(s, id)) return; s.dust -= upCost(s, id); s.up = { ...s.up, [id]: n + 1 }; }),
@@ -67,13 +69,13 @@ const actions = {
   // in a fight: choose, then Next goes through the round
   move: act((s, r, { i }) => { if (inFight(r) && !waits(r) && (r.team[0].u[i] > 0 || !r.team[0].u.some(n => n > 0))) round(s, r, i); }),
   next: act((s, r) => { if (!inFight(r)) return; const m = r.team[0]; if (r.q?.length) step(r); else if (m.hp <= 0 || foeOf(r).hp <= 0) fallen(s, r); else if (m.ch !== undefined || m.tired) round(s, r, m.ch ?? 0); }),
-  befriend: act((s, r) => { if (!inFight(r) || waits(r) || shy(r)) return; if (chance(befriendOdds(r))) won(s, r, true); else round(s, r, -1, [foeOf(r).n + " is not sure yet."]); }),
-  honey: act((s, r) => { if (!inFight(r) || waits(r) || !r.bag.honey || here(r).k === "legend") return; r.bag.honey--; r.calm += 0.25; round(s, r, -1, [foeOf(r).n + " likes the honey.", D.ui.odds]); }),
+  befriend: act((s, r) => { if (!inFight(r) || waits(r) || shy(r)) return; const f = foeOf(r).n, open = r.team[0].n + " wants to be friends."; if (chance(befriendOdds(r))) { report(r, { by: "me", ask: true, yes: true, open, lines: [f + " trusts you!"] }); won(s, r, true); } else round(s, r, -1, [f + " is not sure yet."], { ask: true, open, lines: [f + " is not sure yet."] }); }),
+  honey: act((s, r) => { if (!inFight(r) || waits(r) || !r.bag.honey || here(r).k === "legend") return; r.bag.honey--; r.calm += 0.25; round(s, r, -1, [foeOf(r).n + " likes the honey.", D.ui.odds], { gift: true, open: "You offer some honey.", lines: [foeOf(r).n + " likes the honey."] }); }),
   berry: act((s, r) => {
     const m = r?.team[0], max = m ? stats(m, r).hp : 0, fight = inFight(r);
     if (!r || !r.bag.berry || m.hp <= 0 || m.hp >= max || !(fight ? !waits(r) : r.screen === "map")) return;
-    r.bag.berry--; moments.push({ by: "me", self: true, heal: true, el: "nature", mv: {} }); heals(m, r, max * (0.5 + boon(null, r, "berry")));
-    if (fight) round(s, r, -1, [m.n + " eats a berry."]); else r.log = ["That berry did some good."];
+    r.bag.berry--; const was = m.hp; heals(m, r, max * (0.5 + boon(null, r, "berry")));
+    if (fight) round(s, r, -1, [m.n + " eats a berry."], { self: true, heal: true, el: "nature", mv: {}, back: m.hp - was }); else r.log = ["That berry did some good."];
   }),
   // a root wakes a creature. In a fight this costs a turn, but not if the leader fell
   wake: act((s, r, { i, id }) => { const m = r?.screen === "team" && r.team[i]; if (!m || m.hp > 0 || !r.bag[id]) return; r.bag[id]--; heals(m, r, stats(m, r).hp * (id === "dawn" ? 1 : 0.5)); if (inFight(r) && r.team[0].hp > 0 && i) { r.screen = "menu"; round(s, r, -1, [m.n + " wakes up."]); } else if (inFight(r) && !i) { r.screen = "menu"; round(s, r, -1, [m.n + " wakes up."]); } }),
@@ -84,7 +86,7 @@ const actions = {
     if (!i || !m || m.hp <= 0 || !(fight || ["map", "team", "member"].includes(r.screen))) return;
     const old = r.team[0], st = old.st, u = old.u, tt = old.t; if (fight) { refill(old); Object.assign(old, { st, u, t: tt }); }
     [r.team[0], r.team[i]] = [m, old]; r.log = [m.n + " leads now."]; r.look = 0;
-    if (fight) { r.screen = "menu"; r.pop = null; if (fell) r.log = [m.n + " steps in.", "What will it do?"]; else round(s, r, -1, [m.n + " steps in."]); } else { r.screen = "team"; r.from = "map"; }
+    if (fight) { r.screen = "menu"; r.pop = null; if (fell) { r.log = [m.n + " steps in.", "What will it do?"]; report(r, { by: "me", steps: true, open: m.n + " steps in!" }); } else round(s, r, -1, [m.n + " steps in."], { steps: true, open: m.n + " steps in!" }); } else { r.screen = "team"; r.from = "map"; }
   }),
   // rewards
   take: act((s, r, { i }) => { const o = r?.screen === "offer" ? r.offer[i] : null; if (o && !give(r, o)) toMap(r); }),

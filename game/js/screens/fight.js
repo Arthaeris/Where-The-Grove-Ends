@@ -2,30 +2,38 @@
 const ROOMS = ["menu", "offer", "shop", "grove", "event", "visit", "forget"], inRoom = () => !!r && ROOMS.includes(r.screen) && !!window.Stage;
 // where the portal stands above the controls. It is round, and a little flat on a short screen
 const highOf = () => ST + 244 + plus(0.62);
-const seatOf = () => { const top = ST + 2, low = highOf() + 6, ry = Math.min(W / 2 - 13, (low - top) / 2 - 12), rx = Math.min(W / 2 - 13, ry * 1.06); return { x: W / 2, y: low - 13 - ry, rx, ry }; };
+// act: while a round plays, it takes the room of the controls and stands in the middle, above the box with the text
+const acting = () => playing && r?.screen === "menu", boxTop = () => H - SB - 98;
+const seatOf = (act = acting()) => { if (act) { const top = ST + 4, low = boxTop() - 4, d = Math.min(W / 2 - 11, (low - top) / 2 - 10); return { x: W / 2, y: (top + low) / 2, rx: d, ry: d }; } const top = ST + 2, low = highOf() + 6, ry = Math.min(W / 2 - 13, (low - top) / 2 - 12), rx = Math.min(W / 2 - 13, ry * 1.06); return { x: W / 2, y: low - 13 - ry, rx, ry }; };
 // the map comes nearer, until the portal of cell c is where the large one stands
-const near2 = c => { const p = portalAt(c), to = seatOf(); return { x: p.x, y: p.y, dx: to.x - p.x, dy: to.y - p.y, by: 2.1 }; };
+const near2 = c => { const p = portalAt(c), to = seatOf(false); return { x: p.x, y: p.y, dx: to.x - p.x, dy: to.y - p.y, by: 2.1 }; };
 function roomBack() {
   if (!inRoom()) return { flush: true };
   const x = here(r), k = x.k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", more = foe && x.q?.length;
-  const live = Stage.arena(W, H, { el: r.el, room: r.realm * 20 + x.c + 1, prop, seat: seatOf(), color: glowOf(x), me: { n: me.n, key: me.n + me.v, st: me.st, down: me.hp <= 0 }, foe: foe && { n: foe.n, key: foe.n + foe.v + r.pos + (more ?? 0) + (x.n ?? 0), st: foe.st, down: foe.hp <= 0 } });
+  const live = Stage.arena(W, H, { el: r.el, room: r.realm * 20 + x.c + 1, prop, seat: seatOf(), color: glowOf(x), me: { n: me.n, key: me.n + me.v, st: (shown?.me ?? me).st, down: (shown?.me ?? me).hp <= 0 }, foe: foe && { n: foe.n, key: foe.n + foe.v + r.pos + (more ?? 0) + (x.n ?? 0), st: (shown?.foe ?? foe).st, down: (shown?.foe ?? foe).hp <= 0 } });
   const shade = (a, b) => ({ linear: [{ color: look.woodBottom, opacity: a }, { color: look.woodBottom, opacity: b }] });
   return { flush: true, wood: false, node: [ZStack({ align: "topLeading", width: W, height: H, move: near2(r.pos) }, pic("scenes/wood-" + scene + ".jpg", W, H, { mode: "fill" }), at(0, ST, pic("maps/" + r.el + "-" + (r.lay ?? 0) + ".jpg", W, 358, { mode: "fill" }))), Rectangle({ fill: shade(0.45, 0.93), width: W, height: H }), live] };
 }
 // ---------- THE ARENA: a stand above for the foe, and one below for the player
-const plate = node => box(146, 46, CREAM, { cornerRadius: 10, ...border(look.edge) }, node), chip = (x, y, text) => (text ? at(x, y, tag(text, DARK)) : null);
-const namePlate = m => plate(col(126, 3, line(126, 4, ink(m.n, 15, "bold", LEFT), m.tr ? icon(D.traits[m.tr].icon, 13, { ...SOFT, label: D.traits[m.tr].name }) : null, m.st ? icon(D.states[m.st].icon, 13, { color: RED, label: m.st }) : null, level(m)), hpBar(m, 126)));
+const plate = (node, h = 46) => box(146, h, CREAM, { cornerRadius: 10, ...border(look.edge) }, node), chip = (x, y, text) => (text ? at(x, y, tag(text, DARK)) : null);
+const hpColor = f => (f > 0.5 ? "#2C8542" : f > 0.25 ? "#B36B00" : "#C8323A");
+// the plate of one side, and what else there is to know below or above it. During a round it shows what the player has seen so far. The parts with an id are moved by the show
+function plateOf(who, real) {
+  const m = { ...real, ...shown?.[who] }, max = shown?.[who]?.max ?? stats(real, who === "me" ? boost : null).hp, f = Math.max(0, m.hp / max), text = Math.ceil(m.hp) + "/" + max, size = text.length > 7 ? 76 : text.length > 6 ? 60 : 52, wide = 121 - size, mine = who === "me", more = !mine && here(r).q?.length, note = mine ? marks(m) : [more ? "+" + count(more, "foe") : "", marks(m)].filter(Boolean).join("  ");
+  const fill = (id, share, w, h, color) => ZStack({ frameAlign: "leading", width: w, height: h, clip: "capsule", background: mine && id === "mexp" ? "#DCCBA6" : "#33241B" }, Rectangle({ id, fill: color, width: w * Math.min(1, share), height: h, hidden: share <= 0 }));
+  const card = plate(col(126, mine ? 2 : 3, line(126, 4, ink(m.n, 15, "bold", LEFT), m.tr ? icon(D.traits[m.tr].icon, 13, { ...SOFT, label: D.traits[m.tr].name }) : null, m.st ? icon(D.states[m.st].icon, 14, { color: RED, label: m.st }) : null, level(m)), line(126, 5, fill(who + "hp", f, wide, 12, hpColor(f)), ink(text, 13, "bold", { id: who + "hptext", width: size, ...RIGHT })), mine ? fill("mexp", m.xp / need(m), 126, 5, "#7A5FC0") : null), mine ? 53 : 46);
+  const act = acting(), seat = seatOf(), high = highOf(), y = mine ? (act ? Math.min(boxTop() - 60, seat.y + seat.ry - 40) : high - 64) : act ? Math.max(ST + 10, seat.y - seat.ry - 14) : ST + 10, x = mine ? W - 156 : 10;
+  return ZStack({ align: "topLeading", frameAlign: "topLeading", width: W, height: 1, id: who + "plate" }, at(x, y, card), note ? at(x + 2, mine ? y - 22 : y + 51, tag(note, DARK)) : null);
+}
 // say: a line of the story below it
 function arena(say) {
-  const high = highOf(), w = W, seen = inRoom(), seat = seatOf();
+  const high = highOf(), w = W, seen = inRoom();
   // between runs and on the way home: a view of the camp
   if (!r || ["win", "quit"].includes(r.screen)) return ZStack({ align: "topLeading", width: w, height: high + (say ? 22 : 0) }, pic("scenes/camp.jpg", w, high, { mode: "fill", position: "50% 28%" }), at(0, high - 4, Rectangle({ fill: look.edge, width: w, height: 4 })));
-  const k = here(r).k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length;
+  const k = here(r).k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift";
   const view = seen ? null : ZStack({ align: "topLeading", width: w, height: high }, pic("scenes/arena-" + scene + ".jpg", w, high, { mode: "fill" }), at(w * 0.58, high * 0.2, foe ? body(foe, 104) : pic("props/" + prop + ".png", 84, 84)), at(w * 0.08, high * 0.42, body(me, 132, foe ? "cutouts-back" : "cutouts-right")));
-  const top = ST + 10, low = high - 58, foeX = seat.x + seat.rx * 0.3, foeY = seat.y - seat.ry * 0.5, meX = w * 0.2, meY = seat.y - seat.ry * 0.05;
   return ZStack({ align: "topLeading", width: w, height: high + (say ? 22 : 0) }, view, seen ? null : at(0, high - 4, Rectangle({ fill: look.edge, width: w, height: 4 })),
-    at(10, top, foe ? namePlate(foe) : plate(col(126, 2, ink(place[0], 15, "bold", LEFT), soft(place[1], 13, "semibold", LEFT)))), at(w - 156, low, namePlate(me)),
-    foe ? [chip(12, top + 51, [more ? "+" + count(more, "foe") : "", marks(foe)].filter(Boolean).join("  ")), chip(w - 154, low - 22, marks(me)), pop ? at(pop.on ? foeX : meX, pop.on ? foeY : meY, t(pop.x, 24, "bold", { ...WHITE, padding: { horizontal: 10 }, height: 31, clip: "capsule", background: hurt ? RED : BROWN, fixedSize: true, transition: "scale" })) : null] : null,
+    foe ? plateOf("foe", foe) : at(10, ST + 10, plate(col(126, 2, ink(place[0], 15, "bold", LEFT), soft(place[1], 13, "semibold", LEFT)))), plateOf("me", me),
     say ? at(20, high + 5, t(say, 13, "bold", { width: w - 40, frameAlign: "leading" })) : null);
 }
 // what stands under a move: the damage to this foe, or its power, and if it would win. KO is certain, KO? needs a little luck
@@ -40,20 +48,18 @@ function moveTile(id, c, uses, pad) {
 const moveTiles = make => [0, 2].map(y => row(92 + plus(0.13), [y, y + 1].map((i, k) => (me.mv[i] ? moveTile(me.mv[i], make(i), me.u[i], pads(k, 2)) : idle("Free place for a move", 0, box(155, 84 + plus(0.13), "#FFFFFF1F", {}, t("Free place", 15, "semibold")), { padding: pads(k, 2) })))));
 const itemKey = id => ({ name: ITEMS[id].name, icon: ITEMS[id].icon, sub: r.bag[id] + " left", action: id, off: !r.bag[id] || (id === "berry" && me.hp >= maxHp(me)) });
 function battlePage() {
-  // one step of a round: what happened, who is next, and the whole lower part goes on
-  if (waits(r)) {
-    const down = me.hp <= 0 || foe.hp <= 0, next = r.q?.[0], who = down ? "" : next === "end" ? "End of the round" : next ? (next === "me" ? me : foe).n + " is next" : me.n + " goes on";
-    return page(roomBack(), arena(), Button({ action: "next", label: r.log.join(" ") + " Next" }, ZStack({ ...FULL, padding: { horizontal: 4 + EX, top: 8, bottom: 8 } }, VStack({ spacing: 10, ...FULL, padding: 14, cornerRadius: 18, background: PAPER, ...border(look.edge) }, VStack({ align: "leading", spacing: 6, ...FULL }, r.log.map((x, i) => ink(x, i ? 17 : 20, i ? "semibold" : "bold", { ...LEFT, lineLimit: 3 }))), down ? tag((foe.hp <= 0 ? foe : me).n + " is worn out", foe.hp <= 0 ? GREEN : RED, { padding: { horizontal: 12 } }) : soft(who, 15, "semibold"), HStack({ spacing: 8, ...WIDE, height: 58, cornerRadius: 14, background: RED }, t("Next", 20, "bold", WHITE), icon("caret-right", 18, { ...WHITE, style: "bold" }))))));
-  }
+  // while a round plays: the portal in the middle, and what happens in the box below (show.js)
+  if (acting()) return page(roomBack(), ZStack({ align: "topLeading", width: W, height: H - SB - 8 }, window.Stage ? null : pic("scenes/arena-" + scene + ".jpg", W, boxTop() - 8, { mode: "fill" }), plateOf("foe", foe), plateOf("me", me), at(10, boxTop(), ZStack({ id: "box", width: W - 20, height: 88, cornerRadius: 18, background: PAPER, ...border(look.edge, 3) }, talk))));
+  const tr = D.traits[foe.tr], log = r.turn ? ["What will " + me.n + " do?", tr ? tr.name + ": " + tr.text + "." : ""] : r.log;
   const x = here(r), boss = shy(r), dry = me.u.every(u => u < 1), l = [{ name: "Befriend", sub: boss ? (x.k === "legend" ? "Never" : "Not yet") : Math.round(befriendOdds(r) * 100) + "%", icon: "heart", action: "befriend", off: boss }, { name: "Team", sub: r.team.length + " of " + RULE.teamSize, icon: "paw-print", action: "view", args: { to: "team" } }, itemKey("berry"), { ...itemKey("honey"), ...(x.k === "legend" ? { off: true } : {}) }, { name: "Run", sub: "To map", icon: "sneaker-move", action: "run" }];
-  return page(roomBack(), arena(), lines(44 - 6 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "move", args: { i }, off: me.u[i] < 1 && !dry })), row(80 + plus(0.08), l.map((c, i) => tap(c, pads(i, 5, 8), VStack({ spacing: 1, ...shell(c, 57.2, 68 + plus(0.08)) }, icon(c.icon, 20, face(c)), t(c.name, 13, "bold", { ...face(c), maxWidth: 53 }), t(c.sub, 13, "regular", { ...face(c), maxWidth: 53 }))))));
+  return page(roomBack(), arena(), lines(44 - 6 + plus(0.04), 13, log), moveTiles(i => ({ action: "move", args: { i }, off: me.u[i] < 1 && !dry })), row(80 + plus(0.08), l.map((c, i) => tap(c, pads(i, 5, 8), VStack({ spacing: 1, ...shell(c, 57.2, 68 + plus(0.08)) }, icon(c.icon, 20, face(c)), t(c.name, 13, "bold", { ...face(c), maxWidth: 53 }), t(c.sub, 13, "regular", { ...face(c), maxWidth: 53 }))))));
 }
 const forgetPage = () => page(roomBack(), arena(), lines(38 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "forget", args: { i } })), row(80, tap({ name: "Keep all", action: "forget", args: { i: -1 } }, pads(0, 1, 8), VStack({ spacing: 0, ...shell({}, 318, 68) }, ink("Keep my 4 moves", 17, "bold"), soft("You can change them on its card", 13, "regular")))));
 // all other places: choices under the arena, 1 or 2 in a row
 function placePage() {
   const l = placeChoices(), rows = [];
   // rewards stand below each other, with Reroll and Skip side by side at the end. Elsewhere more than 5 choices go in pairs
-  while (l.length) rows.push(l.splice(0, r?.screen === "offer" ? (l.length > 2 ? 1 : 2) : l.length + rows.length * 2 > 5 ? 2 : 1));
+  while (l.length) rows.push(l.splice(0, !r && l.length > 2 ? 2 : r?.screen === "offer" ? (l.length > 2 ? 1 : 2) : l.length + rows.length * 2 > 5 ? 2 : 1));
   // 5 rewards need the room of the second line of the story, and the shop that of both: the sign in the arena tells the coins
   const n = rows.length, shop = n > 4 && r.screen !== "offer", tight = shop || n > 5, log = r && r.screen !== "quit" ? r.log : story();
   return page(roomBack(), arena(tight && !shop && log.join(" ")), tight ? null : lines(44, 13, log), choices(rows, n > 2 ? ((shop ? 304 : tight ? 282 : 260) - 6 + plus(0.38)) / n - 8 : 76 + plus(0.1)), n > 2 ? null : rest());
@@ -61,7 +67,7 @@ function placePage() {
 const book = (name, sub, to, o) => ({ name, sub, action: "book", args: { to }, ...o });
 function placeChoices() {
   if (!r) return s.view === "reset" ? [{ name: "Yes, reset", sub: "Cannot be undone", action: "wipe", warn: true }, book("Keep my save", "Go back", "settings", { main: true })]
-    : [{ name: "Difficulty", sub: RULE.difficulty[s.hard].name + " now", action: "tune", icon: "sliders-horizontal" }, { name: "Save file", sub: "Copy it, or load one", action: "saves", icon: "floppy-disk" }, book("Reset save", "Start over", "reset", { warn: true, icon: "trash" }), book("Back", "To menu", "home", { main: true })];
+    : [{ name: "Difficulty", sub: RULE.difficulty[s.hard].name + " now", action: "tune", icon: "sliders-horizontal" }, { name: "Fight speed", sub: PACES[pace][0] + " now", action: "pace", icon: "sneaker-move" }, { name: "Save file", sub: "Copy it, or load one", action: "saves", icon: "floppy-disk" }, book("Reset save", "Start over", "reset", { warn: true, icon: "trash" }), book("Back", "To menu", "home", { main: true })];
   if (r.screen === "quit") return [{ name: "End run", sub: "With " + r.dust + " dust", action: "retire", warn: true, icon: "sign-out" }, { name: "Keep going", sub: "Back to the map", action: "back", args: { to: "map" }, main: true }];
   const x = here(r), leave = (sub = "It stays open") => ({ name: "Leave", sub, action: "leave", main: true }), cost = rollPrice(r), roll = { name: "Reroll", sub: "Other offers", icon: "arrows-clockwise", tag: cost ? cost : "free", action: "reroll", off: r.coins < cost };
   if (r.screen === "offer") { const pay = skipPay(r); return [...r.offer.map((o, i) => ({ ...offerText(o), action: "take", args: { i } })), roll, { name: "Skip", sub: "+" + pay + " coins", action: "skip", warn: true }]; }

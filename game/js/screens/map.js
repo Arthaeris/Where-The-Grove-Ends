@@ -20,7 +20,7 @@ function mapCell(c, open, shown) {
   if (!open.includes(x)) return x.d ? no("Done", put(0, 9, disc("check", 13, 22, { color: CREAM, opacity: 0.8 }, { style: "bold", label: "Done" }))) : no("Unknown room", window.Portals ? null : still("#8A93A8"));
   const kind = D.rooms[x.k], e = x.m && EL[elOf(x.m)], name = kind?.name ?? cap(elOf(x.m)), mist = misty(x), c2 = { action: "go", args: { c }, say: (mist ? "Hidden room" : name) + (mist ? "" : x.d ? ", rematch" : x.m ? ", " + x.m.n + ", level " + x.m.lv : "") + ", row " + (Math.floor(c / COLS) + 1) + ", column " + (col + 1) }, mark = mist ? sign("question", SAND, "") : x.m ? sign(kind?.icon ?? e.icon, kind ? "#F4C540" : e.color, x.m.lv) : sign(kind.icon, CREAM, "");
   const inner = x.d && x.m ? put(19, 14, disc("sword", 13, 22, CREAM, border(BROWN))) : mist || x.k === "event" ? put(19, 2, t("?", 23, "bold", { ...WHITE, width: 22, height: 30 })) : x.m ? [put(13, 1, small(x.m, 34)), mark] : [put(15, 2, pic("props/" + x.k + ".png", 31, 31, { label: name })), mark];
-  return tap(c2, 0, ZStack({ ...spot }, ZStack({ ...size, align: "topLeading" }, window.Portals ? null : still(glowOf(x)), inner)));
+  return tap(c2, 0, ZStack({ ...spot }, ZStack({ ...size, align: "topLeading", frameAlign: "topLeading" }, window.Portals ? null : still(glowOf(x)), inner)));
 }
 function mapPage() {
   window.Stage?.soon([...r.team, ...doors(r).map(x => x.m)].filter(Boolean).map(m => m.n)); // so that they are ready when a fight starts

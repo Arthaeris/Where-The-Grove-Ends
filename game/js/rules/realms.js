@@ -83,7 +83,9 @@ function levelUp(s, r, m) {
   if (m.hp > 0) m.hp = stats(m, r).hp;
   return text;
 }
-const gainXp = (s, r, m, n) => { let said = ""; m.xp += Math.round(n); while (m.xp >= need(m)) { m.xp -= need(m); const x = levelUp(s, r, m); if (!said || x.endsWith("!")) said = x; } return said; };
+// news: what each of the team gained, for the show: {i: its place, got: XP, was, now, learns: moves}
+let news = [];
+const gainXp = (s, r, m, n) => { let said = ""; const was = sideOf(m, r), had = [...m.mv], note = { i: r.team.indexOf(m), got: Math.round(n), was }; m.xp += Math.round(n); while (m.xp >= need(m)) { m.xp -= need(m); const x = levelUp(s, r, m); if (!said || x.endsWith("!")) said = x; } note.now = sideOf(m, r); note.learns = m.mv.filter(id => !had.includes(id)); news.push(note); return said; };
 // experience for the whole team: more for those far below the foe, less for the bench and for the worn out
 function grow(s, r, foe, k, share = 1) {
   let said = ""; const B = RULE;

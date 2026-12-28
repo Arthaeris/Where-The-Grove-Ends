@@ -38,6 +38,7 @@ function build(n, inside, ink) {
   if (p.opacity !== undefined) st.opacity = p.opacity;
   if (p.offset) Object.assign(st, { position: "relative", left: px(p.offset.x ?? 0), top: px(p.offset.y ?? 0) });
   if (p.move) Object.assign(st, { transformOrigin: px(p.move.x) + " " + px(p.move.y), transform: moved(p.move) }); // {x, y: the point that moves, dx, dy: how far, by: how much larger}
+  if (p.id) e.dataset.id = p.id;
   if (p.hidden) st.visibility = "hidden";
   const frame = p.frameAlign ?? "center", H = startOf(frame), V = topOf(frame), a = p.align ?? "center", kids = () => n.c.forEach(c => e.append(build(c, n.t, ink)));
   if (n.t === "Text") {
