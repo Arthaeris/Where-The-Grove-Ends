@@ -113,7 +113,8 @@ function strike(run, a, b, i, mine) {
     if (b.hp <= 0 && a.hp > 0) heals(a, R, stats(a, R).hp * f("kill"));
     if (mv.tired) a.tired = true;
   }
-  const st = mv.st && chance(mv.st) ? mv.brings : mv.p ? { burn: "burnt", numb: "numb", sleep: "asleep" }[["burn", "numb", "sleep"].find(k => chance(f(k)))] : "";
+  // each chance rolls on its own. If several succeed, one of them is picked at random
+  const won = [mv.st && chance(mv.st) && mv.brings, ...(mv.p ? [["burn", "burnt"], ["numb", "numb"], ["sleep", "asleep"]].map(([k, v]) => chance(f(k)) && v) : [])].filter(Boolean), st = won[rnd(won.length)];
   if (st && b.hp > 0) { if (b.st) mv.p || said.push("It has no effect"); else if (chance(boon(b, Q, "safe"))) said.push("it is safe"); else { b.st = st; b.t = 2 + rnd(2); said.push(st); } }
   if (mv.up) { shift(a, mv.up); word(mv.up, a); }
   if (mv.down && b.hp > 0) { const by = Object.fromEntries(Object.entries(mv.down).map(([k, v]) => [k, -v])); shift(b, by); word(by, b); }
