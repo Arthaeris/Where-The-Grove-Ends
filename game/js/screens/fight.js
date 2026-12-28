@@ -3,38 +3,39 @@ const plate = node => box(146, 46, CREAM, { cornerRadius: 10, ...border(look.edg
 const namePlate = m => plate(col(126, 3, line(126, 4, ink(m.n, 15, "bold", LEFT), m.tr ? icon(D.traits[m.tr].icon, 13, { ...SOFT, label: D.traits[m.tr].name }) : null, m.st ? icon(D.states[m.st].icon, 13, { color: RED, label: m.st }) : null, level(m)), hpBar(m, 126)));
 // say: a line of the story below it
 function arena(say) {
+  const high = ST + 244 + plus(0.62), w = W;
   // between runs and on the way home: a view of the camp
-  if (!r || ["win", "quit"].includes(r.screen)) return idle("Your camp", 230, pic("scenes/camp-top.jpg", 322, 226, { mode: "fill", cornerRadius: 16, ...border(look.edge, 5), label: "Your camp" }), { padding: { top: 2 } });
-  const k = here(r).k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length;
-  // who strikes leans forward, who is hit is pushed back
-  const mx = pop ? (pop.on ? 9 : hurt ? -5 : 0) : 0, fx = pop ? (pop.on ? (hurt ? 5 : 0) : -9) : 0;
-  return idle(tell(me) + ". " + (foe ? tell(foe) : place.join(", ")) + (say ?? ""), say ? 252 : 230, VStack({ spacing: 4 }, ZStack({ align: "topLeading", width: 322, height: 226 }, pic("scenes/arena-" + scene + ".jpg", 322, 226, { mode: "fill", cornerRadius: 16, ...border(look.edge, 5), label: "Arena" }),
-    foe ? at(188, 3, Group({ offset: { x: fx, y: -fx / 3 } }, body(foe, 104))) : at(198, 28, pic("props/" + prop + ".png", 84, 84, { label: cap(prop) })),
-    foe ? at(21, 61, Group({ offset: { x: mx, y: -mx / 2 } }, body(me, 132, "cutouts-back"))) : at(25, 63, body(me, 126, "cutouts-right")),
-    at(12, 14, foe ? namePlate(foe) : plate(col(126, 2, ink(place[0], 15, "bold", LEFT), soft(place[1], 13, "semibold", LEFT)))), at(164, 166, namePlate(me)),
-    foe ? [chip(20, 65, [more ? "+" + count(more, "foe") : "", marks(foe)].filter(Boolean).join("  ")), chip(172, 143, marks(me)), pop ? at(pop.on ? 290 - pop.x.length * 13 : 28, pop.on ? 76 : 150, t(pop.x, 22, "bold", { ...WHITE, padding: { horizontal: 9 }, height: 28, clip: "capsule", background: hurt ? RED : BROWN, fixedSize: true, transition: "scale" })) : null] : null), say && t(say, 13, "bold", { width: 302, frameAlign: "leading" })), { padding: { top: 2 } });
+  if (!r || ["win", "quit"].includes(r.screen)) return ZStack({ align: "topLeading", width: w, height: high + (say ? 22 : 0) }, pic("scenes/camp.jpg", w, high, { mode: "fill", position: "50% 28%" }), at(0, high - 4, Rectangle({ fill: look.edge, width: w, height: 4 })));
+  const k = here(r).k, prop = ["chest", "shop", "grove", "event"].includes(k) ? k : "gift", pop = foe && r.pop, hurt = pop?.x !== "miss" && pop, more = foe && here(r).q?.length, live = window.Stage;
+  const view = live ? live.arena(w, high, { el: r.el, prop, me: { n: me.n, key: me.n + me.v, st: me.st, down: me.hp <= 0 }, foe: foe && { n: foe.n, key: foe.n + foe.v + r.pos + (more ?? 0) + (here(r).n ?? 0), st: foe.st, down: foe.hp <= 0 } })
+    : ZStack({ align: "topLeading", width: w, height: high }, pic("scenes/arena-" + scene + ".jpg", w, high, { mode: "fill" }), at(w * 0.58, high * 0.2, foe ? body(foe, 104) : pic("props/" + prop + ".png", 84, 84)), at(w * 0.08, high * 0.42, body(me, 132, foe ? "cutouts-back" : "cutouts-right")));
+  const top = ST + 10, low = high - 58, foeX = w * 0.66, foeY = high * 0.3, meX = w * 0.2, meY = high * 0.5;
+  return ZStack({ align: "topLeading", width: w, height: high + (say ? 22 : 0) }, view, at(0, high - 4, Rectangle({ fill: look.edge, width: w, height: 4 })),
+    at(10, top, foe ? namePlate(foe) : plate(col(126, 2, ink(place[0], 15, "bold", LEFT), soft(place[1], 13, "semibold", LEFT)))), at(w - 156, low, namePlate(me)),
+    foe ? [chip(12, top + 51, [more ? "+" + count(more, "foe") : "", marks(foe)].filter(Boolean).join("  ")), chip(w - 154, low - 22, marks(me)), pop ? at(pop.on ? foeX : meX, pop.on ? foeY : meY, t(pop.x, 24, "bold", { ...WHITE, padding: { horizontal: 10 }, height: 31, clip: "capsule", background: hurt ? RED : BROWN, fixedSize: true, transition: "scale" })) : null] : null,
+    say ? at(20, high + 5, t(say, 13, "bold", { width: w - 40, frameAlign: "leading" })) : null);
 }
 // what stands under a move: the damage to this foe, or its power, and if it would win. KO is certain, KO? needs a little luck
 function moveTile(id, c, uses, pad) {
   const mv = moveOf(id), n = foe ? Math.round(damage(me, foe, mv, r, true)) : mv.p, e = foe && mv.p && !mv.fixed ? effect(mv.el, me, foe, r) : 1, sure = aimOf(me, mv, boost) >= 1 && me.st !== "numb", acc = hits(mv, me);
   const note = foe && n && n * 1.05 >= foe.hp ? (n * (mv.times ? 0.5 : 0.9) >= foe.hp && sure ? "KO" : "KO?") : e > 1 ? "strong" : e < 1 ? "weak" : "";
-  return tap({ ...c, say: [mv.name, mv.p ? n + (foe ? " damage" : " power") : "", note, mv.text, acc + " accuracy", uses !== undefined ? uses + " left" : "", c.on ? "chosen" : ""].filter(Boolean).join(", ") }, pad, VStack({ align: "leading", spacing: 3, padding: { horizontal: 9 }, width: 155, height: 84, cornerRadius: 14, background: EL[mv.el].color, ...border(c.on || (note && note !== "weak") ? RED : CREAM, c.on ? 3 : 2), opacity: c.off ? 0.5 : 1 },
+  return tap({ ...c, say: [mv.name, mv.p ? n + (foe ? " damage" : " power") : "", note, mv.text, acc + " accuracy", uses !== undefined ? uses + " left" : "", c.on ? "chosen" : ""].filter(Boolean).join(", ") }, pad, VStack({ align: "leading", spacing: 3, padding: { horizontal: 9 }, width: 155, height: 84 + plus(0.13), cornerRadius: 14, background: EL[mv.el].color, ...border(c.on || (note && note !== "weak") ? RED : CREAM, c.on ? 3 : 2), opacity: c.off ? 0.5 : 1 },
     HStack({ spacing: 5, width: 137, height: 28 }, icon(EL[mv.el].icon, 20), ink(mv.name, 15, "bold", LEFT), mv.p ? ink(n, n > 999 ? 15 : n > 99 ? 18 : 22, "bold", { fixedSize: true }) : icon(mv.heal ? "heart" : mv.guard ? "shield" : mv.st ? D.states[mv.brings].icon : mv.up ? "arrow-fat-up" : "arrow-fat-down", 20)),
     ink(mv.text, 13, "semibold", LEFT),
     HStack({ spacing: 4, width: 137, height: 18 }, ink(acc + (note || acc === "Sure" ? "" : " accuracy"), 13, "semibold", LEFT), note ? tag(note, note === "weak" ? BROWN : GREEN) : null, uses !== undefined ? ink(uses + "x", 13, "semibold", { fixedSize: true }) : null)));
 }
-const moveTiles = make => [0, 2].map(y => row(92, [y, y + 1].map((i, k) => (me.mv[i] ? moveTile(me.mv[i], make(i), me.u[i], pads(k, 2)) : idle("Free place for a move", 0, box(155, 84, "#FFFFFF1F", {}, t("Free place", 15, "semibold")), { padding: pads(k, 2) })))));
+const moveTiles = make => [0, 2].map(y => row(92 + plus(0.13), [y, y + 1].map((i, k) => (me.mv[i] ? moveTile(me.mv[i], make(i), me.u[i], pads(k, 2)) : idle("Free place for a move", 0, box(155, 84 + plus(0.13), "#FFFFFF1F", {}, t("Free place", 15, "semibold")), { padding: pads(k, 2) })))));
 const itemKey = id => ({ name: ITEMS[id].name, icon: ITEMS[id].icon, sub: r.bag[id] + " left", action: id, off: !r.bag[id] || (id === "berry" && me.hp >= maxHp(me)) });
 function battlePage() {
   // one step of a round: what happened, who is next, and the whole lower part goes on
   if (waits(r)) {
     const down = me.hp <= 0 || foe.hp <= 0, next = r.q?.[0], who = down ? "" : next === "end" ? "End of the round" : next ? (next === "me" ? me : foe).n + " is next" : me.n + " goes on";
-    return page({}, arena(), Button({ action: "next", label: r.log.join(" ") + " Next" }, ZStack({ ...FULL, padding: { horizontal: 4 + EX, top: 4, bottom: 8 } }, VStack({ spacing: 10, ...FULL, padding: 14, cornerRadius: 18, background: PAPER, ...border(look.edge) }, VStack({ align: "leading", spacing: 6, ...FULL }, r.log.map((x, i) => ink(x, i ? 17 : 20, i ? "semibold" : "bold", { ...LEFT, lineLimit: 3 }))), down ? tag((foe.hp <= 0 ? foe : me).n + " is worn out", foe.hp <= 0 ? GREEN : RED, { padding: { horizontal: 12 } }) : soft(who, 15, "semibold"), HStack({ spacing: 8, ...WIDE, height: 58, cornerRadius: 14, background: RED }, t("Next", 20, "bold", WHITE), icon("caret-right", 18, { ...WHITE, style: "bold" }))))));
+    return page({ flush: true }, arena(), Button({ action: "next", label: r.log.join(" ") + " Next" }, ZStack({ ...FULL, padding: { horizontal: 4 + EX, top: 8, bottom: 8 } }, VStack({ spacing: 10, ...FULL, padding: 14, cornerRadius: 18, background: PAPER, ...border(look.edge) }, VStack({ align: "leading", spacing: 6, ...FULL }, r.log.map((x, i) => ink(x, i ? 17 : 20, i ? "semibold" : "bold", { ...LEFT, lineLimit: 3 }))), down ? tag((foe.hp <= 0 ? foe : me).n + " is worn out", foe.hp <= 0 ? GREEN : RED, { padding: { horizontal: 12 } }) : soft(who, 15, "semibold"), HStack({ spacing: 8, ...WIDE, height: 58, cornerRadius: 14, background: RED }, t("Next", 20, "bold", WHITE), icon("caret-right", 18, { ...WHITE, style: "bold" }))))));
   }
   const x = here(r), boss = shy(r), dry = me.u.every(u => u < 1), l = [{ name: "Befriend", sub: boss ? (x.k === "legend" ? "Never" : "Not yet") : Math.round(befriendOdds(r) * 100) + "%", icon: "heart", action: "befriend", off: boss }, { name: "Team", sub: r.team.length + " of " + RULE.teamSize, icon: "paw-print", action: "view", args: { to: "team" } }, itemKey("berry"), { ...itemKey("honey"), ...(x.k === "legend" ? { off: true } : {}) }, { name: "Run", sub: "To map", icon: "sneaker-move", action: "run" }];
-  return page({}, arena(), lines(44, 13, r.log), moveTiles(i => ({ action: "move", args: { i }, off: me.u[i] < 1 && !dry })), row(80, l.map((c, i) => tap(c, pads(i, 5, 8), VStack({ spacing: 1, ...shell(c, 57.2, 68) }, icon(c.icon, 20, face(c)), t(c.name, 13, "bold", { ...face(c), maxWidth: 53 }), t(c.sub, 13, "regular", { ...face(c), maxWidth: 53 }))))));
+  return page({ flush: true }, arena(), lines(44 - 6 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "move", args: { i }, off: me.u[i] < 1 && !dry })), row(80 + plus(0.08), l.map((c, i) => tap(c, pads(i, 5, 8), VStack({ spacing: 1, ...shell(c, 57.2, 68 + plus(0.08)) }, icon(c.icon, 20, face(c)), t(c.name, 13, "bold", { ...face(c), maxWidth: 53 }), t(c.sub, 13, "regular", { ...face(c), maxWidth: 53 }))))));
 }
-const forgetPage = () => page({}, arena(), lines(44, 13, r.log), moveTiles(i => ({ action: "forget", args: { i } })), row(80, tap({ name: "Keep all", action: "forget", args: { i: -1 } }, pads(0, 1, 8), VStack({ spacing: 0, ...shell({}, 318, 68) }, ink("Keep my 4 moves", 17, "bold"), soft("You can change them on its card", 13, "regular")))));
+const forgetPage = () => page({ flush: true }, arena(), lines(38 + plus(0.04), 13, r.log), moveTiles(i => ({ action: "forget", args: { i } })), row(80, tap({ name: "Keep all", action: "forget", args: { i: -1 } }, pads(0, 1, 8), VStack({ spacing: 0, ...shell({}, 318, 68) }, ink("Keep my 4 moves", 17, "bold"), soft("You can change them on its card", 13, "regular")))));
 // all other places: choices under the arena, 1 or 2 in a row
 function placePage() {
   const l = placeChoices(), rows = [];
@@ -42,7 +43,7 @@ function placePage() {
   while (l.length) rows.push(l.splice(0, r?.screen === "offer" ? (l.length > 2 ? 1 : 2) : l.length + rows.length * 2 > 5 ? 2 : 1));
   // 5 rewards need the room of the second line of the story, and the shop that of both: the sign in the arena tells the coins
   const n = rows.length, shop = n > 4 && r.screen !== "offer", tight = shop || n > 5, log = r && r.screen !== "quit" ? r.log : story();
-  return page({}, arena(tight && !shop && log.join(" ")), tight ? null : lines(44, 13, log), choices(rows, n > 2 ? (shop ? 304 : tight ? 282 : 260) / n - 8 : 76), n > 2 ? null : rest());
+  return page({ flush: true }, arena(tight && !shop && log.join(" ")), tight ? null : lines(44, 13, log), choices(rows, n > 2 ? ((shop ? 304 : tight ? 282 : 260) - 6 + plus(0.38)) / n - 8 : 76 + plus(0.1)), n > 2 ? null : rest());
 }
 const book = (name, sub, to, o) => ({ name, sub, action: "book", args: { to }, ...o });
 function placeChoices() {
@@ -72,8 +73,8 @@ const story = () => D.ui[r ? "quit" : s.view];
 // the ways into the next realm: a picture of each, who waits at its end, and what is special there
 function pathPage() {
   const n = r.realm + 1, big = milestone(n);
-  return page({}, lines(50, 15, ["Realm " + n + ": choose your path", big ? big + " waits at the end!" : r.team.some(m => m.n === "Whimlet") ? D.ui.path[0] : D.ui.path[1]]), r.paths.map((p, i) => { const w = D.twists[p.tw], L = D.realms[p.el], b = p.boss, h = i < 2 ? 160 : 168;
-    return row(h, tap({ action: "path", args: { i }, say: cap(p.el) + " realm. " + (w ? w.name + ": " + w.text : "") }, pads(0, 1, i < 2 ? 4 : 12), ZStack({ align: "topLeading", width: 318, height: 152, cornerRadius: 18, background: L.edge, ...border(L.edge, 4) }, pic("scenes/card-" + p.el + ".jpg", 318, 152, { mode: "fill", cornerRadius: 18, label: cap(p.el) }),
-      at(196, 4, small({ n: b, hp: 1 }, 100)), at(12, 12, tag(cap(p.el) + " realm", DARK, { font: 17, height: 26, padding: { horizontal: 12 } })), at(12, 44, tag(big || b, RED, { padding: { horizontal: 12 } })),
-      at(8, 98, box(302, 46, PAPER, { cornerRadius: 12 }, line(286, 8, disc(w?.icon ?? EL[p.el].icon, 16, 32, EL[p.el].color), col(244, 1, ink(w?.name ?? "A calm start", 15, "bold", LEFT), soft(w?.text ?? "Beats " + EL[p.el].strong.join(" and "), 13, "semibold", LEFT)))))))); }));
+  return page({}, lines(50, 15, ["Realm " + n + ": choose your path", big ? big + " waits at the end!" : r.team.some(m => m.n === "Whimlet") ? D.ui.path[0] : D.ui.path[1]]), r.paths.map((p, i) => { const w = D.twists[p.tw], L = D.realms[p.el], b = p.boss, more = plus(1 / 3), wide = 318, h = (i < 2 ? 160 : 168) + more;
+    return row(h, tap({ action: "path", args: { i }, say: cap(p.el) + " realm. " + (w ? w.name + ": " + w.text : "") }, pads(0, 1, i < 2 ? 4 : 12), ZStack({ align: "topLeading", width: wide, height: 152 + more, cornerRadius: 18, background: L.edge, ...border(L.edge, 4) }, pic("scenes/card-" + p.el + ".jpg", wide, 152 + more, { mode: "fill", cornerRadius: 18, label: cap(p.el) }),
+      at(196 - more * 0.6, 4, body({ n: b, hp: 1 }, 100 + more * 0.8)), at(12, 12, tag(cap(p.el) + " realm", DARK, { font: 17, height: 26, padding: { horizontal: 12 } })), at(12, 44, tag(big || b, RED, { padding: { horizontal: 12 } })),
+      at(8, 98 + more, box(302, 46, PAPER, { cornerRadius: 12 }, line(286, 8, disc(w?.icon ?? EL[p.el].icon, 16, 32, EL[p.el].color), col(244, 1, ink(w?.name ?? "A calm start", 15, "bold", LEFT), soft(w?.text ?? "Beats " + EL[p.el].strong.join(" and "), 13, "semibold", LEFT)))))))); }));
 }

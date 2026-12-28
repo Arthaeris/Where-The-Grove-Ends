@@ -1,0 +1,191 @@
+// THE STAGE: the living creatures. One canvas for the whole game, which moves into whatever screen needs it. It has two ways of showing:
+//   Stage.arena(...)  a 3D place in the style of the realm, with your creature in front and the foe (or a thing) at the back
+//   Stage.group(...)  creatures alone, on a clear ground, each in a box of the page
+// The creatures themselves (shapes, bones, poses) are in creatures/, taken over unchanged from Project Wonder. This file only places, lights and moves them.
+import * as THREE from 'three';
+import { FORMS, pose } from '../creatures/src/creatures/species.js';
+import { makeCreature, requestKit, kitReady } from '../creatures/src/creatures/kit.js';
+import { CREATURE_UNIFORMS } from '../creatures/src/creatures/sculpt.js';
+import { tune, FIGURES, SHADE } from '../creatures/src/engine/thrift.js';
+import { PLACES, buildPlace } from './places.js?v=2';
+
+const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+canvas.className = 'live'; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
+// the shadow pass also sees the coarse doubles that cast the shadows (thrift.js)
+const castAll = gl.shadowMap.render; gl.shadowMap.render = function (lights, scene, camera) { camera.layers.enable(SHADE); castAll.call(this, lights, scene, camera); camera.layers.disable(SHADE); };
+
+const scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera(30, 1, 0.1, 90), flat = new THREE.OrthographicCamera(0, 1, 1, 0, -2000, 2000);
+const sky = new THREE.HemisphereLight('#ffffff', '#a898d0', 1.25), sun = new THREE.DirectionalLight('#fff0d6', 2.1), rim = new THREE.DirectionalLight('#cfe0ff', 0.9);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
+scene.add(sky, sun, sun.target, rim, rim.target);
+const place = new THREE.Group(); scene.add(place);
+
+// ---------- THE PICTURE: ink lines where something stands before something else, and a glow around what shines
+const quadVS = 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera(); quad.frustumCulled = false; qs.add(quad);
+const shader = (fragmentShader, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: quadVS, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...o });
+const bright = shader('varying vec2 u; uniform sampler2D t; void main() { vec4 c = texture2D(t, u); gl_FragColor = vec4(min(max(c.rgb - 0.985, 0.0) * c.a * 1.1, vec3(1.6)), 1.0); }', { t: { value: null } });
+const blur = shader('varying vec2 u; uniform sampler2D t; uniform vec2 d; void main() { vec3 s = vec3(0.0); float w = 0.0; for (int i = -5; i <= 5; i++) { float k = exp(-float(i * i) / 11.0); s += texture2D(t, u + d * float(i)).rgb * k; w += k; } gl_FragColor = vec4(s / w, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() } });
+const final = shader(`varying vec2 u; uniform sampler2D t, z, b1, b2; uniform vec2 px; uniform float near, far, ortho, ink;
+  float lin(float d) { return mix(near * far / (far - d * (far - near)), near + d * (far - near), ortho); }
+  void main() { vec4 c = texture2D(t, u); float d0 = lin(texture2D(z, u).x), e = 0.0;
+    e = max(max(lin(texture2D(z, u + vec2(px.x, 0.0)).x), lin(texture2D(z, u - vec2(px.x, 0.0)).x)), max(lin(texture2D(z, u + vec2(0.0, px.y)).x), lin(texture2D(z, u - vec2(0.0, px.y)).x))) - d0;
+    vec3 q = c.rgb / max(c.a, 0.001); q = mix(q, 0.7 + (1.0 - exp(-(q - 0.7) * 1.9)) * 0.29, step(0.7, q));
+    float line = smoothstep(ink * 0.4, ink, e / mix(max(1.0, d0 * 0.16), 1.0, ortho)) * step(0.6, c.a) * 0.6 * mix(1.0 - smoothstep(9.0, 20.0, d0), 1.0, ortho); q = mix(q, q * vec3(0.24, 0.16, 0.32), line);
+    vec3 g = texture2D(b1, u).rgb * 0.6 + texture2D(b2, u).rgb * 0.75; q = pow(clamp(q + g, 0.0, 1.0), vec3(1.0 / 2.2)); float a = max(c.a, min(1.0, max(g.r, max(g.g, g.b)) * 1.4)); gl_FragColor = vec4(q * a, a); }`,
+  { t: { value: null }, z: { value: null }, b1: { value: null }, b2: { value: null }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 90 }, ortho: { value: 0 }, ink: { value: 0.14 } }, { transparent: true, blending: THREE.NoBlending });
+let rt = null, small = [], PW = 0, PH = 0;
+function sized(w, h) {
+  if (w === PW && h === PH) return; PW = w; PH = h; gl.setSize(w, h, false); rt?.dispose(); small.forEach(b => b.dispose());
+  rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+  small = [4, 4, 12, 12].map(k => new THREE.WebGLRenderTarget(Math.ceil(w / k), Math.ceil(h / k), { type: THREE.HalfFloatType }));
+}
+const pass = (m, to) => { quad.material = m; gl.setRenderTarget(to); gl.render(qs, qc); };
+function picture(cam) {
+  if (cam === flat) for (const f of FIGURES) { if (f.at !== -1) { f.at = -1; f.mesh.geometry = f.base; } } else tune(cam, PH); gl.setRenderTarget(rt); gl.setClearColor(0x000000, 0); gl.clear(); gl.render(scene, cam);
+  bright.uniforms.t.value = rt.texture; pass(bright, small[0]);
+  const soft = (a, b, from) => { blur.uniforms.t.value = from.texture; blur.uniforms.d.value.set(1 / a.width, 0); pass(blur, b); blur.uniforms.t.value = b.texture; blur.uniforms.d.value.set(0, 1 / a.height); pass(blur, a); };
+  soft(small[0], small[1], small[0]); soft(small[2], small[3], small[0]);
+  const v = final.uniforms, line = Math.max(1, PW / canvas.offsetWidth_ * 0.8); v.t.value = rt.texture; v.z.value = rt.depthTexture; v.b1.value = small[0].texture; v.b2.value = small[2].texture; v.px.value.set(line / PW, line / PH); v.near.value = cam.near; v.far.value = cam.far; v.ortho.value = cam === flat ? 1 : 0; v.ink.value = cam === flat ? 0.05 : 0.14; pass(final, null);
+}
+
+// ---------- SPARKS: one cloud of points for all bursts
+const MANY = 260, dots = Array.from({ length: MANY }, () => ({ life: 0 })), dotGeo = new THREE.BufferGeometry(), dp = new Float32Array(MANY * 3), dc = new Float32Array(MANY * 3), ds = new Float32Array(MANY); let nextDot = 0;
+dotGeo.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dotGeo.setAttribute('color', new THREE.BufferAttribute(dc, 3)); dotGeo.setAttribute('size', new THREE.BufferAttribute(ds, 1));
+const dotMat = new THREE.ShaderMaterial({ uniforms: { k: { value: 1 } }, vertexShader: 'attribute vec3 color; attribute float size; uniform float k; varying vec3 c; void main() { c = color; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = size * k / -p.z; }', fragmentShader: 'varying vec3 c; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(c * (r < 0.28 ? 1.5 : 1.0), 1.0); }' });
+const cloud = new THREE.Points(dotGeo, dotMat); cloud.frustumCulled = false; scene.add(cloud);
+const tint = new THREE.Color();
+function burst(at, color, n, { speed = 2.4, up = 1, size = 0.13, life = 0.7, fall = 5, to = null, spread = 0.15 } = {}) {
+  tint.set(color);
+  for (let i = 0; i < n; i++) {
+    const d = dots[nextDot = (nextDot + 1) % MANY], a = Math.random() * 6.28, b = Math.acos(1 - 2 * Math.random()), v = speed * (0.4 + Math.random() * 0.6), w = 0.75 + Math.random() * 0.5;
+    Object.assign(d, { x: at.x + (Math.random() - 0.5) * spread * 2, y: at.y + (Math.random() - 0.5) * spread * 2, z: at.z + (Math.random() - 0.5) * spread * 2, vx: Math.sin(b) * Math.cos(a) * v, vy: Math.cos(b) * v + up, vz: Math.sin(b) * Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.4), fall, size: size * w, r: tint.r * w, g: tint.g * w, b: tint.b * w, to, t: 0 }); d.all = d.life;
+    if (to) Object.assign(d, { x0: d.x, y0: d.y, z0: d.z, life, all: life, wait: i / n * 0.12, vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.7 });
+  }
+}
+function moveDots(dt) {
+  dots.forEach((d, i) => {
+    if (d.life <= 0) { ds[i] = 0; return; } d.life -= dt; d.t += dt; const k = Math.max(0, d.life / d.all);
+    if (d.to) { const q = Math.min(1, Math.max(0, (d.t - d.wait) / (d.all - d.wait - 0.04))), h = Math.sin(q * Math.PI); d.x = d.x0 + (d.to.x - d.x0) * q + d.vx * h; d.y = d.y0 + (d.to.y - d.y0) * q + d.vy * h + h * 0.25; d.z = d.z0 + (d.to.z - d.z0) * q; }
+    else { d.vy -= d.fall * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; }
+    dp.set([d.x, d.y, d.z], i * 3); dc.set([d.r, d.g, d.b], i * 3); ds[i] = d.size * (d.to ? 1 : Math.sqrt(k));
+  });
+  for (const k of ['position', 'color', 'size']) dotGeo.attributes[k].needsUpdate = true;
+}
+
+// ---------- ONE CREATURE ON THE STAGE
+const actors = new Map(), SPAN = { 1: 1.15, 2: 1.4, 3: 1.65, 4: 2.35 }, middle = new THREE.Vector3();
+class Actor {
+  constructor(key, n) { this.key = key; this.n = n; this.box = new THREE.Group(); this.c = null; this.age = 0; this.dash = 0; this.dashTo = 0; this.act = null; this.flash = 0; this.spin = 0; this.spun = 0; this.dir = new THREE.Vector3(); this.scale = 1; this.st = ''; this.down = false; this.blink = 2 + Math.random() * 3; scene.add(this.box); }
+  get height() { return this.c ? this.c.kit.height * this.size : 1; }
+  chest(out = new THREE.Vector3()) { return out.copy(this.box.position).add(middle.set(0, this.height * 0.5, 0)); }
+  // pos, yaw: where it stands and looks. span: how large it is, in the units of the scene
+  stand(pos, yaw, span) { this.home = pos; this.yaw = yaw; this.span = span; }
+  update(dt) {
+    if (!this.c) { const kit = requestKit(this.n.toLowerCase()); if (!kit) return; this.c = makeCreature(this.n.toLowerCase(), null, kit); this.box.add(this.c.root); this.age = 0; if (this.puff) burst(this.home.clone().setY(this.home.y + 0.4), '#ffffff', 14, { speed: 1.6, up: 0.6, fall: 1.5, size: 0.2 }); }
+    this.age += dt; const { c } = this, st = c.st, k = c.kit; this.size = this.span / Math.max(k.height, k.radius * 1.25);
+    const come = Math.min(1, this.age / 0.35), pop = this.puff ? 1 + 2.2 * (come - 1) ** 3 + 1.2 * (come - 1) ** 2 : 1; this.dash += (this.dashTo - this.dash) * (1 - Math.exp(-dt * (this.dashTo ? 22 : 9))); this.spun += (this.spin - this.spun) * (1 - Math.exp(-dt * 12));
+    this.box.position.copy(this.home).addScaledVector(this.dir, this.dash); this.box.rotation.y = this.yaw + this.spun; this.box.scale.setScalar(Math.max(0.001, this.size * pop * this.scale));
+    st.t += dt; st.moving = Math.min(1, Math.abs(this.dashTo - this.dash) * 1.5); st.phase += dt * 9 * st.moving; const asleep = this.st === 'asleep' && !this.act ? 1 : 0; st.sleep += (asleep - st.sleep) * (1 - Math.exp(-dt * 4)); st.happy *= Math.exp(-dt * 1.2);
+    this.blink -= dt; if (this.blink < -0.12) this.blink = 1.6 + Math.random() * 4; st.blink = this.blink < 0 ? 1 : 0; st.lookYaw = Math.sin(st.t * 0.43 + this.n.length) * 0.22; st.lookPitch = Math.sin(st.t * 0.31) * 0.06;
+    pose(st, this.down ? 'down' : this.act, dt, this.act === 'hit' ? 18 : this.act ? 14 : 8); c.animate();
+    if (this.act === 'yes' && st.pt > 0.8) this.act = null;
+    this.flash = Math.max(0, this.flash - dt * 5);
+    // what a status looks like
+    this.tick = (this.tick ?? 0) - dt; if (this.st && !this.down && this.tick < 0 && !cloudOff) { const at = this.chest(); at.x += (Math.random() - 0.5) * this.span * 0.5; at.y += (Math.random() - 0.2) * this.span * 0.4; if (this.st === 'burnt') { burst(at, Math.random() < 0.5 ? '#ff7a2a' : '#ffc23a', 1, { speed: 0.3, up: 0.9, fall: -0.6, size: 0.13, life: 0.8 }); this.tick = 0.09; } else if (this.st === 'numb') { burst(at, '#fff07a', 3, { speed: 1.5, up: 0, fall: 0, size: 0.07, life: 0.22 }); this.tick = 0.35; } else { burst(at.setY(this.box.position.y + this.height), '#cdbcff', 1, { speed: 0.2, up: 0.7, fall: -0.2, size: 0.12, life: 1.3 }); this.tick = 0.6; } }
+  }
+  leave() { this.c?.free(); this.box.removeFromParent(); }
+}
+function keep(list) { for (const [k, a] of actors) if (!list.includes(k)) { a.leave(); actors.delete(k); } }
+function actorOf(slot, key, n) { const old = actors.get(slot); if (old && old.key === key && old.n === n) return old; old?.leave(); const a = new Actor(key, n); a.puff = !!old || slot === 'foe'; actors.set(slot, a); return a; }
+
+// ---------- THE TWO WAYS OF SHOWING
+let mode = '', view = { w: 1, h: 1 }, placeOf = '', cloudOff = false, shake = 0, push = 0, thing = null;
+const ME = new THREE.Vector3(-1.02, 0.16, 1.5), FOE = new THREE.Vector3(1.12, 0.16, -1.7);
+const spanOf = n => { const f = FORMS[n.toLowerCase()]; return SPAN[KIND[n]?.legend ? 4 : f?.stage] ?? 1.2; };
+function frameOf(w, h) { view = { w, h }; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; canvas.offsetWidth_ = w; wake(); return canvas; }
+// el: the element of the realm. me, foe: {n, key, st, down}. thing: the name of a picture in art/props that stands in the place of a foe
+function arena(w, h, { el, me, foe, prop }) {
+  mode = 'arena'; cloudOff = false;
+  if (placeOf !== el) { placeOf = el; place.clear(); place.add(buildPlace(el, ME, FOE)); const p = PLACES[el]; sky.color.set(p.light ?? '#ffffff'); sky.groundColor.set(p.bounce ?? '#a898d0'); sky.intensity = p.dim ?? 1.25; sun.color.set(p.sun ?? '#fff0d6'); sun.intensity = 2.1 * (p.dim ?? 1.25) / 1.25; scene.fog = new THREE.Fog(p.sky[1], 11, 30); }
+  place.visible = true; keep(['me', 'foe'].filter(k => (k === 'me' ? me : foe)));
+  const toFoe = Math.atan2(FOE.x - ME.x, FOE.z - ME.z), a = actorOf('me', me.key, me.n); a.stand(ME, foe ? toFoe : 0.55, spanOf(me.n)); a.st = me.st; a.down = !!me.down; a.dir.copy(FOE).sub(ME).normalize(); a.spin = 0; a.scale = 1;
+  if (foe) { const b = actorOf('foe', foe.key, foe.n); b.stand(FOE, toFoe + Math.PI + 0.12, spanOf(foe.n)); b.st = foe.st; b.down = !!foe.down; b.dir.copy(ME).sub(FOE).normalize(); b.spin = 0; b.scale = 1; }
+  setThing(foe ? null : prop); return frameOf(w, h);
+}
+const pictures = new Map();
+function setThing(name) {
+  if (thing) { thing.removeFromParent(); thing = null; } if (!name) return;
+  if (!pictures.has(name)) { const t = new THREE.TextureLoader().load('art/props/' + name + '.png', wake); t.colorSpace = THREE.SRGBColorSpace; pictures.set(name, t); }
+  thing = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshBasicMaterial({ map: pictures.get(name), alphaTest: 0.4, fog: false })); thing.position.set(FOE.x, FOE.y + 0.86, FOE.z); scene.add(thing);
+}
+// list: {n, key, x, y, size, yaw, st, turn}: x, y the top left corner of its box on the page, size its width and height
+const UNIT = 100; // points of the page in one unit of the scene
+function group(w, h, list) {
+  mode = 'group'; cloudOff = true; place.visible = false; placeOf = placeOf; scene.fog = null; placeOf = ''; setThing(null); sky.color.set('#ffffff'); sky.groundColor.set('#a898d0'); sky.intensity = 1.25; sun.color.set('#fff0d6'); sun.intensity = 2.1;
+  keep(list.map((_, i) => 'g' + i));
+  list.forEach((o, i) => { const a = actorOf('g' + i, o.key ?? o.n, o.n); a.puff = false; a.stand(new THREE.Vector3((o.x + o.size / 2 - w / 2) / UNIT, (h / 2 - o.y - o.size * 0.94) / UNIT, -i * 0.5), o.yaw ?? 0.55, o.size * 0.86 / UNIT); a.st = o.st ?? ''; a.down = !!o.down; a.dir.set(0, 0, 0); a.box.rotation.x = 0; });
+  return frameOf(w, h);
+}
+
+// ---------- WHAT HAPPENS IN A FIGHT: a list of moments in time
+let plan = [], clock = 0;
+const later = (t, f) => plan.push({ t: clock + t, f });
+const RANGED = m => m.charge || m.tired || m.p >= 60 || m.times;
+// e: {by: "me" or "foe", el, mv, miss, n, big, down, idle}
+function play(list) {
+  plan.forEach(p => p.f()); plan = []; let t = 0;
+  for (const e of list) {
+    const a = actors.get(e.by), b = actors.get(e.by === 'me' ? 'foe' : 'me'); if (!a) continue; const color = EL[e.el]?.color ?? '#ffffff', to = () => b?.chest() ?? a.chest();
+    if (e.idle) { later(t, () => { a.act = 'no'; }); later(t + 0.7, () => { a.act = null; }); t += 0.7; continue; }
+    if (e.down && b) { b.down = false; later(t + 0.62, () => { b.down = true; }); }
+    if (!e.n && !e.miss) {   // it changes something in itself or in the other
+      later(t, () => { a.act = 'cast'; }); later(t + 0.2, () => { if (e.self) burst(a.box.position.clone().setY(a.box.position.y + 0.15), e.heal ? '#8dea8a' : '#ffd95a', 22, { speed: 0.8, up: 2.2, fall: 0.6, life: 0.9, spread: a.span * 0.4 }); else burst(a.chest(), color, 16, { to: to(), life: 0.42 }); });
+      later(t + 0.62, () => { a.act = null; if (!e.self && b) { b.act = 'hit'; burst(to(), color, 12, { speed: 1.4 }); } }); later(t + 0.95, () => { if (b && b.act === 'hit') b.act = null; }); t += 0.95; continue;
+    }
+    const far = RANGED(e.mv), hit = far ? 0.62 : 0.42, reach = ME.distanceTo(FOE) - (a.span + (b?.span ?? 1)) * 0.36;
+    later(t, () => { a.act = 'wind'; });
+    if (far) { later(t + 0.24, () => { a.act = 'cast'; burst(a.chest(), color, 26, { to: to(), life: 0.4, size: 0.2, spread: 0.12 }); }); } else later(t + 0.26, () => { a.act = 'lunge'; a.dashTo = Math.max(0.2, reach); });
+    later(t + hit, () => { if (!b) return; if (e.miss) { b.act = 'roll'; return; } b.act = 'hit'; b.flash = 1; burst(to(), color, e.big ? 34 : 20, { speed: e.big ? 4 : 2.8, size: e.big ? 0.19 : 0.14 }); burst(to(), '#fff6dc', 8, { speed: 1.8, size: 0.1 }); shake = e.big ? 0.16 : 0.07; push = e.big ? 1 : 0.4; });
+    later(t + hit + 0.12, () => { a.dashTo = 0; a.act = null; }); later(t + hit + 0.36, () => { if (b) b.act = null; }); t += hit + 0.45;
+  }
+}
+const cheer = (slot = 'me') => { const a = actors.get(slot); if (a && !a.down) { a.act = 'yes'; if (a.c) { a.c.st.happy = 1; a.c.st.pt = 0; a.c.st.posing = null; } } };
+
+// ---------- THE CLOCK
+let last = 0, running = false, slow = 0, fine = 1; const look = new THREE.Vector3();
+function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  if (!canvas.isConnected || document.hidden) { running = false; return; } requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt; if (!dt) return;
+  const due = plan.filter(p => p.t <= clock); if (due.length) { plan = plan.filter(p => p.t > clock); due.forEach(p => p.f()); }
+  for (const a of actors.values()) a.update(dt); moveDots(dt); CREATURE_UNIFORMS.uCT.value = clock; CREATURE_UNIFORMS.uGlow.value = 0.8; let f = 0; for (const a of actors.values()) f = Math.max(f, a.flash); CREATURE_UNIFORMS.uLift.value = 0;
+  shake *= Math.exp(-dt * 9); push *= Math.exp(-dt * 5); // if the phone cannot keep up, the picture gets a little coarser
+  slow += ((dt > 0.03 ? 1 : 0) - slow) * 0.03; if (slow > 0.6 && fine > 0.55) { fine -= 0.15; slow = 0; }
+  const k = Math.min(2.5, devicePixelRatio) * scaleOf() * fine, w = Math.round(view.w * k), h = Math.round(view.h * k); sized(w, h);
+  if (mode === 'arena') {
+    // the same width of the scene is always seen; a taller window shows more sky and ground
+    const asp = view.w / view.h, wide = Math.tan(19.5 * Math.PI / 180); eye.fov = 2 * Math.atan(wide / asp) * 180 / Math.PI; eye.aspect = asp;
+    eye.position.set(-1.5 + Math.sin(clock * 0.23) * 0.1, 2.75 + Math.sin(clock * 0.31) * 0.05, 6.4 - push * 0.35); look.set(0.12 + (Math.random() - 0.5) * shake, 0.72 + (Math.random() - 0.5) * shake, -0.6); eye.lookAt(look); eye.updateProjectionMatrix(); dotMat.uniforms.k.value = h / (2 * Math.tan(eye.fov * Math.PI / 360));
+    if (thing) thing.rotation.y = Math.atan2(eye.position.x - thing.position.x, eye.position.z - thing.position.z);
+    sun.position.set(-3.6, 6.4, 4.6); sun.target.position.set(0, 0, -0.2); rim.position.set(4, 3, -5); const S = sun.shadow.camera; if (S.right !== 4.4) { S.left = S.bottom = -4.4; S.right = S.top = 4.4; S.near = 0.5; S.far = 20; S.updateProjectionMatrix(); }
+    picture(eye);
+  } else {
+    flat.right = view.w / 2 / UNIT; flat.left = -flat.right; flat.top = view.h / 2 / UNIT; flat.bottom = -flat.top; flat.position.set(0, 0, 5); flat.near = 0.1; flat.far = 14; flat.updateProjectionMatrix();
+    for (const a of actors.values()) a.box.rotation.set(0.16, a.yaw + a.spun, 0, 'XYZ');
+    sun.position.set(-3, 5, 6); sun.target.position.set(0, 0, 0); rim.position.set(3, 2.4, -4); const S = sun.shadow.camera; if (S.right !== 5) { S.left = S.bottom = -5; S.right = S.top = 5; S.near = 0.1; S.far = 20; S.updateProjectionMatrix(); }
+    picture(flat);
+  }
+}
+canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { PW = 0; wake(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+const scaleOf = () => canvas.getBoundingClientRect().width / view.w || 1;
+// turning a creature with a finger, and a tap makes it jump
+let grip = null;
+canvas.addEventListener('pointerdown', e => { if (mode !== 'group') return; const b = canvas.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * view.w; let best = null; for (const a of actors.values()) if (!best || Math.abs(a.home.x - x) < Math.abs(best.home.x - x)) best = a; grip = { a: best, x: e.clientX, from: best?.spin ?? 0, moved: false }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!grip?.a) return; const d = e.clientX - grip.x; if (Math.abs(d) > 5) grip.moved = true; grip.a.spin = grip.from + d * 0.012; });
+canvas.addEventListener('pointerup', () => { if (grip?.a && !grip.moved) { grip.a.act = 'yes'; if (grip.a.c) { grip.a.c.st.happy = 1; grip.a.c.st.posing = null; } } grip = null; });
+// sculpts creatures before they are needed
+const soon = names => { for (const n of names) if (FORMS[n.toLowerCase()] && !kitReady(n.toLowerCase())) requestKit(n.toLowerCase()); };
+
+window.Stage = { arena, group, play, cheer, soon, has: n => !!FORMS[n.toLowerCase()], ready: n => kitReady(n.toLowerCase()), get busy() { return plan.length > 0; }, actors, canvas };
+window.dispatchEvent(new Event('stage'));

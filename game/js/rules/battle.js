@@ -62,16 +62,18 @@ function pickMove(a, b, run, mine, luck = 0.6) {
 const heals = (m, run, n) => { m.hp = Math.min(stats(m, run).hp, m.hp + Math.ceil(n)); }, STEPS = { atk: "attack", def: "defence", spd: "speed", aim: "aim" };
 // the chance to hit: that of the move, and what charms add
 const aimOf = (a, mv, run) => mv.h * stage(a, "aim") + boon(a, run, "aim");
+// what the stage shows of a fight: {by: "me" or "foe", el, mv, n damage, big, miss, self, heal, idle, down}. main.js hands it on after each tap
+let moments = [];
 // a uses its move i on b. Writes the log and what flies over the arena (pop)
 function strike(run, a, b, i, mine) {
-  const mv = moveOf(a.mv[i]), R = mine ? run : null, Q = mine ? null : run, f = k => boon(a, R, k), said = [], say = (...l) => { run.log = l; };
-  if (a.st === "asleep") { if (--a.t > 0) return say(a.n + " is fast asleep."); a.st = ""; return say(a.n + " wakes up."); }
-  if (a.tired) { delete a.tired; return say(a.n + " has to rest."); }
-  if (a.st === "numb" && chance(0.25)) return say(a.n + " is too numb to move.");
-  if (mv.charge && a.ch === undefined) { a.ch = i; return say(a.n + " gathers strength", "for " + mv.name + "."); }
+  const mv = moveOf(a.mv[i]), R = mine ? run : null, Q = mine ? null : run, f = k => boon(a, R, k), said = [], say = (...l) => { run.log = l; }, by = mine ? "me" : "foe"; let total = 0, big = false;
+  if (a.st === "asleep") { if (--a.t > 0) return moments.push({ by, idle: true }), say(a.n + " is fast asleep."); a.st = ""; return moments.push({ by, idle: true }), say(a.n + " wakes up."); }
+  if (a.tired) { delete a.tired; moments.push({ by, idle: true }); return say(a.n + " has to rest."); }
+  if (a.st === "numb" && chance(0.25)) return moments.push({ by, idle: true }), say(a.n + " is too numb to move.");
+  if (mv.charge && a.ch === undefined) { a.ch = i; moments.push({ by, el: mv.el, mv, self: true }); return say(a.n + " gathers strength", "for " + mv.name + "."); }
   delete a.ch; a.u[i] = Math.max(0, a.u[i] - 1);
   const line = a.n + " uses " + mv.name + ".";
-  if (!chance(aimOf(a, mv, R))) { run.pop = { on: mine, x: "miss" }; return say(line, "It misses."); }
+  if (!chance(aimOf(a, mv, R))) { run.pop = { on: mine, x: "miss" }; moments.push({ by, el: mv.el, mv, miss: true }); return say(line, "It misses."); }
   const word = (by, who) => { for (const k in by) said.push((who === a ? "" : mine ? "foe " : "your ") + STEPS[k] + (by[k] > 0 ? " +" : " ") + by[k]); };
   if (mv.p) {
     const crit = chance(RULE.critChance + (mv.crit ?? 0) + f("crit")), e = effect(mv.el, a, b, R), times = mv.times ? mv.times[0] + rnd(mv.times[1] - mv.times[0] + 1) + f("times") : 1, mid = mv.times ? (mv.times[0] + mv.times[1]) / 2 + f("times") : 1;
@@ -79,7 +81,7 @@ function strike(run, a, b, i, mine) {
     b.hp = Math.max(0, b.hp - n); if (mine) run.top = Math.max(run.top ?? 0, n);
     said.push(n + " damage", times > 1 && times + " hits", mv.fixed ? "" : e > 1 ? "strong" : e < 1 && "weak", crit && "critical");
     if (!mine && b.hp <= 0 && !run.saved && boon(b, run, "breath")) { b.hp = 1; run.saved = true; said.push("Last Breath"); }
-    run.pop = { on: mine, x: "-" + n };
+    run.pop = { on: mine, x: "-" + n }; total = n; big = crit || e > 1 || b.hp <= 0 || n > stats(b, Q).hp * 0.35;
     if (f("suck") || mv.drain) heals(a, R, n * (f("suck") + (mv.drain ?? 0)));
     const back = stats(a, R).hp * ((mv.recoil ?? 0) + boon(b, Q, "thorn")); if (back) a.hp = Math.max(0, a.hp - Math.ceil(back));
     if (b.hp <= 0 && a.hp > 0) heals(a, R, stats(a, R).hp * f("kill"));
@@ -93,6 +95,7 @@ function strike(run, a, b, i, mine) {
   if (mv.heal) { const was = a.hp; heals(a, R, stats(a, R).hp * mv.heal); said.push("+" + (a.hp - was) + " health"); }
   if (mv.cure) { a.st = ""; said.push("cured"); }
   if (mv.guard) { a.sh = true; said.push("ready to block"); }
+  moments.push({ by, el: mv.el, mv, n: total, big, down: b.hp <= 0, self: !total && !!(mv.up || mv.heal || mv.guard || mv.cure), heal: !!mv.heal });
   say(line, cap(said.filter(Boolean).join(", ")) + ".");
 }
 

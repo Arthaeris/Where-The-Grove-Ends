@@ -8,11 +8,15 @@ const node = t => (...parts) => {
 };
 const [VStack, HStack, ZStack, Group, Text, Icon, Image, Rectangle, Circle, Ellipse, Path, Button] = ["VStack", "HStack", "ZStack", "Group", "Text", "Icon", "Image", "Rectangle", "Circle", "Ellipse", "Path", "Button"].map(node);
 
-const paint = c => (typeof c === "string" ? c : c.linear ? "linear-gradient(" + c.linear.map(paint).join() + ")" : "none"), WEIGHT = { regular: 400, semibold: 600, bold: 700 };
+const paint = c => (typeof c === "string" ? c : c.linear ? "linear-gradient(" + c.linear.map(paint).join() + ")" : c.opacity !== undefined ? "color-mix(in srgb, " + paint(c.color) + " " + c.opacity * 100 + "%, transparent)" : "none"), WEIGHT = { regular: 400, semibold: 600, bold: 700 };
 const startOf = a => (/eading/.test(a) ? "start" : /railing/.test(a) ? "end" : "center"), topOf = a => (/^top/.test(a) ? "start" : /^bottom/.test(a) ? "end" : "center");
 // pictures are kept and used again, so that nothing flickers when a screen is drawn anew
 const kept = new Map; let used = new Map;
 function imageOf(src) { const i = used.get(src) ?? 0, l = kept.get(src) ?? kept.set(src, []).get(src); used.set(src, i + 1); if (!l[i]) { l[i] = document.createElement("img"); l[i].src = src; l[i].draggable = false; l[i].alt = ""; } return l[i]; }
+
+// a health bar goes from its old width to the new one, a moment after the blow
+const widths = new Map;
+function glide(e, key, to) { const from = widths.get(key); widths.set(key, to); if (from === undefined || from === to) return; requestAnimationFrame(() => { e.animate([{ width: from + "px" }, { width: from + "px", offset: 0.5 }, { width: to + "px" }], { duration: 900, easing: "ease-out" }); }); }
 
 function build(n, inside, ink) {
   if (n instanceof Node) return n;
@@ -28,7 +32,7 @@ function build(n, inside, ink) {
   if (p.height !== undefined) Object.assign(st, { height: px(p.height), flexShrink: 0 });
   const back = p.background ?? p.containerBackground; if (back) st.background = paint(back);
   if (p.cornerRadius) st.borderRadius = p.cornerRadius === "concentric" ? "16px" : px(p.cornerRadius);
-  if (p.clip) Object.assign(st, { borderRadius: "999px", overflow: "hidden" });
+  if (p.clip === "none") st.overflow = "hidden"; else if (p.clip) Object.assign(st, { borderRadius: "999px", overflow: "hidden" });
   if (p.border) Object.assign(st, { outline: p.border.width + "px solid " + paint(p.border.color), outlineOffset: px(-p.border.width) });
   if (p.opacity !== undefined) st.opacity = p.opacity;
   if (p.offset) Object.assign(st, { position: "relative", left: px(p.offset.x ?? 0), top: px(p.offset.y ?? 0) });
@@ -42,12 +46,12 @@ function build(n, inside, ink) {
     const name = n.c[0], d = ICONS[name]; if (!d) console.warn("No icon " + name + " in icons.js");
     Object.assign(st, { display: "flex", alignItems: "center", justifyContent: "center" });
     e.innerHTML = '<svg viewBox="0 0 256 256" width="' + p.font + '" height="' + p.font + '" fill="' + ink + '" aria-hidden="true"><path d="' + (d?.[p.style === "bold" ? 1 : 0] ?? d?.[0] ?? "") + '"/></svg>';
-  } else if (n.t === "Image") { e.removeAttribute("style"); Object.assign(st, { objectFit: p.mode === "fill" ? "cover" : "contain", display: "block" }); }
+  } else if (n.t === "Image") { e.removeAttribute("style"); Object.assign(st, { objectFit: p.mode === "fill" ? "cover" : "contain", objectPosition: p.position ?? "50% 50%", filter: p.look === "shadow" ? "brightness(0) opacity(.22)" : "", display: "block" }); }
   else if (n.t === "Path") {
     e.innerHTML = '<svg viewBox="0 0 1 1" preserveAspectRatio="none" width="100%" height="100%" style="display:block"><path d="' + p.d.map(q => q.join(" ")).join("") + '" fill="' + paint(p.fill) + '"/></svg>';
   } else if (["Rectangle", "Circle", "Ellipse"].includes(n.t)) {
     Object.assign(st, { width: st.width ?? "100%", height: st.height ?? "100%", borderRadius: n.t === "Rectangle" ? 0 : "50%" });
-    if (p.fill) st.background = paint(p.fill); if (p.stroke) st.border = p.lineWidth + "px solid " + paint(p.stroke);
+    if (p.fill) st.background = paint(p.fill); if (p.glide) glide(e, p.glide, p.width); if (p.stroke) st.border = p.lineWidth + "px solid " + paint(p.stroke);
   } else if (n.t === "HStack") { Object.assign(st, { display: "flex", justifyContent: H, alignItems: topOf(a), gap: px(p.spacing ?? 8) }); kids(); }
   else if (n.t === "VStack") { Object.assign(st, { display: "flex", flexDirection: "column", justifyContent: V, alignItems: startOf(a), gap: px(p.spacing ?? 8) }); kids(); }
   else {

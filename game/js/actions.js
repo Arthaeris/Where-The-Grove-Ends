@@ -72,7 +72,7 @@ const actions = {
   berry: act((s, r) => {
     const m = r?.team[0], max = m ? stats(m, r).hp : 0, fight = inFight(r);
     if (!r || !r.bag.berry || m.hp <= 0 || m.hp >= max || !(fight ? !waits(r) : r.screen === "map")) return;
-    r.bag.berry--; heals(m, r, max * (0.5 + boon(null, r, "berry")));
+    r.bag.berry--; moments.push({ by: "me", self: true, heal: true, el: "nature", mv: {} }); heals(m, r, max * (0.5 + boon(null, r, "berry")));
     if (fight) round(s, r, -1, [m.n + " eats a berry."]); else r.log = ["That berry did some good."];
   }),
   // a root wakes a creature. In a fight this costs a turn, but not if the leader fell

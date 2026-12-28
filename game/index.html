@@ -13,10 +13,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
+<script type="importmap">{ "imports": { "three": "./creatures/lib/three.min.js?v=0.186.0" } }</script>
 <!-- after a change: raise the number behind ?v= here and VERSION in main.js, so that browsers do not keep the old files -->
-<link rel="stylesheet" href="css/game.css?v=1">
+<link rel="stylesheet" href="css/game.css?v=2">
 </head>
 <body>
+<div id="safe"></div>
 <main id="frame"><div id="stage"><div id="wait">Loading the game ...</div></div></main>
 <dialog id="saves" aria-labelledby="saves-title">
   <h2 id="saves-title">Your save</h2>
@@ -32,20 +34,22 @@
   <div class="row"><label>Choose a file<input id="saves-pick" type="file" accept=".json,application/json"></label><button id="saves-load" class="main">Load it</button></div>
   <form method="dialog" class="row"><button>Close</button></form>
 </dialog>
-<script src="js/icons.js?v=1"></script>
-<script src="js/draw.js?v=1"></script>
-<script src="js/rules/data.js?v=1"></script>
-<script src="js/rules/battle.js?v=1"></script>
-<script src="js/rules/realms.js?v=1"></script>
-<script src="js/rules/save.js?v=1"></script>
-<script src="js/screens/look.js?v=1"></script>
-<script src="js/screens/fight.js?v=1"></script>
-<script src="js/screens/map.js?v=1"></script>
-<script src="js/screens/team.js?v=1"></script>
-<script src="js/screens/camp.js?v=1"></script>
-<script src="js/screens/book.js?v=1"></script>
-<script src="js/save-code.js?v=1"></script>
-<script src="js/actions.js?v=1"></script>
-<script src="js/main.js?v=1"></script>
+<script src="js/icons.js?v=2"></script>
+<script src="js/draw.js?v=2"></script>
+<script src="js/rules/data.js?v=2"></script>
+<script src="js/rules/battle.js?v=2"></script>
+<script src="js/rules/realms.js?v=2"></script>
+<script src="js/rules/save.js?v=2"></script>
+<script src="js/screens/look.js?v=2"></script>
+<script src="js/screens/fight.js?v=2"></script>
+<script src="js/screens/map.js?v=2"></script>
+<script src="js/screens/team.js?v=2"></script>
+<script src="js/screens/camp.js?v=2"></script>
+<script src="js/screens/book.js?v=2"></script>
+<script src="js/save-code.js?v=2"></script>
+<script src="js/actions.js?v=2"></script>
+<script src="js/main.js?v=2"></script>
+<!-- the living creatures come after the rest: until then, or without WebGL, still pictures stand in -->
+<script type="module" src="js/stage.js?v=2"></script>
 </body>
 </html>

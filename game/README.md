@@ -17,13 +17,25 @@ There is no build step: the browser runs these files as they are. To try a chang
 | `js/rules/save.js` | The save: what is in it, how old ones are filled up, starters and the bench |
 | `js/actions.js` | Everything that a tap can do |
 | `js/screens/` | One function for each screen: `look.js` (colors and building blocks), `fight.js` (arena, fights, places with choices, paths), `map.js`, `team.js`, `camp.js`, `book.js` |
+| `js/stage.js` | The living creatures: one 3D canvas that moves into the screen that needs it. `arena` for fights, `group` for creatures on a page, `play` for what happens in a fight |
+| `js/places.js` | The 14 realms in 3D: colors, light and what stands around |
+| `creatures/` | Shapes and movements of all creatures, see its README |
+| `data/creature-texts.json` | The stories of the creatures |
 | `js/draw.js` | Turns the tree of a screen into HTML. Any HTML element may stand in a tree too |
 | `js/icons.js` | The icons that are used (Phosphor Icons, MIT License) |
 | `js/save-code.js` | The save window, and the backup code, which is the same as in the widget |
 | `js/main.js` | Start, choice of the screen, size, keys |
-| `art/` | Its own copies of all pictures |
+| `art/` | Its own copies of all pictures. Small creatures on tiles and maps are pictures, large ones are alive. Without WebGL all are pictures |
 
-The files are plain scripts that share their names, in the order of `index.html`. The rules know nothing about the screens.
+The files are plain scripts that share their names, in the order of `index.html`. Only `stage.js`, `places.js` and `creatures/` are modules. The rules know nothing about the screens.
+
+## The page and its size
+
+A page is about 342 points wide and as high as the window allows, at least 554. `size()` in `main.js` works out `W`, `H`, what the notch and home bar take (`ST`, `SB`), and `X`, the height beyond 554. Each screen shares `X` out with `plus(share)`.
+
+## What the stage shows of a fight
+
+`strike` in `js/rules/battle.js` writes each event into `moments`, and `main.js` hands them to `Stage.play` after the tap.
 
 ## Keys on a computer
 
