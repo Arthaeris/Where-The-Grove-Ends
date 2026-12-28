@@ -372,7 +372,7 @@ const face = c => (c.off ? { color: look.ink } : c.main ? WHITE : INK), shell = 
 const choices = (rows, h) => rows.map((l, y) => row(h + (y < rows.length - 1 ? 8 : 12), l.map((c, i) => { const w = 318 / l.length - 8, f = face(c), wide = w - 16;
   return tap(c, pads(i, l.length, y < rows.length - 1 ? 4 : 8, 4), VStack({ spacing: h > 46 ? 2 : 0, ...shell(c, w, h) }, HStack({ spacing: 5, maxWidth: wide }, c.icon ? icon(c.icon, 15, f) : null, t(c.name, l.length > 1 ? 15 : 17, "bold", f), c.tag ? tag(c.tag, c.off ? "#00000040" : BROWN) : null), t(c.sub, 13, "regular", { ...f, maxWidth: wide }))); })));
 // smaller buttons at the foot of a card
-const footer = (l, h, low, side = 0) => row(h + 4 + low, l.map((c, i) => { const f = c.off ? SOFT : c.main ? WHITE : INK, w = (326 - side * 2) / l.length - 8; return tap(c, pads(i, l.length, low, side), VStack({ spacing: 0, ...shell(c, w, h, 13), ...(c.off ? { background: DIM } : {}) }, t(c.name, 15, "bold", { ...f, maxWidth: w - 8 }), c.sub ? t(c.sub, 13, "regular", { ...f, maxWidth: w - 8 }) : null)); }));
+const footer = (l, h, low, side = 0) => row(h + 4 + low, l.map((c, i) => { const f = c.off ? SOFT : c.main ? WHITE : INK, w = (326 - side * 2) / l.length - 8; return tap(c, pads(i, l.length, low, side), VStack({ spacing: 0, ...shell(c, w, h, 13), ...(c.off ? { background: DIM } : {}) }, c.ic ? icon(c.ic, 20, { ...f, style: "bold" }) : t(c.name, 15, "bold", { ...f, maxWidth: w - 8 }), c.sub ? t(c.sub, 13, "regular", { ...f, maxWidth: w - 8 }) : null)); }));
 
 // ---------- THE ARENA: a stand above for the foe, and one below for the player
 const plate = node => box(146, 46, CREAM, { cornerRadius: 10, ...border(look.edge) }, node), chip = (x, y, text) => (text ? at(x, y, tag(text, DARK)) : null);
@@ -540,7 +540,7 @@ function homePage() {
 function starterPage() {
   const l = s.dex.filter(n => canLead(s, n)).sort((a, b) => (s.bond[firstForm(b)] ?? 0) - (s.bond[firstForm(a)] ?? 0) || KIND[b].stage - KIND[a].stage), of = Math.ceil(l.length / 8), p = Math.min(s.pg ?? 0, of - 1);
   return page({ wood: false }, lines(50, 15, ["Who leads the next run?", s.dex.length > l.length ? "Legends join after " + D.balance.legendWins + " wins" : count(l.length, "creature") + " to choose from"], "home"), [0, 2, 4, 6].map(y => row(110, [y, y + 1].map((i, k) => { const n = l[p * 8 + i]; if (!n) return idle("Table", 110); const m = newStarter(n, D.balance.startLevel + bondOf(s, n)); return tile(m, { action: "lead", args: { n } }, pads(k, 2), { on: n === s.lead, foot: line(141, 5, pips(bondOf(s, n), D.balance.bondSteps.length, 10), soft(bondText(n), 13, "semibold", { ...WIDE, ...RIGHT })) }); }))),
-    of > 1 ? footer([{ name: "Before", action: "turn", args: { d: -1 }, off: !p }, { name: p + 1 + " of " + of, off: true }, { name: "More", action: "turn", args: { d: 1 }, off: p >= of - 1 }], 36, 8) : rest());
+    of > 1 ? footer([{ name: "Page up", ic: "caret-up", action: "turn", args: { d: -1 }, off: !p }, { name: p + 1 + " of " + of, off: true }, { name: "Page down", ic: "caret-down", action: "turn", args: { d: 1 }, off: p >= of - 1 }], 36, 8) : rest());
 }
 function campPage() {
   const l = Object.entries(D.camp), h = 486 / l.length;
