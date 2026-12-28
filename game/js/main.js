@@ -1,5 +1,5 @@
 // MAIN: loads the data and the save, picks the screen, and draws it anew after each tap
-const VERSION = "5", state = { save: null, data: null }, board = document.getElementById("stage");
+const VERSION = "6", state = { save: null, data: null }, board = document.getElementById("stage");
 // what lasts in the browser
 const storage = { get: (k, or) => { try { return JSON.parse(localStorage.getItem("grove." + k)) ?? or; } catch { return or; } }, set: (k, v) => { try { localStorage.setItem("grove." + k, JSON.stringify(v)); } catch (e) { console.warn("The save could not be stored", e); } } };
 // the screen of a run (r.screen) or between runs (s.view). All others are places with choices: placePage

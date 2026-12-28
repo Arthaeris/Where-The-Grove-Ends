@@ -129,6 +129,9 @@ function act(form, B, st) {
 }
 export function animate(form, B, st) {
   const t = st.t, mv = st.moving, ph = st.phase, sl = st.sleep, hp = st.happy;
+  // where the tail and the wings are in their swing. Each goes on from where it was, so that a change of mood or pace changes only the speed
+  // (Project Wonder has t * speed here: then every change makes them race, the more the longer the creature lives)
+  const gone = Math.min(0.1, Math.max(0, t - (st.seen ?? t))); st.seen = t; st.wag = (st.wag ?? t * 2.2) + gone * (2.2 + hp * 3.6) * (1 - sl * 0.5); st.beat = (st.beat ?? 0) + gone * ((form.flap === 'z' ? (form.glide ? 7 : 13) : sl > 0.5 ? 1 : 9) + mv * 3);
   const body = B.body;
   for (const b of Object.values(B)) { b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.position.copy(b.userData.rest); }
   const breathe = Math.sin(t * (sl > 0.5 ? 1.4 : 2.4)) * (0.012 + sl * 0.01);
@@ -176,18 +179,18 @@ export function animate(form, B, st) {
     body.position.y += Math.sin(t * 2) * 0.08 * (1 - sl) - sl * (body.userData.rest.y - 0.3 - (form.flap === 'z' ? 0.1 : 0));
     if (form.flap === 'z') {
       // birds and bats: wings beat up and down; gliders hold them out between beats
-      const rate = form.glide ? 7 : 13, beat = Math.sin(t * (rate + mv * 3));
+      const beat = Math.sin(st.beat);
       const glide = form.glide ? Math.max(0, Math.sin(t * 0.9)) * (1 - mv * 0.6) : 0;
       let f = beat * (0.55 - glide * 0.45) + 0.1;
       f = f * (1 - sl) - sl * 1.1;
       for (const [s, sg] of SIDES) {
         if (B['wing' + s]) { B['wing' + s].rotation.z = -sg * f; B['wing' + s].rotation.y = sg * sl * 0.5; }
-        if (B['wing' + s + '2']) B['wing' + s + '2'].rotation.z = -sg * (Math.sin(t * (rate + mv * 3) - 0.6) * 0.3 * (1 - glide) * (1 - sl) - sl * 0.6);
+        if (B['wing' + s + '2']) B['wing' + s + '2'].rotation.z = -sg * (Math.sin(st.beat - 0.6) * 0.3 * (1 - glide) * (1 - sl) - sl * 0.6);
       }
       body.rotation.x = 0.2 * mv;
     } else {
       const flap = sl > 0.5 ? 0.1 : 0.45 + mv * 0.25;
-      const f = Math.sin(t * (sl > 0.5 ? 1 : 9 + mv * 3)) * flap + (sl > 0.5 ? 0.9 : 0.2);
+      const f = Math.sin(st.beat) * flap + (sl > 0.5 ? 0.9 : 0.2);
       if (B.wingL) { B.wingL.rotation.y = f; B.wingR.rotation.y = -f; }
       if (B.wingL2) { B.wingL2.rotation.y = f * 0.8; B.wingR2.rotation.y = -f * 0.8; }
       if (B.streamL) { B.streamL.rotation.x = Math.sin(t * 3) * 0.2; B.streamR.rotation.x = Math.sin(t * 3 + 1) * 0.2; }
@@ -230,7 +233,7 @@ export function animate(form, B, st) {
     if (B['ant' + s]) { B['ant' + s].rotation.z = sg * Math.sin(t * 5 + sg) * 0.12 + Math.sin(ph * 2) * 0.15 * mv; B['ant' + s].rotation.x = Math.sin(t * 3.3 + sg) * 0.1 - hp * 0.3; }
     if (B['stalk' + s]) { B['stalk' + s].rotation.x = Math.sin(t * 1.1 + sg) * 0.15 + sl * 0.7; B['stalk' + s].rotation.z = sg * Math.sin(t * 0.7 + sg * 2) * 0.15; }
   }
-  const wag = Math.sin(t * (3 + hp * 8)) * (0.25 + hp * 0.3) * (1 - sl * 0.8);
+  const wag = Math.sin(st.wag) * (0.22 + hp * 0.16) * (1 - sl * 0.8);
   if (B.tail) { B.tail.rotation.y = wag * (plan === 'slide' ? 0.3 : 1); B.tail.rotation.x = -mv * 0.15 + sl * 0.3; }
   if (B.tail2) B.tail2.rotation.y = wag * 0.6;
   if (B.tail3) B.tail3.rotation.y = wag * 0.5;

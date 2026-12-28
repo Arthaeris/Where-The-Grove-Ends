@@ -1,6 +1,6 @@
 # The creatures
 
-All shapes, bones, faces and movements of the creatures, as code. Copied unchanged from the repository Project-Wonder (version 0.30.0, commit 23d95d5) on 28 December 2026. That repository does not depend on this copy, and this game does not depend on it.
+All shapes, bones, faces and movements of the creatures, as code. Copied from the repository Project-Wonder (version 0.30.0, commit 23d95d5) on 28 December 2026. Changed here since: tails and wings keep their place in the swing when the pace changes (`animate` in `species.js`). That repository does not depend on this copy, and this game does not depend on it.
 
 There are no model files: each creature is described as soft shapes (`src/creatures/forms/`, one file per element), and the browser sculpts it in a moment, in the background.
 

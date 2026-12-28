@@ -20,7 +20,7 @@ export const FORMS = {
     build: (C) => {
       const R = rnd(6), T = [[0.05, 0.34, 0.0], [0.2, 0.42, 0.06], [0.31, 0.37, 0.13], [0.36, 0.24, 0.2], [0.37, 0.12, 0.27], [0.33, 0.07, 0.36]];
       return {
-        bones: { body: { p: [0, 0.2, 0] }, head: { p: [0, 0.52, 0.03], parent: 'body' }, armL: { p: [-0.15, 0.48, 0], parent: 'head' }, armR: { p: [0.15, 0.48, 0], parent: 'head' }, tuft: { p: [0, 0.83, 0], parent: 'head' }, tail: { p: T[2], parent: 'body' }, tail2: { p: T[4], parent: 'tail', mo: ['y', 0.2, 5] } },
+        bones: { body: { p: [0, 0.2, 0] }, head: { p: [0, 0.52, 0.03], parent: 'body' }, armL: { p: [-0.15, 0.48, 0], parent: 'head' }, armR: { p: [0.15, 0.48, 0], parent: 'head' }, tuft: { p: [0, 0.83, 0], parent: 'head' }, tail: { p: T[2], parent: 'body' }, tail2: { p: T[4], parent: 'tail', mo: ['y', 0.16, 2.6] } },
         mat: 'fur',
         prims: [
           // half chick, half snake, hatched from a geode. It has not found a good reason to leave: the inside is so much prettier than the outside

@@ -7,8 +7,8 @@ import { FORMS, pose } from '../creatures/src/creatures/species.js';
 import { makeCreature, requestKit, kitReady } from '../creatures/src/creatures/kit.js';
 import { CREATURE_UNIFORMS } from '../creatures/src/creatures/sculpt.js';
 import { tune, FIGURES, SHADE } from '../creatures/src/engine/thrift.js';
-import { PLACES, buildPlace, buildThing } from './places.js?v=5';
-import { EDGE, tones, FULL as SMALL } from './portal.js?v=5';
+import { PLACES, buildPlace, buildThing } from './places.js?v=6';
+import { EDGE, tones, FULL as SMALL } from './portal.js?v=6';
 
 const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
 canvas.className = 'live'; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
