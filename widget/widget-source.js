@@ -5,7 +5,7 @@ This file is built from widget-source.js in the repository (see ART): there it h
 // THE SAVE and all its short keys are in CODE.md. They must stay, or people lose their progress.
 // NAMES: a and b attacker and target, el element, foe the opponent, me the leader (team[0]), mine true if the player strikes, o more props, w and h width and height, x room or value.
 // TAPS: a tap on no control would open the Claude app. So everything else is an idle() button, and all parts must touch without gaps or overlaps.
-const ART = "https://raw.githubusercontent.com/Arthaeris/Where-the-Grove-Ends/main/widget/", COLS = 5, ROWS = 4;
+const ART = "https://raw.githubusercontent.com/Arthaeris/Where-The-Grove-Ends/main/widget/", COLS = 5, ROWS = 4;
 
 // ---------- DATA
 let D = null, EL, ELS, KIND, MOVES, NORM;
