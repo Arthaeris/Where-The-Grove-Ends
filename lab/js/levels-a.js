@@ -1,5 +1,5 @@
-import { THREE, V, UP, HUE, cap, basis, ease } from './core.js';
-import { PATH } from './giant-path.js';
+import { THREE, V, UP, HUE, cap, basis, ease } from './core.js?v=2';
+import { PATH } from './giant-path.js?v=2';
 const { sin, cos, PI, atan2, hypot, abs, min, max, sign, floor } = Math;
 export const LEVELS = {};
 export const GREENS = ['#4f9f52', '#6cbf5e'];

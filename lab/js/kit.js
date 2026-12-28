@@ -107,5 +107,5 @@ function merge(list) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
 }
 G.hex = new THREE.CylinderGeometry(1, 1, 1, 6).translate(0, 0.5, 0); G.slab = new THREE.CylinderGeometry(0.93, 1, 1, 6).translate(0, 0.5, 0); G.half = new THREE.TorusGeometry(1, 0.13, 8, 24, Math.PI); G.round = new THREE.IcosahedronGeometry(1, 4); G.sector = new THREE.CylinderGeometry(1, 1, 1, 48).translate(0, 0.5, 0);
-export { G };
+export { G, solid };
 const dome = ([a, b]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(60, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(a) }, b: { value: new THREE.Color(b) } }, vertexShader: 'varying float y; void main() { y = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float y; uniform vec3 a, b; void main() { gl_FragColor = vec4(mix(b, a, smoothstep(0.0, 0.42, y)), 1.0); }' })); m.renderOrder = -1; m.frustumCulled = false; return m; };

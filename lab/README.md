@@ -13,3 +13,6 @@ Open `lab/` on the GitHub Page, or one level with `?w=`: `tree giant flip tiles 
 | `js/main.js` | The page: stick, buttons, and `?film=1` for pictures and clips |
 
 The creatures come from `../game/creatures/`, the edge of the portals from `../game/js/portal.js`.
+
+## The five worlds (`js/levels-c.js`, `js/worlds.js`)
+Built from the notes on the first ten: `hollow`, `ribbon`, `cube`, `small`, `moons`. They share see-through portals that work at any angle and size, fire bowls that open a lock, and old stones that wake for two elements. What a stone opens is never needed to finish a world. The first ten alone are kept in the branch `archive/ten-ways`.

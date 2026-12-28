@@ -1,8 +1,10 @@
 // THE LAB: small levels to walk through, one for each idea. ?w=name chooses one
-import { Level, THREE, V, canvas, cap, HUE } from './core.js';
-import { LEVELS as A } from './levels-a.js';
-import { LEVELS as B } from './levels-b.js';
-const ALL = { ...A, ...B }, q = new URLSearchParams(location.search), $ = i => document.getElementById(i), film = q.has('film'); let L = null, name = '';
+import { Level, THREE, V, canvas, cap, HUE } from './core.js?v=2';
+import { LEVELS as A } from './levels-a.js?v=2';
+import { LEVELS as B } from './levels-b.js?v=2';
+import { LEVELS as C } from './levels-c.js?v=2';
+import { wake } from './worlds.js?v=2';
+const ALL = { ...C, ...A, ...B }, q = new URLSearchParams(location.search), $ = i => document.getElementById(i), film = q.has('film'); let L = null, name = '';
 $('view').append(canvas);
 async function open(n) {
   name = ALL[n] ? n : Object.keys(ALL)[0]; const def = ALL[name]; window.ready = false; $('wait').hidden = false; $('wait').textContent = 'Building ' + def.name + ' ...'; document.title = def.name; L?.free(); await new Promise(r => setTimeout(r, 30));
@@ -23,13 +25,13 @@ const drop = e => { if (hold?.id !== e.pointerId) return; if (hold.far < 9 && L 
 canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
 const keys = new Set, KEY = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }, steer = () => { const s = [0, 0]; for (const k of keys) { s[0] += KEY[k][0]; s[1] += KEY[k][1]; } const l = Math.hypot(...s) || 1; L?.stick.set(s[0] / l, s[1] / l, 0); if (L && keys.size) L.route = null; };
 addEventListener('keydown', e => { if (KEY[e.code]) { keys.add(e.code); steer(); e.preventDefault(); } }); addEventListener('keyup', e => { if (KEY[e.code]) { keys.delete(e.code); steer(); } });
-$('pick').innerHTML = Object.entries(ALL).map(([n, d]) => `<a href="?w=${n}" data-n="${n}">${d.name}</a>`).join(''); $('menu').onclick = () => { $('pick').hidden = !$('pick').hidden; $('menu').setAttribute('aria-expanded', String(!$('pick').hidden)); };
+$('pick').innerHTML = Object.entries(ALL).map(([n, d], i) => (i === Object.keys(C).length ? '<hr>' : '') + `<a href="?w=${n}" data-n="${n}">${d.name}</a>`).join(''); $('menu').onclick = () => { $('pick').hidden = !$('pick').hidden; $('menu').setAttribute('aria-expanded', String(!$('pick').hidden)); };
 let last = 0, slow = 0, fine = 1;
 function tick(now) { requestAnimationFrame(tick); const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; if (!L || !window.ready || document.hidden || film) return; slow += ((real > 0.03 ? 1 : 0) - slow) * 0.03; if (slow > 0.6 && fine > 0.5) { fine -= 0.12; slow = 0; } L.step(dt); const k = Math.min(2.2, devicePixelRatio) * fine; L.draw(Math.round(innerWidth * k), Math.round(innerHeight * k)); }
 requestAnimationFrame(tick); addEventListener('pageshow', () => { last = performance.now(); });
 // for pictures and clips: goes through the demo of a level step by step
 let plan = null; window.told = []; const goal = s => { const n = L.nodes.get(s); return n; };
-function direct(dt) { if (!plan) plan = [...(L.def.demo ?? [])].filter(x => !x.skip).map(x => ({ ...x })); const s = plan[0]; if (!s) return; if (s.wait !== undefined) { s.wait -= dt; if (s.wait <= 0) plan.shift(); } else if (s.do) { s.do(L); plan.shift(); plan.unshift({ wait: s.for ?? 0.9 }); } else if (s.win) { L.finish(goal(s.win)); plan.shift(); plan.unshift({ wait: 0.5 }); } else if (s.sail) { if (L.def.sailTo(L, s.sail)) plan.shift(); } else if (s.to) { const n = goal(s.to); if (L.at === n || (s.via && L.at?.gate === s.to)) { window.told.push(s.to); plan.shift(); } else if (!L.route && !L.busy) { if (!L.routeTo(n)) { window.told.push('NO WAY ' + s.to); plan.shift(); } } } }
+function direct(dt) { if (!plan) plan = [...(L.def.demo ?? [])].filter(x => !x.skip).map(x => ({ ...x })); const s = plan[0]; if (!s) return; if (s.wait !== undefined) { s.wait -= dt; if (s.wait <= 0) plan.shift(); } else if (s.do) { s.do(L); plan.shift(); plan.unshift({ wait: s.for ?? 0.9 }); } else if (s.wakes) { wake(L, L.stones[0]); plan.shift(); plan.unshift({ wait: 2.9 }); } else if (s.win) { L.finish(goal(s.win)); plan.shift(); plan.unshift({ wait: 0.5 }); } else if (s.sail) { if (L.def.sailTo(L, s.sail)) plan.shift(); } else if (s.to) { const n = goal(s.to); if (L.at === n || (s.via && L.at?.gate === s.to)) { window.told.push(s.to); plan.shift(); } else if (!L.route && !L.busy) { if (!L.routeTo(n)) { window.told.push('NO WAY ' + s.to); plan.shift(); } } } }
 let gone = 0; const run = to => { while (gone < to) { direct(1 / 30); L.step(1 / 30); gone += 1 / 30; } };
 window.demoTime = () => { const p0 = plan, l = L; let t = 0; return l.def.long ?? 14; };
 window.film = async (t, w, h) => { run(t); L.over = null; L.draw(w, h); return canvas.toDataURL('image/jpeg', 0.92); };
