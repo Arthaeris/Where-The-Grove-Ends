@@ -1,9 +1,10 @@
-# Creature Battle: guide to the data, the pictures and the code
+# Where the Grove Ends: guide to the data, the pictures and the code
 
-Creature Battle is a creature-collecting roguelike as an iPhone Home Screen widget (Claude app, extra large size only, 342 x 554 points).
+This is the Widget Edition of Where the Grove Ends (called "Creature Battle" until December 2026): a creature-collecting roguelike as an iPhone Home Screen widget (Claude app, extra large size only, 342 x 554 points).
 
-- **The code**, `widget-source.js`, is written to be read. `tools/build.mjs` makes `widget.js` from it (short names, no comments), which is what the Claude artifact "Creature Battle" holds. Always change the source, never the built file.
-- **The data and the pictures** are in this folder. The widget fetches them from `https://raw.githubusercontent.com/Arthaeris/Widget-Assets/main/creature-battle/`.
+- **The code**, `widget-source.js`, is written to be read. `tools/build.mjs` makes `widget.js` from it (short names, no comments), which is what the Claude artifact "Where the Grove Ends Widget Edition" holds. Always change the source, never the built file.
+- **This folder** belongs to the widget alone. Its address holds the names of the repository, the branch and the folder, so renaming one of them needs a new version of the widget.
+- **The data and the pictures** are in this folder. The widget fetches them from `https://raw.githubusercontent.com/Arthaeris/Where-the-Grove-Ends/main/widget/`.
 
 The widget fetches `game-data-2.json` when it is placed and then about twice a day, and keeps the last good copy. So a change in this file reaches the game with no new version of the widget. With no internet it plays on with its copy, but new pictures cannot load. (`game-data.json` is version 1, for widgets from before December 28, 2026. Do not change it.)
 

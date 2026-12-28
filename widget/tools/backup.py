@@ -1,4 +1,4 @@
-"""Turns a backup code of Creature Battle back into a save.
+"""Turns a backup code of Where the Grove Ends back into a save.
 
 The player finds the code in the widget: menu, Settings, Backup code. Run:
     python3 tools/backup.py "ABCD EFGH ..."

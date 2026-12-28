@@ -1,5 +1,5 @@
 {
-  "about": ["Data of the Creature Battle widget, version 2. The widget fetches this file and keeps a copy, so a change here reaches the game with no new version of the widget.","Saves hold the names of creatures and the keys of elements, moves (element and place in its list), charms and camp upgrades: add new ones freely at the end, but never rename, reorder or delete one.","CODE.md beside this file explains the fields and the code."],
+  "about": ["Data of the Where the Grove Ends widget, version 2. The widget fetches this file and keeps a copy, so a change here reaches the game with no new version of the widget.","Saves hold the names of creatures and the keys of elements, moves (element and place in its list), charms and camp upgrades: add new ones freely at the end, but never rename, reorder or delete one.","CODE.md beside this file explains the fields and the code."],
   "version": 2,
   "balance": {
     "teamSize": 6,

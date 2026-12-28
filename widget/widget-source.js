@@ -1,11 +1,11 @@
-/* CREATURE BATTLE: a creature-collecting roguelike as an iPhone widget, for the extra large size only (342 x 554 points).
+/* WHERE THE GROVE ENDS, WIDGET EDITION: a creature-collecting roguelike as an iPhone widget, for the extra large size only (342 x 554 points).
 This file is built from widget-source.js in the repository (see ART): there it has all its comments and spaces. Change it there, and build it with tools/build.mjs. CODE.md explains data, save and code. */
 // HOW IT WORKS: load() fetches game-data-2.json into ctx.state.data. use() turns it into the globals D, EL, ELS, KIND, MOVES.
 // render() sets the screen globals (s, r, me, foe, look ...) and calls the page of the current screen. Each tap runs one of the actions, which change the save.
 // THE SAVE and all its short keys are in CODE.md. They must stay, or people lose their progress.
 // NAMES: a and b attacker and target, el element, foe the opponent, me the leader (team[0]), mine true if the player strikes, o more props, w and h width and height, x room or value.
 // TAPS: a tap on no control would open the Claude app. So everything else is an idle() button, and all parts must touch without gaps or overlaps.
-const ART = "https://raw.githubusercontent.com/Arthaeris/Widget-Assets/main/creature-battle/", COLS = 5, ROWS = 4;
+const ART = "https://raw.githubusercontent.com/Arthaeris/Where-the-Grove-Ends/main/widget/", COLS = 5, ROWS = 4;
 
 // ---------- DATA
 let D = null, EL, ELS, KIND, MOVES, NORM;
@@ -543,7 +543,7 @@ const title = (h, a, b, color, key) => row(h, idle(a + ", " + b, 0, col(250, 1, 
 function homePage() {
   const n = s.lead, sign = (c, w, x, y) => tap(c, 0, ZStack({ align: "topLeading", width: w + EX, height: 222 }, at(x, y, VStack({ spacing: 0, width: 110, height: 42, cornerRadius: 10, background: CREAM, ...border("#5B3524") }, ink(c.name, 15, "bold"), soft(c.sub, 13, "semibold", { maxWidth: 102 })))));
   return page({ wood: false, tone: "#6BAA6E", node: ZStack({ align: "topLeading" }, pic("scenes/camp.jpg", W, H, { mode: "fill", label: "Your camp" }), company(s, s.up.pal ?? 0).map((n, i) => { const [x, y, d] = [[130, 196, 56], [246, 322, 88], [212, 398, 70]][i]; return [at(x + EX + d * 0.12, y + d * 0.86, Ellipse({ fill: "#00000033", width: d * 0.76, height: d * 0.17 })), at(x + EX, y, small({ n, hp: 1 }, d))]; })) },
-    title(52, "Creature Battle", s.runs ? count(s.runs, "run") + ", deepest realm " + s.top + (s.won ? ", " + count(s.won, "crown") : "") : "How deep will you get?", "#132B1C", cornerKey({ name: "Settings", action: "book", args: { to: "settings" } }, "gear-six")),
+    title(52, "Where the Grove Ends", s.runs ? count(s.runs, "run") + ", deepest realm " + s.top + (s.won ? ", " + count(s.won, "crown") : "") : "How deep will you get?", "#132B1C", cornerKey({ name: "Settings", action: "book", args: { to: "settings" } }, "gear-six")),
     row(222, sign(book("Camp", s.dust + " dust", "camp"), 132, 21 + EX, 176), idle("Path", 222), sign(book("Creatures", s.dex.length + " of " + Object.keys(KIND).length, "book"), 134, 7, 178)),
     row(140, tap({ ...book("Your starter", n, "hero") }, 0, ZStack({ align: "topLeading", width: 172 + EX, height: 140 }, at(28 + EX, 0, body(me, 136, "cutouts-right")))), idle("Meadow", 140)),
     row(54, tap(book(n, "level " + me.lv + ", bond " + bondText(n), "hero"), { leading: 8 + EX, top: 2, bottom: 4 }, HStack({ spacing: 6, padding: { horizontal: 10 }, ...shell({}, 190, 48) }, VStack({ align: "leading", spacing: 4, ...LEFT }, ink(n, 17, "bold"), pips(bondOf(s, n), D.balance.bondSteps.length, 9)), level(me), icon("caret-right", 14, { style: "bold" }))), idle("Meadow", 54)),
@@ -628,7 +628,7 @@ function entryPage() {
 // ---------- WITHOUT DATA, AND IN THE SMALLER SIZES (iOS offers them for each widget, but the game needs the room of the big one)
 const PLAIN = { ink: "#F6E2B8", woodTop: "#6E4A30", woodBottom: "#4C3020" };
 // a creature or an icon over 2 lines of text, and a button if there is one
-const note = (ctx, node, a, b, button) => VStack({ fullBleed: true, containerBackground: { linear: [PLAIN.woodTop, PLAIN.woodBottom] }, tint: RED, color: PLAIN.ink, design: "rounded", spacing: 0, padding: 8, ...FULL }, idle(a + ". " + b.join(". "), 0, VStack({ spacing: 4 }, node, t(a, ctx.family === "small" ? 15 : 20, "bold"), b.map(x => t(x, ctx.family === "small" ? 13 : 15, "semibold")))), button);
+const note = (ctx, node, a, b, button) => VStack({ fullBleed: true, containerBackground: { linear: [PLAIN.woodTop, PLAIN.woodBottom] }, tint: RED, color: PLAIN.ink, design: "rounded", spacing: 0, padding: 8, ...FULL }, idle(a + ". " + b.join(". "), 0, VStack({ spacing: 4 }, node, t(a, ctx.family === "small" ? 15 : 20, "bold", { lineLimit: 2, textAlign: "center", width: ctx.width - 40 }), b.map(x => t(x, ctx.family === "small" ? 13 : 15, "semibold")))), button);
 const PAGES = { menu: battlePage, map: mapPage, team: teamPage, member: cardPage, moves: movesPage, charms: charmsPage, forget: forgetPage, full: fullPage, path: pathPage, over: overPage, home: homePage, hero: heroPage, starter: starterPage, kit: kitPage, camp: campPage, backup: backupPage, book: bookPage, kin: kinPage, entry: entryPage };
 
 widget = {
@@ -648,9 +648,9 @@ widget = {
   },
   render(ctx) {
     look = PLAIN;
-    const known = ctx.state.data?.version === 2 && use(ctx.state.data), big = ctx.family === "extraLarge", size = ctx.height - (ctx.family === "small" ? 80 : ctx.family === "large" ? 132 : 112);
+    const known = ctx.state.data?.version === 2 && use(ctx.state.data), big = ctx.family === "extraLarge", size = ctx.height - (ctx.family === "small" ? 98 : ctx.family === "large" ? 132 : 112);
     s = known ? openSave(ctx.state.save) : null;
-    if (!big || !known) return note(ctx, known ? body({ n: s.lead, hp: 1 }, size) : icon("paw-print", big ? 120 : size * 0.6, { color: GOLD }), known ? "Creature Battle" : "Fetching the game",
+    if (!big || !known) return note(ctx, known ? body({ n: s.lead, hp: 1 }, size) : icon("paw-print", big ? 120 : size * 0.6, { color: GOLD }), known ? (ctx.family === "small" ? "Where the\nGrove Ends" : "Where the Grove Ends") : "Fetching the game",
       !known ? ["Needs internet once"] : ctx.family === "small" ? ["Tallest size only"] : ["Made for the tallest widget size", count(s.dex.length, "creature") + ", deepest realm " + s.top, ctx.family === "large" ? count(s.runs, "run") + " played, " + s.dust + " dust" : null].filter(Boolean),
       big ? Button({ action: "refetch", label: "Try again" }, ZStack({ ...WIDE, padding: { horizontal: 8, bottom: 8 } }, box(302, 48, RED, {}, t("Try again", 17, "bold", WHITE)))) : null);
     r = s.run; W = ctx.width; H = ctx.height; EX = (W - 342) / 2; scene = r?.el || (["kin", "entry"].includes(s.view) ? s.at : ["hero", "starter", "kit"].includes(s.view) ? KIND[s.lead].el : "nature"); look = D.realms[scene];
