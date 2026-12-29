@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { V, clamp, mix, step } from './world/field.js';
 const a = V(), b = V(), c = V(), d = V(), q = new THREE.Quaternion(), soft = (k, dt) => 1 - Math.exp(-k * dt);
-export const NEAR = 4.5, FAR = 26, STEPS = [8, 13, 20];
+export const NEAR = 4.5, FAR = 26, STEPS = [8, 13, 20], WIDE = 0.68, LENS = 0.88;
 export class Eye {
   constructor(field) {
     this.field = field; this.eye = new THREE.PerspectiveCamera(52, 1, 0.1, 400); this.up = V(0, 1, 0); this.ahead = V(0, 0, -1); this.at = V(); this.lead = V(); this.walls = []; this.shake = 0; this.fresh = true; this.wish = { fov: 52, room: 1 };
@@ -27,13 +27,13 @@ export class Eye {
     let want = 0; if (m.speed > 1.5 && this.rest > 1.3 && I) { b.copy(m.ahead).addScaledVector(this.up, -m.ahead.dot(this.up)); if (b.lengthSq() > 0.01) { b.normalize(); c.crossVectors(this.ahead, b); const s = Math.atan2(c.dot(this.up), this.ahead.dot(b)), w = Math.abs(s); if (w < 2.4 && w > 0.06) want = Math.sign(s) * Math.min(1.05, w * 1.1) * step(0, 1, (this.rest - 1.3) / 1.2) * clamp(m.speed / 6) * (1 - step(1.7, 2.4, w)); } }
     this.spin += (want - this.spin) * soft(want ? 3.2 : 9, dt); if (Math.abs(this.spin) > 1e-4) this.turn(this.spin * dt);
     // farther away means a little steeper; the thumb adds to that, and running a long while lets it go again
-    this.dist *= Math.pow(this.zoom / this.dist, this.fresh ? 1 : soft(9, dt)); const far = step(NEAR, FAR, this.dist); this.base = mix(0.3, 0.74, far); this.tilt = clamp(this.tilt + py, 0.04 - this.base, 1.36 - this.base); if (this.rest > 4 && m.speed > 2) this.tilt *= Math.exp(-dt * 0.5); this.pitch = this.base + this.tilt;
-    const fast = clamp(m.speed / 6.2); this.eye.fov += (this.wish.fov + 2.5 * fast * (m.ground ? 1 : 0.6) - this.eye.fov) * (this.fresh ? 1 : soft(3, dt));
+    this.dist *= Math.pow(this.zoom / this.dist, this.fresh ? 1 : soft(9, dt)); const far = step(NEAR, FAR, this.dist); this.base = mix(0.2, 0.66, far); this.tilt = clamp(this.tilt + py, 0.04 - this.base, 1.36 - this.base); if (this.rest > 4 && m.speed > 2) this.tilt *= Math.exp(-dt * 0.5); this.pitch = this.base + this.tilt;
+    const fast = clamp(m.speed / 6.2); this.eye.fov += (this.wish.fov * LENS + 2.5 * fast * (m.ground ? 1 : 0.6) - this.eye.fov) * (this.fresh ? 1 : soft(3, dt));
     // what it looks at: the runner, a little ahead of a run. Jumps are followed gently, so the picture does not bounce
     c.copy(m.v).addScaledVector(this.up, -m.v.dot(this.up)).clampLength(0, 7).multiplyScalar(0.13); this.lead.lerp(c, this.fresh ? 1 : soft(2.6, dt)); a.copy(m.p).addScaledVector(this.up, 0.75);
     if (this.fresh || a.distanceToSquared(this.at) > 400) this.at.copy(a); else { d.copy(a).sub(this.at); const h = d.dot(this.up); d.addScaledVector(this.up, -h); this.at.addScaledVector(d, soft(15, dt)).addScaledVector(this.up, h * soft(m.ground ? 11 : h < -1.2 ? 12 : 4.5, dt)); }
     // room: rock and the thickest trunks push it nearer at once, and it goes back slowly
-    b.copy(this.ahead).multiplyScalar(-Math.cos(this.pitch)).addScaledVector(this.up, Math.sin(this.pitch)); const most = this.dist * this.wish.room; let free = this.field.clear(this.at, b, most, 0.42); for (const w of this.walls) free = Math.min(free, this.behind(w, b, free)); if (free < this.now - 0.02) { this.now += (free - this.now) * (this.fresh ? 1 : soft(20, dt)); this.held = 0.35; } else if (free >= most - 0.05 && this.held <= 0) this.now += (free - this.now) * (this.fresh ? 1 : soft(6, dt)); else { this.held -= dt; if (this.held <= 0) this.now += (free - this.now) * soft(2.2, dt); }
+    b.copy(this.ahead).multiplyScalar(-Math.cos(this.pitch)).addScaledVector(this.up, Math.sin(this.pitch)); const most = this.dist * this.wish.room * WIDE; let free = this.field.clear(this.at, b, most, 0.42); for (const w of this.walls) free = Math.min(free, this.behind(w, b, free)); if (free < this.now - 0.02) { this.now += (free - this.now) * (this.fresh ? 1 : soft(20, dt)); this.held = 0.35; } else if (free >= most - 0.05 && this.held <= 0) this.now += (free - this.now) * (this.fresh ? 1 : soft(6, dt)); else { this.held -= dt; if (this.held <= 0) this.now += (free - this.now) * soft(2.2, dt); }
     if (this.fresh) this.now = free; this.place(b, dt); this.fresh = false;
   }
   // how far one gets before a thick trunk w = { p, up, r, high }

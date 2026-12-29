@@ -55,5 +55,6 @@ The rules (elements, moves, damage, levels, evolution) come from `../game/js/rul
 ## The grove (starter island), since 29 December
 - `js/realms/grove.js`: the shape (radius 19), ways, roots, tunnel, islands. `js/realms/grove-play.js`: plants, three dew bells, guard, chests, talkers, wild creatures, the blossom at the end.
 - Levels are built one after the other. The hollow world comes next.
+- The screen is always wide (`js/view.js`). Held upright, the whole stage is turned by a quarter. Sizes and finger places come from `view`, `spot(e)` and `box(el)`, never from window. Overlays go into `stage()`, safe areas are `--sat --sar --sab --sal`.
 - Eye (`js/camera.js`): never moves by itself while one stands still. Zoom 4.5 to 26, saved in `save.set.zoom`. Plants in the way fade as a whole (`flora.js`, `aGone`).
 - Speech (`js/hud.js`): the Talk button goes on (`H.next`). `say` is for short notes that go away by themselves.

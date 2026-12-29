@@ -6,13 +6,14 @@ import { el, icon, button, css, hue, badge } from '../battle/hud.js';
 import { TONE } from '../battle/show-moves.js';
 import { portrait } from './portrait.js';
 import { notesOf } from './notes.js';
+import { stage } from '../view.js';
 let root = null, stack = [], done = null, before = '', hint = null;
 const big1 = (s) => s[0].toUpperCase() + s.slice(1), tint = (e, k = 26) => 'color-mix(in srgb, ' + TONE[e].c + ' ' + k + '%, #fff)', state = () => JSON.stringify([save.team, save.camp, save.bag]);
 const TABS = [['team', 'paw-print', 'Team'], ['camp', 'campfire', 'Camp'], ['bag', 'backpack', 'Bag']], PAGES = { team: teamPage, camp: campPage, bag: bagPage, creature: creaturePage };
 
 export async function openScreen(name, ctx = {}) {
   await ready(); css('battle.css'); css('screens.css'); if (root) { go(name, ctx); return new Promise((r) => { const was = done; done = (x) => { was?.(x); r(x); }; }); }
-  before = state(); root = el('div', 'scr'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); for (const n of ['pointerdown', 'pointermove', 'touchstart', 'touchmove']) root.addEventListener(n, (e) => e.stopPropagation(), { passive: true }); document.body.append(root); root.keys = (e) => { if (e.key === 'Escape') back(); }; addEventListener('keydown', root.keys); stack = [[name, ctx]]; draw('in'); return new Promise((r) => { done = r; });
+  before = state(); root = el('div', 'scr'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); for (const n of ['pointerdown', 'pointermove', 'touchstart', 'touchmove']) root.addEventListener(n, (e) => e.stopPropagation(), { passive: true }); stage().append(root); root.keys = (e) => { if (e.key === 'Escape') back(); }; addEventListener('keydown', root.keys); stack = [[name, ctx]]; draw('in'); return new Promise((r) => { done = r; });
 }
 export function closeScreen() { if (!root) return; const r = root, f = done; root = null; done = null; stack = []; removeEventListener('keydown', r.keys); store(); r.classList.add('gone'); setTimeout(() => r.remove(), 260); f?.({ changed: before !== state() }); }
 export const isOpen = () => !!root;
@@ -96,7 +97,7 @@ function bagPage() {
 // ---------- A NEW FRIEND, AND A FULL TEAM
 export async function welcome(m) {
   await ready(); css('battle.css'); css('screens.css'); return new Promise((r) => {
-    const own = !root; if (own) { root = el('div', 'scr clear'); document.body.append(root); } const host = root, end = (x) => { store(); if (own) { root = null; host.classList.add('gone'); setTimeout(() => host.remove(), 260); } else shut(); r(x); };
+    const own = !root; if (own) { root = el('div', 'scr clear'); stage().append(root); } const host = root, end = (x) => { store(); if (own) { root = null; host.classList.add('gone'); setTimeout(() => host.remove(), 260); } else shut(); r(x); };
     const s = sheet('Your team is full', el('div', 's-meet', small(m, 100), el('p', '', m.n + ' wants to come along. Who goes to the camp and waits there?')), ...save.team.map((x, i) => line(small(x), x.n, 'Level ' + x.lv, i ? '' : 'Leads', () => { replace(m, i); end({ to: 'team', sent: x }); })), button('s-big plain', m.n + ' goes to the camp', () => { join(m); end({ to: 'camp', sent: null }); }, icon('campfire', 20), m.n + ' goes to the camp')); s.dataset.must = 1;
   });
 }

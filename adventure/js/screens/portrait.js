@@ -1,6 +1,7 @@
 // LIVING PORTRAITS. One small renderer for all of them: it draws each creature in turn and copies the picture into the canvas on the page.
 // (An iPhone allows few WebGL contexts. This is the only one besides that of the world, it is made once and kept.)
 import * as THREE from 'three';
+import { view, box, spot } from '../view.js';
 import { pose } from '../../../game/creatures/src/creatures/species.js';
 import { makeCreature, requestKit } from '../../../game/creatures/src/creatures/kit.js';
 let gl = null, scene, eye, size = 0, running = false, last = 0, turn = 0; const live = new Set();
@@ -14,7 +15,7 @@ export function portrait(name, px, o = {}) {
   const c = document.createElement('canvas'), k = Math.min(2.5, devicePixelRatio || 1); c.width = c.height = Math.round(px * k); c.style.width = c.style.height = px + 'px'; c.className = 'portrait'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', name);
   const p = { c, name, yaw: 0.5, act: '', spin: 0, seed: Math.random() * 9, blink: 1 + Math.random() * 3, seen: false, big: px > 200, ...o, t: 0, body: null, two: c.getContext('2d') }; live.add(p);
   c.poke = () => { p.act = 'yes'; p.hold = 0.85; const s = p.body?.st; if (s) { s.pt = 0; s.posing = null; } };
-  if (o.turnable) { c.style.touchAction = 'pan-y'; let x = null, moved = 0; c.addEventListener('pointerdown', (e) => { x = e.clientX; moved = 0; c.setPointerCapture?.(e.pointerId); }); c.addEventListener('pointermove', (e) => { if (x === null) return; const d = e.clientX - x; x = e.clientX; moved += Math.abs(d); p.yaw += d * 0.012; p.spin = d * 0.7; }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { if (x !== null && moved < 6) c.poke(); x = null; }); }
+  if (o.turnable) { c.style.touchAction = 'none'; let x = null, moved = 0; c.addEventListener('pointerdown', (e) => { x = spot(e)[0]; moved = 0; c.setPointerCapture?.(e.pointerId); }); c.addEventListener('pointermove', (e) => { if (x === null) return; const X = spot(e)[0], d = X - x; x = X; moved += Math.abs(d); p.yaw += d * 0.012; p.spin = d * 0.7; }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { if (x !== null && moved < 6) c.poke(); x = null; }); }
   requestKit(name.toLowerCase()); if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } return c;
 }
 function free(p) { live.delete(p); if (p.body) { p.body.root.removeFromParent(); p.body.free(); p.body = null; } }
@@ -24,7 +25,7 @@ function loop(now) {
 }
 // draws the large ones each time, and a few of the small ones in turn. all: every one (for tests)
 export function step(dt, all = false) {
-  wake(); const list = [...live].filter((p) => p.c.isConnected && !document.hidden); for (const p of list) p.t += dt; const near = list.filter((p) => { const r = p.c.getBoundingClientRect(); return r.bottom > -40 && r.top < innerHeight + 40; }); if (!near.length) return;
+  wake(); const list = [...live].filter((p) => p.c.isConnected && !document.hidden); for (const p of list) p.t += dt; const near = list.filter((p) => { const r = box(p.c); return r.bottom > -40 && r.top < view.h + 40; }); if (!near.length) return;
   const small = near.filter((p) => !p.big), n = all ? small.length : Math.min(small.length, 4), due = near.filter((p) => p.big); for (let i = 0; i < n; i++) due.push(small[(turn + i) % small.length]); turn += n; for (const p of due) draw(p);
 }
 function draw(p) {

@@ -1,4 +1,5 @@
 // WHAT LIES OVER A FIGHT: the two plates, the line of text, the moves, small sheets, and the numbers that jump out. All of it follows the clock of the fight
+import { view, stage } from '../view.js';
 import { TONE } from './show-moves.js';
 import { save, has, thing, values, gearOf } from '../save.js';
 export const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); return e; };
@@ -14,7 +15,7 @@ export { badge };
 export class Hud {
   constructor(clock, project) {
     css('battle.css'); this.clock = clock; this.project = project; this.pops = []; this.busy = true;
-    this.root = el('div', 'fight'); this.root.setAttribute('role', 'region'); this.root.setAttribute('aria-label', 'Fight'); this.veil = el('div', 'f-dim'); this.light = el('div', 'f-flash'); this.field = el('div', 'f-field'); this.top = el('div', 'f-top'); this.low = el('div', 'f-low'); this.talk = el('div', 'f-talk'); this.talk.setAttribute('role', 'status'); this.panel = el('div', 'f-panel'); this.mine = el('div', 'f-mine'); this.low.append(this.mine, this.talk, this.panel); this.root.append(this.veil, this.light, this.field, this.top, this.low); document.body.append(this.root);
+    this.root = el('div', 'fight'); this.root.setAttribute('role', 'region'); this.root.setAttribute('aria-label', 'Fight'); this.veil = el('div', 'f-dim'); this.light = el('div', 'f-flash'); this.field = el('div', 'f-field'); this.top = el('div', 'f-top'); this.low = el('div', 'f-low'); this.talk = el('div', 'f-talk'); this.talk.setAttribute('role', 'status'); this.panel = el('div', 'f-panel'); this.mine = el('div', 'f-mine'); this.top.append(this.mine); this.low.append(this.talk, this.panel); this.root.append(this.veil, this.light, this.field, this.top, this.low); stage().append(this.root);
     // a finger on the picture makes it all run faster
     this.hold = false; this.hurry = false; this.press = (e) => { if (this.busy && !e.target.closest('button')) { this.hold = this.hurry = true; } }; this.lift = () => { this.hold = false; }; this.root.addEventListener('pointerdown', this.press); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, this.lift);
     this.plates = {}; this.dark = 0;
@@ -25,7 +26,7 @@ export class Hud {
     if (o.boss) { for (const x of o.marks) { const n = el('b', 'notch'); n.style.left = x * 100 + '%'; bars.append(n); } }
     P.box = el('div', 'f-plate f-' + who + (o.boss ? ' f-boss' : ''), el('div', 'f-row', P.badge, el('span', 'f-names', P.name, o.title ? el('em', '', o.title) : null), P.lv), bars, el('div', 'f-row small', P.sick, P.steps, who === 'me' ? P.num : o.pips ? el('span', 'f-pips', ...Array.from({ length: o.pips[1] }, (_, i) => el('i', i < o.pips[0] ? 'on' : ''))) : null));
     if (who === 'me') { P.xp = el('i', 'fill'); P.box.append(el('div', 'f-xp', P.xp)); }
-    this.plates[who]?.box.remove(); this.plates[who] = P; (who === 'me' ? this.mine : this.top).append(P.box); this.refresh(who, m); P.box.classList.add('in'); return P;
+    this.plates[who]?.box.remove(); this.plates[who] = P; who === 'me' ? this.mine.append(P.box) : this.top.append(P.box); this.refresh(who, m); P.box.classList.add('in'); return P;
   }
   refresh(who, m) {
     const P = this.plates[who]; if (!P) return; if (m) Object.assign(P.m, m); const x = P.m; P.name.textContent = x.n; P.lv.textContent = 'Lv ' + x.lv; const i = ILLNESS[x.st]; P.sick.replaceChildren(...(i ? [icon(i[0], 13), i[2]] : [])); P.sick.style.background = i?.[1] ?? 'transparent'; P.sick.hidden = !i;
@@ -50,9 +51,9 @@ export class Hud {
   flash(c, a) { this.bright = a; this.light.style.background = c; }
   title(big, small) { const e = el('div', 'f-title', el('strong', '', big), el('span', '', small)); this.field.append(e); return () => { e.classList.add('gone'); setTimeout(() => e.remove(), 500); }; }
   tick(dt) {
-    if (this.pops.length) this.roof = this.top.getBoundingClientRect().bottom + 6;
+    if (this.pops.length) this.roof = 8;
     this.clock.rate = this.busy && (this.hold || this.hurry) ? 2.6 : 1; if (this.bright > 0) { this.bright = Math.max(0, this.bright - dt * 2.6); this.light.style.opacity = this.bright; }
-    for (const o of this.pops) { o.t += dt; const k = o.t / o.long; if (k >= 1) { o.e.remove(); continue; } const at = this.project(o.p), s = k < 0.12 ? 0.3 + k / 0.12 * 1.05 : k < 0.24 ? 1.35 - (k - 0.12) / 0.12 * 0.35 : 1, y = -26 - 34 * (1 - (1 - k) ** 2) - (k > 0.75 ? (k - 0.75) * 80 : 0), half = Math.min(innerWidth / 2 - 8, (o.wide ??= o.e.offsetWidth) * Math.max(1, s) / 2 + 6), x = Math.max(half, Math.min(innerWidth - half, at.x + o.x)); o.e.style.transform = 'translate(' + x + 'px,' + Math.max(this.roof + (kindBig(o)), at.y + y) + 'px) translate(-50%,-50%) scale(' + s + ')'; o.e.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
+    for (const o of this.pops) { o.t += dt; const k = o.t / o.long; if (k >= 1) { o.e.remove(); continue; } const at = this.project(o.p), s = k < 0.12 ? 0.3 + k / 0.12 * 1.05 : k < 0.24 ? 1.35 - (k - 0.12) / 0.12 * 0.35 : 1, y = -26 - 34 * (1 - (1 - k) ** 2) - (k > 0.75 ? (k - 0.75) * 80 : 0), half = Math.min(view.w / 2 - 8, (o.wide ??= o.e.offsetWidth) * Math.max(1, s) / 2 + 6), x = Math.max(half, Math.min(view.w - half, at.x + o.x)); o.e.style.transform = 'translate(' + x + 'px,' + Math.max(this.roof + (kindBig(o)), at.y + y) + 'px) translate(-50%,-50%) scale(' + s + ')'; o.e.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
     this.pops = this.pops.filter((o) => o.t < o.long);
   }
   // ---------- the choice. Gives back {move: i} | {treat: id} | {swap: i} | {food: id} | {run: true}

@@ -1,5 +1,6 @@
 // A FIGHT, right where one met. fight(world, opts) moves the two to their places, takes the eye, and gives all of it back when it is over.
 // A round plays out by itself: the only thing to tap is what to do next. See README at the end of this file for the options
+import { view } from '../view.js';
 import * as THREE from 'three';
 import { requestKit } from '../../../game/creatures/src/creatures/kit.js';
 import { CREATURE_UNIFORMS } from '../../../game/creatures/src/creatures/sculpt.js';
@@ -9,7 +10,7 @@ import { ShowFx } from './show-fx.js';
 import { Show, TONE } from './show.js';
 import { Hud } from './hud.js';
 import { makeRun, arm, notes, clean, odds, mood, grow, rest, sideOfFoe, sideOfMine } from './rules.js';
-const pick = (l) => l[Math.floor(Math.random() * l.length)], SIDE = 0.32, HIGH = 0.46;
+const pick = (l) => l[Math.floor(Math.random() * l.length)], SIDE = 0.82, HIGH = 0.3;
 const ANGER = [['is getting serious!', 'gives up on being polite!', 'stands taller than before!'], ['will not fall today!', 'holds nothing back now!', 'shakes the ground!']];
 let going = false; export const fighting = () => going;
 
@@ -19,7 +20,7 @@ export async function fight(world, o) {
 }
 async function play(world, o) {
   await ready(); const foe = o.foe.mv?.length ? o.foe : wild(o.foe.n, o.foe.lv ?? 5), boss = o.boss ? { need: 3, ...o.boss, wins: save.boss[o.boss.id]?.wins ?? o.boss.wins ?? 0 } : null, run = makeRun(foe, { boss, el: o.el }); if (save.seen && !save.seen.includes(foe.n)) save.seen.push(foe.n); meetKits(foe);
-  const clock = new Clock(), fx = new ShowFx(world.scene), v = V(), hud = new Hud(clock, (p) => { v.copy(p).project(world.eye); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight }; }), cam = new Camera(world, clock), show = new Show(world, clock, fx, cam, hud), R = { world, clock, fx, hud, cam, show, run, foe, boss, o, phase: 0, marks: boss ? (boss.wins > 0 ? [0.66, 0.33] : [0.5]) : [], own: new Map(), shy: new Map(), get guests() { return new Set(this.beings.values()); }, extra: [], tries: 0, since: 0 };
+  const clock = new Clock(), fx = new ShowFx(world.scene), v = V(), hud = new Hud(clock, (p) => { v.copy(p).project(world.eye); return { x: (v.x * 0.5 + 0.5) * view.w, y: (0.5 - v.y * 0.5) * view.h }; }), cam = new Camera(world, clock), show = new Show(world, clock, fx, cam, hud), R = { world, clock, fx, hud, cam, show, run, foe, boss, o, phase: 0, marks: boss ? (boss.wins > 0 ? [0.66, 0.33] : [0.5]) : [], own: new Map(), shy: new Map(), get guests() { return new Set(this.beings.values()); }, extra: [], tries: 0, since: 0 };
   run.used = new Set([run.team[0]]); world.hush?.(true); if (o.debug) globalThis.F = R;
   // who is who. The leader of the team may be worn out: then the next one steps in
   const pals = [...(o.pals ?? [])], beings = new Map([[save.team[0], o.me]]); for (const m of save.team.slice(1)) { const i = pals.findIndex((b) => b.m === m || b.name === m.n); if (i >= 0) beings.set(m, pals.splice(i, 1)[0]); } R.beings = beings; for (const b of [o.me, ...(o.pals ?? [])]) if (!b.home0) b.shown = 1;
@@ -47,12 +48,13 @@ async function bring(R, m) { if (R.beings.get(m)) return R.actor(m); const s = R
 function shots(R) {
   const { cam, hud } = R, ball = (a) => ({ p: a.chest(), r: a.w * 0.95, rh: a.h * 0.56 }), low = parseFloat(getComputedStyle(hud.low).bottom) || 10, top = parseFloat(getComputedStyle(hud.top).top) || 10;
   // the part of the picture that is free: between the plate of the foe and the buttons
-  cam.region = { x0: -0.9, x1: 0.84, y0: Math.min(-0.05, -1 + (2 * (low + (innerHeight < 700 ? 262 : 292))) / innerHeight), y1: 1 - (2 * (top + (R.boss ? 96 : 40))) / innerHeight };
+  // while one chooses, the buttons take the lower third. While something happens, only the line of text
+  const room = (px) => ({ x0: R.boss ? -0.62 : -0.5, x1: R.boss ? 0.46 : 0.5, y0: Math.min(0, -1 + (2 * (low + px)) / view.h), y1: 1 - (2 * (top + (R.boss ? 40 : 16))) / view.h }); Object.defineProperty(cam, 'region', { get: () => room(70), configurable: true });
   const still = (p, q2) => ({ p: p.clone(), ...q2 }), home = (a) => ({ p: V().copy(a.home.p).addScaledVector(a.home.up, a.h * 0.52), r: a.w * 0.95, rh: a.h * 0.58 }); void still;
   cam.around = (list, turn, high, { fill = 1, fov = 46, region = cam.region } = {}) => { const c = { x: (region.x0 + region.x1) / 2, y: (region.y0 + region.y1) / 2 }, w = ((region.x1 - region.x0) / 2) * fill, h = ((region.y1 - region.y0) / 2) * fill; return cam.frame(list.map(ball), turn, high, { fov, region: { x0: c.x - w, x1: c.x + w, y0: c.y - h, y1: c.y + h } }); };
   const front = (a) => (a === R.show.foe ? 0 : Math.PI), solo = (a, f) => { f.solo = a; return f; };
   cam.shots = {
-    base: (t) => cam.frame([home(R.show.me), home(R.show.foe)], SIDE + Math.sin(t * 0.23) * 0.05, HIGH + Math.sin(t * 0.31) * 0.025, { fov: 50 }),
+    base: (t) => cam.frame([home(R.show.me), home(R.show.foe)], SIDE + Math.sin(t * 0.23) * 0.05, HIGH + Math.sin(t * 0.31) * 0.025, { fov: 46, region: room(122) }),
     // for the great moves: further round, so that one sees the way between the two
     show: (a, b, kind) => (t) => { const up = ['rain', 'bolt', 'coil', 'eclipse', 'pillar', 'eruption', 'slam'].includes(kind), L = [home(a), home(b)]; if (up) L.push({ p: V().copy(b.home.p).addScaledVector(b.home.up, b.h + 0.9), r: 0.3, rh: 0.3 }); return cam.frame(L, (a === R.show.me ? 0.6 : 0.3) + Math.sin(t * 0.4) * 0.05, up ? 0.2 : 0.3, { fov: 50 }); },
     // the face of one, from the front and a little from the side
