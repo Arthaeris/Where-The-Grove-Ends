@@ -60,4 +60,4 @@ The rules (elements, moves, damage, levels, evolution) come from `../game/js/rul
 - Speech (`js/hud.js`): the Talk button goes on (`H.next`). `say` is for short notes that go away by themselves.
 - No followers. `game.swapTo()` puts the next in the team (or the one tapped) in the leader's place at once; bodies wait in `bench`. In a fight a swap takes the turn, one item each turn is free.
 - Paving is painted only on ground one walks on (`home.paint`): never on roots, bows, roofs or islands. Plants do not react to feet.
-- Jumps: every number is in `js/feel.js`. `?jumps` is the test with eight feels. NOT DECIDED yet, `now` is still in the game.
+- Jumps: every number is in `js/feel.js`. `?jumps` is the test with eight feels. Chosen: `spring` (first jump 2.3 high, second up to 5.2 in all). Single ledges above 2 need the second jump.
