@@ -55,7 +55,7 @@ export function findPlace(world, mid, from, to, long, side) {
     bad += Math.abs(V().copy(A.p).sub(B.p).dot(U)) * 0.5;
     // where the eye will be: over ground that is not too high, and with nothing big in between
     const R = V().crossVectors(F, U), E = V().copy(M0).addScaledVector(F, -Math.cos(side) * 7.5).addScaledVector(R, Math.sin(side) * 7.5).addScaledVector(U, 3), ge = world.drop(E, U), high = V().copy(E).sub(ge.p).dot(ge.up); if (high < 1) bad += (1 - high) * 1.5;
-    if (world.field?.clear) { const t = V().copy(M0).addScaledVector(U, 1), dir = V().copy(E).sub(t), l = dir.length(); try { const f = world.field.clear(t, dir.divideScalar(l), l, 0.3); bad += Math.max(0, 1 - f / l) * 5; } catch { /* another kind of field */ } }
+    if (world.field?.clear) for (const [c, much] of [[M0, 5], [A.p, 6], [B.p, 6]]) { const t = V().copy(c).addScaledVector(U, 0.8), dir = V().copy(E).sub(t), l = dir.length(); try { const f = world.field.clear(t, dir.divideScalar(l), l, 0.25); bad += Math.max(0, 1 - f / l) * much; } catch { /* another kind of field */ } }
     for (const o of world.solids ?? []) { if (o.off || !o.p) continue; for (const g of [A, B]) bad += Math.max(0, ((o.high ?? 2) > 2.2 ? 1.9 : 1.1) - o.p.distanceTo(g.p) + (o.r ?? 0.4)) * 1.2; a.copy(E).sub(M0); const k = clamp(b.copy(o.p).sub(M0).dot(a) / a.lengthSq()), dist = b.copy(M0).addScaledVector(a, k).distanceTo(o.p); bad += Math.max(0, ((o.high ?? 2) > 2.2 ? 2.1 : 1) + (o.r ?? 0.4) - dist) * 0.6; }
     if (!best || bad < best.bad) best = { bad, me: A, foe: B, up: U, F, mid: M0.clone() };
   }

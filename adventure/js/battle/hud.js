@@ -1,12 +1,13 @@
 // WHAT LIES OVER A FIGHT: the two plates, the line of text, the moves, small sheets, and the numbers that jump out. All of it follows the clock of the fight
 import { view, stage } from '../view.js';
 import { TONE } from './show-moves.js';
+import { ring } from '../hud.js';
 import { save, has, thing, values, gearOf } from '../save.js';
 export const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); return e; };
 export const icon = (name, size = 20, bold = false) => { const d = ICONS[name] ?? ICONS.circle, s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<path fill="currentColor" d="' + ((bold && d[1]) || d[0]) + '"/>'; return s; };
 export const button = (cls, label, f, ...kids) => { const b = el('button', cls, ...kids); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.addEventListener('click', (e) => { e.stopPropagation(); if (!b.disabled) f(b); }); return b; };
 export const css = (name) => { const href = new URL('../../css/' + name, import.meta.url).href; if ([...document.styleSheets].some((s) => s.href?.split('?')[0] === href) || document.querySelector('link[data-css="' + name + '"]')) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.css = name; document.head.append(l); };
-export const hue = (k) => (k > 0.5 ? '#37b45a' : k > 0.22 ? '#f0a81e' : '#e2463c');
+export const hue = (k) => (k > 0.5 ? '#7df0b0' : k > 0.22 ? '#ffcf6a' : '#ff7d68');
 export const ILLNESS = { burnt: ['fire', '#e8551a', 'Burning'], numb: ['lightning', '#b88a00', 'Numb'], asleep: ['moon', '#7a5fc0', 'Asleep'] };
 const STEP = { atk: ['sword', 'Attack'], def: ['shield', 'Defence'], spd: ['sneaker-move', 'Speed'], aim: ['eye', 'Aim'] };
 const badge = (e, size = 26) => { const b = el('span', 'f-el', icon(EL[e].icon, size * 0.62)); b.style.background = TONE[e].dark; b.style.width = b.style.height = size + 'px'; return b; };
@@ -22,9 +23,9 @@ export class Hud {
   }
   // ---------- plates
   plate(who, m, o = {}) {
-    const P = { m: { ...m }, o }, k = KIND[m.n], bars = el('div', 'f-bar'), ghost = el('i', 'ghost'), fill = el('i', 'fill'); bars.append(ghost, fill); P.fill = fill; P.ghost = ghost; P.num = el('span', 'f-num'); P.sick = el('span', 'f-sick'); P.lv = el('span', 'f-lv'); P.name = el('strong', '', m.n); P.steps = el('span', 'f-steps'); P.badge = badge(k.el, o.boss ? 30 : 26); P.seen = m.hp; P.trail = m.hp;
+    const P = { m: { ...m }, o }, k = KIND[m.n], bars = el('div', 'f-bar'), ghost = el('i', 'ghost'), fill = el('i', 'fill'); bars.append(ghost, fill); P.fill = fill; P.ghost = ghost; P.num = el('span', 'f-num'); P.sick = el('span', 'f-sick'); P.lv = el('span', 'f-lv'); P.name = el('strong', '', m.n); P.steps = el('span', 'f-steps'); P.badge = el('span', 'f-kind', icon(EL[k.el].icon, o.boss ? 24 : 20)); P.badge.style.color = TONE[k.el].c; P.seen = m.hp; P.trail = m.hp;
     if (o.boss) { for (const x of o.marks) { const n = el('b', 'notch'); n.style.left = x * 100 + '%'; bars.append(n); } }
-    P.box = el('div', 'f-plate f-' + who + (o.boss ? ' f-boss' : ''), el('div', 'f-row', P.badge, el('span', 'f-names', P.name, o.title ? el('em', '', o.title) : null), P.lv), bars, el('div', 'f-row small', P.sick, P.steps, who === 'me' ? P.num : o.pips ? el('span', 'f-pips', ...Array.from({ length: o.pips[1] }, (_, i) => el('i', i < o.pips[0] ? 'on' : ''))) : null));
+    P.box = el('div', 'f-plate f-' + who + (o.boss ? ' f-boss' : ''), el('div', 'f-row', P.badge, P.name, P.lv, who === 'me' ? P.num : null, o.pips ? el('span', 'f-pips', ...Array.from({ length: o.pips[1] }, (_, i) => el('i', i < o.pips[0] ? 'on' : ''))) : null), bars, el('div', 'f-row small', P.sick, P.steps));
     if (who === 'me') { P.xp = el('i', 'fill'); P.box.append(el('div', 'f-xp', P.xp)); }
     this.plates[who]?.box.remove(); this.plates[who] = P; who === 'me' ? this.mine.append(P.box) : this.top.append(P.box); this.refresh(who, m); P.box.classList.add('in'); return P;
   }
@@ -43,7 +44,7 @@ export class Hud {
   // ---------- text. It stands long enough to be read, and then all goes on by itself
   async say(text, stay = 0.45, tone = '') { this.hurry = this.hold; this.talk.className = 'f-talk on ' + tone; const a = el('span', '', ''), b = el('span', 'ahead', text); this.talk.replaceChildren(a, b); await this.clock.during(Math.min(0.45, text.length / 85), (k) => { const i = Math.round(text.length * k); a.textContent = text.slice(0, i); b.textContent = text.slice(i); }); if (stay) await this.clock.wait(stay + text.length * 0.0075); }
   hush() { this.talk.classList.remove('on'); }
-  pop(p, text, kind = '') { const e = el('div', 'f-pop ' + kind, text); this.field.append(e); this.pops.push({ e, p: p.clone(), t: 0, x: (Math.random() - 0.5) * 34, long: kind.includes('word') ? 1.25 : 1.05 }); }
+  pop(p, text, kind = '') { const e = el('div', 'f-pop ' + kind, text); this.field.append(e); this.pops.push({ e, p: p.clone(), t: 0, x: (Math.random() - 0.5) * 34, word: kind.includes('word'), long: kind.includes('word') ? 1.25 : 1.05 }); }
   // hearts over the head of the one who decides
   heart(i, on) { if (!this.hearts_) { this.hearts_ = el('div', 'f-hearts', ...[0, 1, 2].map(() => el('i', '', icon('heart', 34)))); this.field.append(this.hearts_); } const h = this.hearts_.children[i]; h.className = on ? 'on' : 'off'; }
   hearts() { this.hearts_?.remove(); this.hearts_ = null; }
@@ -53,21 +54,21 @@ export class Hud {
   tick(dt) {
     if (this.pops.length) this.roof = 8;
     this.clock.rate = this.busy && (this.hold || this.hurry) ? 2.6 : 1; if (this.bright > 0) { this.bright = Math.max(0, this.bright - dt * 2.6); this.light.style.opacity = this.bright; }
-    for (const o of this.pops) { o.t += dt; const k = o.t / o.long; if (k >= 1) { o.e.remove(); continue; } const at = this.project(o.p), s = k < 0.12 ? 0.3 + k / 0.12 * 1.05 : k < 0.24 ? 1.35 - (k - 0.12) / 0.12 * 0.35 : 1, y = -26 - 34 * (1 - (1 - k) ** 2) - (k > 0.75 ? (k - 0.75) * 80 : 0), half = Math.min(view.w / 2 - 8, (o.wide ??= o.e.offsetWidth) * Math.max(1, s) / 2 + 6), x = Math.max(half, Math.min(view.w - half, at.x + o.x)); o.e.style.transform = 'translate(' + x + 'px,' + Math.max(this.roof + (kindBig(o)), at.y + y) + 'px) translate(-50%,-50%) scale(' + s + ')'; o.e.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
+    for (const o of this.pops) { o.t += dt; const k = o.t / o.long; if (k >= 1) { o.e.remove(); continue; } const at = this.project(o.p), s = k < 0.12 ? 0.3 + k / 0.12 * 1.05 : k < 0.24 ? 1.35 - (k - 0.12) / 0.12 * 0.35 : 1, y = -26 - (o.word ? 40 : 0) - 34 * (1 - (1 - k) ** 2) - (k > 0.75 ? (k - 0.75) * 80 : 0), half = Math.min(view.w / 2 - 8, (o.wide ??= o.e.offsetWidth) * Math.max(1, s) / 2 + 6), x = Math.max(half, Math.min(view.w - half, at.x + o.x)); o.e.style.transform = 'translate(' + x + 'px,' + Math.max(this.roof + (kindBig(o)), at.y + y) + 'px) translate(-50%,-50%) scale(' + s + ')'; o.e.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
     this.pops = this.pops.filter((o) => o.t < o.long);
   }
   // ---------- the choice. Gives back {move: i} | {treat: id} | {swap: i} | {food: id} | {run: true}
   choose(r, o) {
     this.busy = false; this.hold = this.hurry = false; const me = r.team[0], foe = r.rooms[0].m;
     return new Promise((done) => {
-      const end = (x) => { this.sheet?.remove(); this.sheet = null; this.panel.classList.remove('on'); this.busy = true; this.panel.inert = true; done(x); }, moves = me.mv.map((id, i) => { const mv = moveOf(id), t = TONE[mv.el], good = mv.p && !mv.fixed ? effect(mv.el, me, foe, r) : 1, mark = good > 1 ? el('span', 'f-mark good', icon('caret-up', 12), 'strong') : good < 1 ? el('span', 'f-mark weak', icon('caret-down', 12), 'weak') : null; const b = button('f-move', mv.name + '. ' + mv.text + '. ' + me.u[i] + ' uses left' + (good > 1 ? '. Strong here' : good < 1 ? '. Weak here' : ''), () => end({ move: i }), el('span', 'f-icon', icon(EL[mv.el].icon, 22)), el('span', 'f-label', el('strong', '', mv.name), el('small', '', mv.text)), mark, el('span', 'f-uses', String(me.u[i]))); b.style.setProperty('--c', t.dark); b.style.setProperty('--b', t.c); b.disabled = me.u[i] < 1; return b; });
-      if (!me.u.some((u) => u > 0)) moves.splice(0, moves.length, button('f-move wide', 'Struggle', () => end({ move: 0, weary: true }), el('span', 'f-icon', icon('paw-print', 22)), el('span', 'f-label', el('strong', '', 'Last Try'), el('small', '', 'All moves are used up'))));
+      const end = (x) => { this.sheet?.remove(); this.sheet = null; this.panel.classList.remove('on'); this.busy = true; this.panel.inert = true; done(x); }, moves = me.mv.map((id, i) => { const mv = moveOf(id), t = TONE[mv.el], good = mv.p && !mv.fixed ? effect(mv.el, me, foe, r) : 1, mark = good > 1 ? el('span', 'f-mark good', 'strong') : good < 1 ? el('span', 'f-mark weak', 'weak') : null, most = Math.max(mv.u, me.u[i]), left = me.u[i] / most, orb = el('span', 'f-orb'); orb.innerHTML = ring(left, 'currentColor'); orb.append(icon(EL[mv.el].icon, 26)); const b = button('f-move', mv.name + '. ' + mv.text + '. ' + me.u[i] + ' of ' + most + ' uses left' + (good > 1 ? '. Strong here' : good < 1 ? '. Weak here' : ''), () => end({ move: i }), orb, el('span', 'f-label', mark, el('strong', mv.name.split(' ').some((x) => x.length > 8) ? 'long' : '', mv.name), el('span', 'f-uses' + (left <= 0.25 ? ' few' : ''), el('b', '', String(me.u[i])), '/' + most))); b.style.setProperty('--b', t.c); b.disabled = me.u[i] < 1; return b; });
+      if (!me.u.some((u) => u > 0)) moves.splice(0, moves.length, button('f-move', 'Last Try. All moves are used up', () => end({ move: 0, weary: true }), el('span', 'f-orb', icon('paw-print', 26)), el('span', 'f-label', el('strong', '', 'Last Try'), el('span', 'f-uses', 'All moves are used up'))));
       const treats = ['berry', 'honey'].filter((id) => has(id)), bench = r.team.some((m, i) => i && m.hp > 0), hurt = r.team.some((m) => (m.hp > 0 ? has('berry') && m.hp < values(m).hp : has('wake')));
       const side = el('div', 'f-side',
-        button('f-act heart', 'Befriend', () => (treats.length > 1 ? this.treats(r, o, end) : end({ treat: treats[0] })), el('span', 'f-odds', ...[0, 1, 2].map((i) => el('i', o.mood > i ? 'on' : '', icon('heart', 15)))), el('b', '', 'Befriend'), el('small', '', o.boss ? 'Not yet' : treats.length ? treats.reduce((a, id) => a + has(id), 0) + ' treats left' : 'No treats')),
-        button('f-act', 'Items', () => this.items(r, end), icon('backpack', 22), el('b', '', 'Items'), el('small', '', o.ate ? 'Used this turn' : 'Then you still act')),
-        button('f-act', 'Swap', () => this.team(r, end), icon('paw-print', 22), el('b', '', 'Swap'), el('small', '', bench ? 'Takes the turn' : 'Nobody else')),
-        button('f-act', 'Run', () => end({ run: true }), icon('sneaker-move', 22), el('b', '', 'Run'), el('small', '', o.boss ? 'Not from this' : 'Get away')));
+        button('f-act heart', 'Befriend. It likes you ' + Math.floor(o.mood) + ' of 3. ' + (treats.reduce((a, id) => a + has(id), 0) || 'No') + ' treats left', () => (treats.length > 1 ? this.treats(r, o, end) : end({ treat: treats[0] })), el('span', 'f-odds', ...[0, 1, 2].map((i) => el('i', o.mood > i ? 'on' : '', icon('heart', 17)))), el('small', '', 'Befriend')),
+        button('f-act', 'Items. Then you still act', () => this.items(r, end), icon('backpack', 26), el('small', '', 'Items')),
+        button('f-act', 'Swap. It takes the turn', () => this.team(r, end), icon('paw-print', 26), el('small', '', 'Swap')),
+        button('f-act', 'Run', () => end({ run: true }), icon('sneaker-move', 26), el('small', '', 'Run')));
       side.children[0].disabled = o.boss || !treats.length; side.children[1].disabled = o.ate || !hurt; side.children[2].disabled = !bench; side.children[3].disabled = !!o.boss;
       this.panel.replaceChildren(el('div', 'f-moves n' + moves.length, ...moves), side); this.panel.inert = false; this.hush(); this.panel.classList.add('on'); this.end = end;
       if (o.pilot) { const x = o.pilot(r, o); if (x) end(x); }

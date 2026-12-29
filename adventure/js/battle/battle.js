@@ -49,12 +49,12 @@ function shots(R) {
   const { cam, hud } = R, ball = (a) => ({ p: a.chest(), r: a.w * 0.95, rh: a.h * 0.56 }), low = parseFloat(getComputedStyle(hud.low).bottom) || 10, top = parseFloat(getComputedStyle(hud.top).top) || 10;
   // the part of the picture that is free: between the plate of the foe and the buttons
   // while one chooses, the buttons take the lower third. While something happens, only the line of text
-  const room = (px) => ({ x0: R.boss ? -0.62 : -0.5, x1: R.boss ? 0.46 : 0.5, y0: Math.min(0, -1 + (2 * (low + px)) / view.h), y1: 1 - (2 * (top + (R.boss ? 40 : 16))) / view.h }); Object.defineProperty(cam, 'region', { get: () => room(70), configurable: true });
+  const room = (px) => ({ x0: R.boss ? -0.62 : -0.5, x1: R.boss ? 0.46 : 0.5, y0: Math.min(0, -1 + (2 * (low + px)) / view.h), y1: 1 - (2 * (top + (R.boss ? 48 : 30))) / view.h }); Object.defineProperty(cam, 'region', { get: () => room(52), configurable: true });
   const still = (p, q2) => ({ p: p.clone(), ...q2 }), home = (a) => ({ p: V().copy(a.home.p).addScaledVector(a.home.up, a.h * 0.52), r: a.w * 0.95, rh: a.h * 0.58 }); void still;
   cam.around = (list, turn, high, { fill = 1, fov = 46, region = cam.region } = {}) => { const c = { x: (region.x0 + region.x1) / 2, y: (region.y0 + region.y1) / 2 }, w = ((region.x1 - region.x0) / 2) * fill, h = ((region.y1 - region.y0) / 2) * fill; return cam.frame(list.map(ball), turn, high, { fov, region: { x0: c.x - w, x1: c.x + w, y0: c.y - h, y1: c.y + h } }); };
   const front = (a) => (a === R.show.foe ? 0 : Math.PI), solo = (a, f) => { f.solo = a; return f; };
   cam.shots = {
-    base: (t) => cam.frame([home(R.show.me), home(R.show.foe)], SIDE + Math.sin(t * 0.23) * 0.05, HIGH + Math.sin(t * 0.31) * 0.025, { fov: 46, region: room(122) }),
+    base: (t) => cam.frame([home(R.show.me), home(R.show.foe)], SIDE + Math.sin(t * 0.23) * 0.05, HIGH + Math.sin(t * 0.31) * 0.025, { fov: 46, region: room(84) }),
     // for the great moves: further round, so that one sees the way between the two
     show: (a, b, kind) => (t) => { const up = ['rain', 'bolt', 'coil', 'eclipse', 'pillar', 'eruption', 'slam'].includes(kind), L = [home(a), home(b)]; if (up) L.push({ p: V().copy(b.home.p).addScaledVector(b.home.up, b.h + 0.9), r: 0.3, rh: 0.3 }); return cam.frame(L, (a === R.show.me ? 0.6 : 0.3) + Math.sin(t * 0.4) * 0.05, up ? 0.2 : 0.3, { fov: 50 }); },
     // the face of one, from the front and a little from the side

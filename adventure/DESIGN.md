@@ -64,3 +64,12 @@ The rules (elements, moves, damage, levels, evolution) come from `../game/js/rul
 - Sizes are real: one unit in the model is one unit in the world (Whimlet 1.0, Umbrarch 4.75). `being.girth` is the room a body takes, `Mover.fits()` keeps tall ones out of low places, the eye goes further back.
 - Memory: an iPhone closes the page when it takes too much. Sounds are worked out in few workshops (`noises`), five tunes at most, creatures only for the land one is in, large pictures are let go in the background. `grove-life` in the storage knows where one was and whether there was a goodbye.
 - The realm type with moons is called "Moons": any number, several per element.
+
+## The interface: light on air (chosen 2026-12-29)
+White on the picture, no boxes; soft shades at the edges keep it readable. `js/hud.js`, `css/main.css`, `css/battle.css`.
+- Exploring: life is a ring around the portrait, the level stands below. Tap a small ring to swap. Coins, zoom and sound fade out while one runs (`H.still`). The backpack opens the pages.
+- Talks: `game.chat(q, { say, ask: [[question, lines]], bye })`. The picture narrows (`H.film('talk')`), the eye moves beside the two (`js/film.js`, `between`), one chooses what to ask. While answers stand there, a tap elsewhere does nothing.
+- Scenes: `H.film('scene', onSkip)`, `below()` looks up at someone great. Holding a finger anywhere for 0.75 s skips.
+- Fights: life, level and element on both sides; up to four moves in one row, each in a ring that empties with its uses, and 12/20 beside it.
+- The black edges are not fully solid (`#05070cfc`): under a solid layer the browser stops drawing the picture, and a strip was missing while they slid away.
+- Still in the old look: the pages (team, camp, bag, creature).
