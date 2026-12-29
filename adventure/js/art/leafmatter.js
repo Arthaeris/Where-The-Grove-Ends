@@ -19,18 +19,18 @@ export function matter() {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}\nattribute vec4 aTone, aCap; varying vec3 vTone, vObj, vUp, vCapC; varying vec4 vX; varying vec3 vAt;`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}\nattribute vec4 aTone, aCap; attribute float aGone; varying float vGone; varying vec3 vTone, vObj, vUp, vCapC; varying vec4 vX; varying vec3 vAt;`)
       .replace('#include <color_vertex>', '').replace('#include <begin_vertex>', MOVE + `
         vec3 tone = aTone.rgb * aTone.rgb;
         #ifdef USE_INSTANCING_COLOR
           tone *= mix(vec3(1.0), instanceColor.rgb, aTone.a);
         #endif
-        vTone = tone; vCapC = mix(aCap.rgb * aCap.rgb, uCap.rgb, uCap.a); vX = vec4(aCap.a, aAux.z * 4.0 * (0.86 + 0.14 * sin(uT * 1.7 + iPh)), aAux.w, dot(normal, vec3(0.0, 1.0, 0.0))); vObj = position + fract(iAt * 0.37) * 9.0; vAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vUp = normalize((viewMatrix * vec4(iM[1], 0.0)).xyz);`);
+        vGone = aGone; vTone = tone; vCapC = mix(aCap.rgb * aCap.rgb, uCap.rgb, uCap.a); vX = vec4(aCap.a, aAux.z * 4.0 * (0.86 + 0.14 * sin(uT * 1.7 + iPh)), aAux.w, dot(normal, vec3(0.0, 1.0, 0.0))); vObj = position + fract(iAt * 0.37) * 9.0; vAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vUp = normalize((viewMatrix * vec4(iM[1], 0.0)).xyz);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vTone, vObj, vUp, vCapC; varying vec4 vX; uniform vec3 uRim; uniform float uRimK; varying vec3 vAt; uniform vec4 uSee;
+      varying vec3 vTone, vObj, vUp, vCapC; varying vec4 vX; uniform vec3 uRim; uniform float uRimK; varying vec3 vAt; varying float vGone; uniform vec4 uSee;
       float hh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float nn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
-      .replace('#include <clipping_planes_fragment>', `if (uSee.w > 0.5) { // what stands between the eye and the player is thinned out, dot by dot
+      .replace('#include <clipping_planes_fragment>', `if (vGone > 0.001 && vGone >= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) * 0.998) discard; if (uSee.w > 0.5 && vGone < -0.5) { // what stands between the eye and the player is thinned out, dot by dot
           vec3 q = vAt - cameraPosition, l = uSee.xyz - cameraPosition; float L = length(l), a = dot(q, l) / L, r = length(q - l * (a / L)), keep = min(smoothstep(3.0, 3.9, length(q)), max(smoothstep(1.05, 1.4, r), smoothstep(L - 1.5, L - 0.9, a)));
           if (keep < 0.999 && keep <= fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) + 0.001) discard; }`)
       .replace('#include <color_fragment>', `float grain = nn(vObj * vec3(5.0, 3.0, 5.0)) * 0.6 + nn(vObj * 13.0) * 0.4 - 0.5; vec3 tone = vTone * (1.0 + grain * 0.2);
@@ -43,7 +43,7 @@ export function matter() {
       .replace('#include <opaque_fragment>', `float fres = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * (0.35 + 0.65 * smoothstep(-0.3, 0.7, dot(normal, vUp)));
         outgoingLight += uRim * uRimK * fres * max(0.0, 1.0 - 1.7 * vX.z) * (0.25 + 0.75 * tone); float mx = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (mx > 0.5) outgoingLight *= (0.5 + 0.3 * (1.0 - exp((0.5 - mx) / 0.3))) / mx; outgoingLight += tone * vX.y;\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'grove-matter-4';
+  m.customProgramCacheKey = () => 'grove-matter-5';
   // shadows: the loose leaves cast none, their body does
   const d = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
   d.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <begin_vertex>', MOVE + ' if (aAux.y > 0.02) transformed = vec3(0.0);'); };

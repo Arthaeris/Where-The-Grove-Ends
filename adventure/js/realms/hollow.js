@@ -1,4 +1,5 @@
 // THE FIRST REALM: a planet with a second world on the inside of its crust, the grove as a little world of its own, and a hidden moon
+import { home } from './grove.js';
 import { V, join, meet, noise, step, clamp, mix } from '../world/field.js';
 const { sin, cos, PI, hypot, abs, min, max, acos, sqrt } = Math;
 export const at = (la, lo, r = 1) => V(cos(la) * sin(lo) * r, sin(la) * r, cos(la) * cos(lo) * r);
@@ -25,7 +26,7 @@ const inHole = (x, y, z) => { let k = -9; for (const h of HOLES) { const c = x *
 const shell = (x, y, z, up, down, l) => { const d = max(l - (R + up), (IN - down) - l); return d; };
 const cut = (d, x, y, z) => { const h = inHole(x, y, z); return h < -4 ? d : meet(d, h, 2.6); };
 const planet = {
-  at: V(0, 0, 0), reach: 24, cell: 0.36, wide: 0.9, stretch: 1.6,
+  at: V(0, 0, 0), reach: 24, cell: 0.36, wide: 0.9, stretch: 1.15,
   pull(x, y, z) { const l = hypot(x, y, z); return cut(max(l - R, IN - l), x, y, z); },
   far(x, y, z) {
     const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; if (l > R + 7) return l - R - 6.6; if (l < 5.5) return IN - 4.2 - l;
@@ -33,7 +34,6 @@ const planet = {
     const h = (rise(INNER, u, v, w, IN) + noise(u * 3.4 + 9, v * 3.4, w * 3.4) * 0.65 + noise(u * 8 + 3, v * 8, w * 8) * 0.18) * near; return cut((IN - h - l) * 0.8, x, y, z);
   },
 };
-const home = { at: V(6, 47, 9), reach: 9.5, cell: 0.3, wide: 0.7, stretch: 1.5, far(x, y, z) { const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; return (l - 6.6 - noise(u * 2.6 + 4, v * 2.6, w * 2.6) * 0.5 - 0.9 * step(0.55, 0.95, v) * 0.6) * 0.85; } };
 const moon = { at: V(-31, 12, 10), reach: 6, cell: 0.26, wide: 0.5, stretch: 1.5, far(x, y, z) { const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; let d = l - 3.3 - noise(u * 3, v * 3, w * 3) * 0.16; for (const [a, b, c, s] of [[0.6, 0.5, 0.6, 1.0], [-0.7, 0.2, 0.7, 0.8], [0.1, -0.9, 0.4, 1.1], [-0.2, 0.3, -0.95, 1.2]]) d = meet(d, s - hypot(x - a * 3.6, y - b * 3.6, z - c * 3.6), 0.5); return d * 0.85; } };
 
 // ---------- WHAT LIES WHERE
@@ -52,7 +52,6 @@ const away = (u, q, r = R) => u.distanceTo(at(...q)) * r;
 export const landOf = u => ({ dry: 1 - step(5.6, 8.4, away(u, S.desert)), snow: 1 - step(6.2, 8.6, away(u, S.snow)) });
 const U = V();
 planet.paint = (p, n, up) => { const l = p.length(); U.copy(p).multiplyScalar(1 / l); const inside = 1 - step(MID - 1.3, MID + 1.3, l), z = landOf(U), w = inside > 0.5 ? wayFar(SI, U, IN) : wayFar(SO, U, R), plaza = inside > 0.5 ? min(away(U, IS.tune, IN) - 2.5, away(U, IS.seat, IN) - 1.9, away(U, IS.socket, IN) - 1.5) : min(away(U, S.tiles) - 2.7, away(U, S.land) - 1.7); const f = min(w, max(0, plaza + 0.8)); return [clamp(1.0 - f * 0.62), z.dry, z.snow, inside]; };
-home.paint = p => { U.copy(p).normalize(); const f = min(hypot(U.x, U.z) * 6.6 * (U.y > 0 ? 1 : 9) - 2.0 < 0 ? 0.4 : 9, abs(hypot(U.x - 0.0, U.z - 0.62) * 6.6 - 0) ); return [clamp(1.05 - max(0, hypot(U.x * 7.4, (U.z - 0.55) * 7.4) - 1.2) * 0.62) * (U.y > 0 ? 1 : 0), 0, 0, 0]; };
 moon.paint = () => [0, 1, 0.0, 0];
 export const BODIES = [planet, home, moon];
 export { planet, home, moon };

@@ -15,13 +15,17 @@ export class Mover {
     const grip = this.ground ? (push > 0.02 ? 13 : 11) : push > 0.02 ? 4.5 : 0.8; t.lerp(w, 1 - Math.exp(-dt * grip)); let h = high;
     if (this.ground && h < 0.5) h = Math.max(h, -2) - 9 * dt; else h -= FALL * weight * (h > 0 && this.held ? 0.62 : h > 0 ? 1.15 : this.glide && h < -2.2 ? 0 : 1) * dt; if (this.glide && h < -2.6) h += (-2.6 - h) * (1 - Math.exp(-dt * 8)); h = Math.max(h, -24);
     this.v.copy(t).addScaledVector(u, h); this.speed = t.length(); if (push > 0.05 && this.speed > 0.3) { w.normalize(); const a = this.ahead, k = 1 - Math.exp(-dt * (this.ground ? 13 : 6)); a.addScaledVector(w, a.dot(w) < -0.92 ? 0.25 : 0).lerp(w, k).addScaledVector(u, -a.dot(u)).normalize(); }
+    // standing: feet hold on every slope one can walk on
+    if (this.ground && push < 0.02 && this.speed < 0.5 && high < 0.6 && this.normal.dot(u) > 0.6 && !this.slippery) { f.normal(this.p, n); const gap = f.far(this.p) - this.r; if (Math.abs(gap) < 0.06 && n.dot(u) > 0.6 || this.stood) { this.v.set(0, 0, 0); this.speed = 0; this.want.set(0, 0, 0); this.bumps.length = 0; this.stuck = 0; if (Math.abs(gap) < 0.06) this.normal.lerp(n, 1 - Math.exp(-dt * 9)).normalize(); else { this.stood = this.solidUnder(solids); if (!this.stood) this.ground = false; } this.landed = 0; this.air = 0; if (this.ground) return; } }
     const was = this.ground, p0 = V().copy(this.p); this.sideFor = Math.max(0, (this.sideFor ?? 0) - dt); let on = false; this.bumps.length = 0; for (let i = 0; i < parts; i++) { this.p.addScaledVector(this.v, dt / parts); on = this.out(solids) || on; }
     // stays on the ground when it falls away gently
     if (!on && was && h <= 0.01) { const d = f.far(this.p) - this.r; f.normal(this.p, n); if (d < 0.34 && n.dot(u) > 0.55) { this.p.addScaledVector(n, -d); this.normal.lerp(n, 0.5).normalize(); on = true; } }
-    if (on) { this.landed = !was && this.air > 0.12 ? -high : 0; this.air = 0; this.jumps = 0; this.glide = false; } else { this.air += dt; this.landed = 0; this.normal.lerp(u, 1 - Math.exp(-dt * 9)).normalize(); } this.ground = on;
+    if (on) { this.landed = !was && this.air > 0.12 ? -high : 0; this.air = 0; this.jumps = 0; this.glide = false; } else { this.air += dt; this.landed = 0; this.normal.lerp(u, 1 - Math.exp(-dt * 9)).normalize(); } this.ground = on; this.stood = on && this.solidUnder(solids);
     // pushing without getting anywhere: after a while the other way round
     const slow = p0.distanceTo(this.p) < 1.2 * dt && this.want.lengthSq() > 4; this.stuck = slow ? (this.stuck ?? 0) + dt : Math.max(0, (this.stuck ?? 0) - dt * 0.5); if (this.stuck > 0.4) { this.side = -(this.side ?? 1); this.sideFor = 1.2; this.stuck = 0; }
   }
+  // is there still something under the feet, when they stand on a thing and not on the ground
+  solidUnder(l) { for (const o of l) { if (o.off || o.top === false) continue; t.copy(this.p).sub(o.p); const a = t.dot(o.up); if (Math.abs(a - (o.high ?? 2) - this.r) < 0.08 && t.addScaledVector(o.up, -a).length() < o.r + 0.12) return true; } return false; }
   // out of the rock and out of what stands around
   out(solids) {
     const f = this.field; let on = false; for (let i = 0; i < 3; i++) { const d = f.far(this.p) - this.r; if (d >= 0) break; f.normal(this.p, n); this.p.addScaledVector(n, -d); const s = this.v.dot(n); if (n.dot(this.up) > 0.62) { on = true; this.normal.lerp(n, 0.35).normalize(); } const wall = n.dot(this.up) < 0.5; if (s < 0) this.v.addScaledVector(n, -s); if (wall) this.slip(V().copy(n).addScaledVector(this.up, -n.dot(this.up)).normalize(), this.up); }

@@ -50,3 +50,10 @@ save = { v: 1, team: [m], camp: [m], dex: ['Mossling'], bag: { berry: 3, ... }, 
 m = a creature as in ../game/js/rules (n, lv, xp, mv, hp, ...)
 ```
 The rules (elements, moves, damage, levels, evolution) come from `../game/js/rules/*.js` and `../game/data/game-data.json`. Those are classic scripts that share globals; load them through script tags in this order before the modules: data, battle, realms, save (index.html does it).
+
+
+## The grove (starter island), since 29 December
+- `js/realms/grove.js`: the shape (radius 19), ways, roots, tunnel, islands. `js/realms/grove-play.js`: plants, three dew bells, guard, chests, talkers, wild creatures, the blossom at the end.
+- Levels are built one after the other. The hollow world comes next.
+- Eye (`js/camera.js`): never moves by itself while one stands still. Zoom 4.5 to 26, saved in `save.set.zoom`. Plants in the way fade as a whole (`flora.js`, `aGone`).
+- Speech (`js/hud.js`): the Talk button goes on (`H.next`). `say` is for short notes that go away by themselves.

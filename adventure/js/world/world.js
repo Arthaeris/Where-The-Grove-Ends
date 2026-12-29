@@ -14,7 +14,7 @@ const A = V(), B = V(), C = V(), D = V(), ZERO = V();
 export class World {
   constructor(realm, { input, hud, sound }) {
     this.realm = realm; this.I = input; this.hud = hud; this.sound = sound; this.scene = new THREE.Scene(); this.field = new Field(realm.BODIES); this.t = 0; this.beings = []; this.solids = []; this.things = []; this.waters = []; this.trail = []; this.busy = 0; this.pals = []; this.run = RUN; this.inside = 0; this.sunk = 0;
-    this.ground = groundMaterial(realm.colors); this.meshes = realm.BODIES.map(b => { const m = new THREE.Mesh(mesh(b), this.ground); m.position.copy(b.at); m.receiveShadow = true; m.castShadow = b.shade !== false; this.scene.add(m); return m; });
+    this.ground = groundMaterial(realm.colors); this.meshes = realm.BODIES.map(b => { const m = new THREE.Mesh(mesh(b), this.ground); m.position.copy(b.at); m.receiveShadow = true; m.castShadow = b.shade !== false; this.scene.add(m); if (b.reach > 15) { m.rough = new THREE.Mesh(mesh({ ...b, cell: 0.95 }), this.ground); m.rough.position.copy(b.at); this.scene.add(m.rough); m.wide = b.reach; } return m; });
     this.sky = new Sky(this.scene, realm.sky ?? 'day'); this.flora = new Flora(this.scene); this.fx = new Fx(this.scene);
     const sun = this.sun = new THREE.DirectionalLight('#fff1da', 2.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3; const c = sun.shadow.camera; c.left = c.bottom = -13; c.right = c.top = 13; c.near = 1; c.far = 60; this.hemi = new THREE.HemisphereLight('#d3e9ff', '#a08fc0', 1.45); this.scene.add(sun, sun.target, this.hemi); this.scene.fog = new THREE.Fog('#a9dcf6', 34, 150);
     this.cam = new Eye(this.field); this.eye = this.cam.eye; this.fogA = new THREE.Color('#a9dcf6'); this.fogB = new THREE.Color('#3a2f86');
@@ -23,6 +23,8 @@ export class World {
   // a creature with a body in the world
   async addBeing(name, p, up, ahead, size = 1) { const b = new Being(name, size); await b.load(); b.set(p, up, ahead ?? V(up.y, up.z, up.x)); this.scene.add(b.box); this.beings.push(b); return b; }
   removeBeing(b) { this.beings = this.beings.filter(x => x !== b); b.free(); }
+  // trunks so thick that the eye goes round them
+  wall(p, up, r, high) { this.cam.walls.push({ p: p.clone(), up: up.clone(), r, high }); }
   plant(kind, p, up, o = {}) { const feet = { arch: 1.45, rootarch: 1.6 }[kind]; if (feet) o = { size: 1, turn: 0, ...o }; this.flora.add(kind, p, up, o); if (feet) for (const s of [-1, 1]) { A.set(s * feet * o.size, 0, 0).applyAxisAngle(B.set(0, 1, 0), o.turn).applyQuaternion(Q1.setFromUnitVectors(B, up)).add(p); this.solids.push({ p: A.clone(), up: up.clone(), r: 0.42 * o.size, high: 2.2 * o.size, top: false }); } const k = KINDS[kind]; if (k?.radius > 0) this.solids.push({ p: p.clone(), up: up.clone(), r: k.radius * (o.size ?? 1), high: (k.top ?? k.high ?? 2) * (o.size ?? 1), top: k.stand ?? k.high < 2.2 }); }
   solid(o) { this.solids.push(o); return o; }
   thing(o) { this.things.push(o); if (o.mesh) this.scene.add(o.mesh); return o; }
@@ -64,6 +66,9 @@ export class World {
     for (const o of [...this.things]) o.update?.(o, dt);
     for (const b of this.beings) { if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(m.p); if (far < 1600 || b.always) b.tick(dt); else b.box.visible = false; }
     if (this.eyeBy) { this.eyeBy(dt, this.eye); this.eye.updateMatrixWorld(); } else { this.cam.step(dt, m, this.busy ? null : I); if (this.glide) { const g = this.glide; g.t += dt / 0.8; const k = step(0, 1, g.t); this.eye.position.lerpVectors(g.p, this.eye.position.clone(), k); this.eye.quaternion.slerpQuaternions(g.q, this.eye.quaternion.clone(), k); this.eye.updateMatrixWorld(); if (g.t >= 1) this.glide = null; } }
+    // a world far away is drawn roughly; the shadows reach as far as one has zoomed out
+    for (const x of this.meshes) if (x.rough) { const far = x.position.distanceTo(this.eye.position) > x.wide + 26; x.visible = !far; x.rough.visible = far; }
+    { const c = this.sun.shadow.camera, s = Math.max(13, Math.min(26, 6 + this.cam.now * 1.05)); if (Math.abs(c.right - s) > 1.2) { c.left = c.bottom = -s; c.right = c.top = s; c.updateProjectionMatrix(); } }
     this.realm.mood?.(this, dt); const f = this.sun, c = this.inside, at = this.eyeBy ? this.focus ?? m.p : m.p, u = m.up; C.crossVectors(this.sunAhead ?? (this.sunAhead = m.ahead.clone()), u); if (C.lengthSq() < 0.2) this.sunAhead.copy(m.ahead); this.sunAhead.addScaledVector(u, -this.sunAhead.dot(u)).normalize(); C.crossVectors(this.sunAhead, u).normalize();
     D.copy(u).multiplyScalar(mix(20, 8, c)).addScaledVector(C, mix(-12, -2.5, c)).addScaledVector(this.sunAhead, mix(-7, -1.5, c)); f.position.copy(at).add(D); f.target.position.copy(at); this.hemi.position.copy(u); this.scene.fog.color.lerpColors(this.fogA, this.fogB, c);
     this.sky.update(this.t, this.eye, this.cam.up); this.flora.ease(dt); this.flora.update(this.t, p, this.eye); this.fx.update(dt, this.eye); for (const w of this.waters) w.w.update(this.t); this.ground.userData.u.t.value = this.t; this.ground.userData.u.feet.value.copy(p);
