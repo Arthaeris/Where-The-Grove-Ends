@@ -61,3 +61,6 @@ The rules (elements, moves, damage, levels, evolution) come from `../game/js/rul
 - No followers. `game.swapTo()` puts the next in the team (or the one tapped) in the leader's place at once; bodies wait in `bench`. In a fight a swap takes the turn, one item each turn is free.
 - Paving is painted only on ground one walks on (`home.paint`): never on roots, bows, roofs or islands. Plants do not react to feet.
 - Jumps: every number is in `js/feel.js`. `?jumps` is the test with eight feels. Chosen: `spring` (first jump 2.3 high, second up to 5.2 in all). Single ledges above 2 need the second jump.
+- Sizes are real: one unit in the model is one unit in the world (Whimlet 1.0, Umbrarch 4.75). `being.girth` is the room a body takes, `Mover.fits()` keeps tall ones out of low places, the eye goes further back.
+- Memory: an iPhone closes the page when it takes too much. Sounds are worked out in few workshops (`noises`), five tunes at most, creatures only for the land one is in, large pictures are let go in the background. `grove-life` in the storage knows where one was and whether there was a goodbye.
+- The realm type with moons is called "Moons": any number, several per element.

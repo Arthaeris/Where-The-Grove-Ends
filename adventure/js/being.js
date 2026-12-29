@@ -11,8 +11,10 @@ export class Being {
     this.blink = 1 + Math.random() * 3; this.seed = Math.random() * 100;
   }
   async load() {
-    const key = this.name.toLowerCase(); for (;;) { const k = requestKit(key); if (k) { this.c = makeCreature(key, null, k); this.body.add(this.c.root); this.size = this.span / Math.max(k.height, k.radius * 1.25); this.high = k.height * this.size; this.wide = k.radius * this.size; return this; } await new Promise(r => setTimeout(r, 30)); }
+    const key = this.name.toLowerCase(); for (;;) { const k = requestKit(key); if (k) { this.c = makeCreature(key, null, k); this.body.add(this.c.root); this.measure(k); return this; } await new Promise(r => setTimeout(r, 30)); }
   }
+  // everyone is as big as it was made: Whimlet stands 1 high, Umbrarch 4.75. girth: how much room its body takes, without wings and tail
+  measure(k) { this.size = this.span; this.high = k.height * this.size; this.wide = k.radius * this.size; this.girth = Math.min(1.05, Math.max(0.3, 0.42 * this.high ** 0.6)); }
   // puts it down at p. ahead does not have to lie flat
   set(p, up, ahead) { this.box.position.copy(p); this.up.copy(up); if (ahead) this.ahead.copy(ahead); basis(up, this.ahead, this.box.quaternion); }
   tick(dt) {

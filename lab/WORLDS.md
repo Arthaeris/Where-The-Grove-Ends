@@ -38,7 +38,7 @@ The plan for the story and the shapes. What the game already says is marked (in 
 | 2 | Geode | crystal | Basilustre | two halves open and shut |
 | 3 | Clockwork | spark | Galvanaga | two wheels turn each other |
 | 3 | Twin stairs | air | Tempestral | rungs between two spirals move |
-| 3 | Four moons | dream | Somnuluna | portals lead elsewhere |
+| 3 | Moons (any number, several per element) | dream | Somnuluna | portals lead elsewhere |
 | 3 | Hollow world | dusk | Umbrarch | a second world inside the crust |
 | End | Colour cube | wonder | Ancestree | top and bottom turn |
 | End | The knot | wonder | Primaloom, then the Unfinished | golden loops jump between crossings |

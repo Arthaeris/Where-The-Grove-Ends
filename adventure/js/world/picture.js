@@ -18,6 +18,8 @@ let rt = null, chain = [], W = 0, H = 0; const pass = (m, to) => { quad.material
 export let scale = 1; let slow = 0, quick = 0;
 // drops the resolution when frames take too long, and raises it again when there is room
 export function pace(ms) { if (ms > 21) { slow++; quick = 0; } else if (ms < 14.5) { quick++; slow = Math.max(0, slow - 1); } else { quick = 0; slow = Math.max(0, slow - 0.5); } if (slow > 24 && scale > 0.55) { scale = Math.max(0.55, scale - 0.12); slow = 0; } if (quick > 500 && scale < 1) { scale = Math.min(1, scale + 0.08); quick = 0; } }
+// lets go of all large pictures while nobody looks. The next draw makes them again
+export function rest() { rt?.dispose(); chain.forEach(x => x.dispose()); rt = null; chain = []; W = H = 0; gl.setRenderTarget(null); gl.setSize(2, 2, false); }
 export function draw(scene, eye, cw, ch, t) {
   if (canvas.width !== cw || canvas.height !== ch) gl.setSize(cw, ch, false); const w = Math.round(cw * scale), h = Math.round(ch * scale);
   if (w !== W || h !== H) { W = w; H = h; rt?.dispose(); chain.forEach(x => x.dispose()); rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); chain = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); chain.push(new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false }), ...(i < 4 ? [new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false })] : [])); } }

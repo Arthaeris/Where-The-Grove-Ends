@@ -19,12 +19,18 @@ export class Mover {
     // standing: feet hold on every slope one can walk on
     if (this.ground && push < 0.02 && this.speed < 0.5 && high < 0.6 && this.normal.dot(u) > 0.6 && !this.slippery) { f.normal(this.p, n); const gap = f.far(this.p) - this.r; if (Math.abs(gap) < 0.06 && n.dot(u) > 0.6 || this.stood) { this.v.set(0, 0, 0); this.speed = 0; this.want.set(0, 0, 0); this.bumps.length = 0; this.stuck = 0; if (Math.abs(gap) < 0.06) this.normal.lerp(n, 1 - Math.exp(-dt * 9)).normalize(); else { this.stood = this.solidUnder(solids); if (!this.stood) this.ground = false; } this.landed = 0; this.air = 0; if (this.ground) return; } }
     const was = this.ground, p0 = V().copy(this.p); this.sideFor = Math.max(0, (this.sideFor ?? 0) - dt); let on = false; this.bumps.length = 0; for (let i = 0; i < parts; i++) { this.p.addScaledVector(this.v, dt / parts); on = this.out(solids) || on; }
+    // what is tall needs room above: it does not walk in where its head would be in the rock
+    if (this.tall > 1.5 && !this.fits()) { for (let i = 0; i < 3 && !this.fits(); i++) { t.copy(this.jam).addScaledVector(u, -this.jam.dot(u)); if (t.length() < 0.3) break; this.p.addScaledVector(t.normalize(), 0.12); } if (!this.fits()) { const now = V().copy(this.p); this.p.copy(p0); if (this.fits()) { const s = this.v.dot(u); this.v.set(0, 0, 0).addScaledVector(u, Math.min(0, s)); } else this.p.copy(now); } }
     // stays on the ground when it falls away gently
     if (!on && was && h <= 0.01) { const d = f.far(this.p) - this.r; f.normal(this.p, n); if (d < 0.34 && n.dot(u) > 0.55) { this.p.addScaledVector(n, -d); this.normal.lerp(n, 0.5).normalize(); on = true; } }
     if (on) { this.landed = !was && this.air > 0.12 ? -high : 0; this.air = 0; this.jumps = 0; this.glide = false; } else { this.air += dt; this.landed = 0; this.normal.lerp(u, 1 - Math.exp(-dt * 9)).normalize(); } this.ground = on; this.stood = on && this.solidUnder(solids);
     // pushing without getting anywhere: after a while the other way round
     const slow = p0.distanceTo(this.p) < 1.2 * dt && this.want.lengthSq() > 4; this.stuck = slow ? (this.stuck ?? 0) + dt : Math.max(0, (this.stuck ?? 0) - dt * 0.5); if (this.stuck > 0.4) { this.side = -(this.side ?? 1); this.sideFor = 1.2; this.stuck = 0; }
   }
+  // takes on another body: feet stay where they are
+  grow(r, tall) { this.p.addScaledVector(this.normal, r - this.r); this.r = r; this.tall = tall; }
+  // is there room for one so tall? jam: which way the rock pushes
+  fits(tall = this.tall) { if (!(tall > 1.5)) return true; const k = Math.min(0.95, 0.2 * tall), x = V(); for (const h of [tall - k, tall * 0.6]) { x.copy(this.p).addScaledVector(this.up, h - this.r); if (this.field.far(x) < k) { this.jam ??= V(); this.field.normal(x, this.jam); return false; } } return true; }
   // is there still something under the feet, when they stand on a thing and not on the ground
   solidUnder(l) { for (const o of l) { if (o.off || o.top === false) continue; t.copy(this.p).sub(o.p); const a = t.dot(o.up); if (Math.abs(a - (o.high ?? 2) - this.r) < 0.08 && t.addScaledVector(o.up, -a).length() < o.r + 0.12) return true; } return false; }
   // out of the rock and out of what stands around
