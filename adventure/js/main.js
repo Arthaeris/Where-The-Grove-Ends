@@ -5,6 +5,7 @@ import { World } from './world/world.js';
 import { V, step, clamp } from './world/field.js';
 import { controls } from './input.js';
 import { view, check } from './view.js';
+import './touch.js';
 import { hud as makeHud } from './hud.js';
 import * as Save from './save.js';
 import { fight } from './battle/battle.js';

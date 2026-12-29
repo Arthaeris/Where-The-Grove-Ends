@@ -5,7 +5,7 @@ export const view = { w: innerWidth, h: innerHeight, turned: false };
 let seenW = 0, seenH = 0;
 export function check() {
   const a = innerWidth, b = innerHeight; if (a === seenW && b === seenH) return false; seenW = a; seenH = b; view.turned = b > a && sideways.matches; view.w = view.turned ? b : a; view.h = view.turned ? a : b;
-  root.classList.toggle('turned', view.turned); root.style.setProperty('--w', view.w + 'px'); root.style.setProperty('--h', view.h + 'px'); return true;
+  if (scrollX || scrollY) scrollTo(0, 0); root.classList.toggle('turned', view.turned); root.style.setProperty('--w', view.w + 'px'); root.style.setProperty('--h', view.h + 'px'); return true;
 }
 // a place on the glass, as a place on the stage
 export const spot = e => view.turned ? [e.clientY, seenW - e.clientX] : [e.clientX, e.clientY];
