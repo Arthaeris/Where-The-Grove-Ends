@@ -1,5 +1,5 @@
 // THE MATERIAL OF ALL PLANTS AND STONES: soft wrapped light, sky light from each thing's own up, a rim, light through leaves,
-// moss or snow on top, a painted grain, wind, and grass that gives way to feet. One material for everything
+// moss or snow on top, a painted grain and wind. One material for everything
 import * as THREE from 'three';
 
 export const FEET = 4;
@@ -11,11 +11,10 @@ export function matter() {
     if (aAux.x + aAux.y > 0.0) {
       float g1 = sin(uT * 0.9 + dot(wAt, vec3(0.23, 0.19, 0.27))), g2 = sin(uT * 2.1 + iPh + wAt.x * 0.6 + wAt.z * 0.5), gust = 0.35 + 0.45 * g1 * g1 + 0.35 * g2;
       vec3 w = uWind * gust * aAux.x;
-      for (int i = 0; i < ${FEET}; i++) { vec3 d = wAt - uFeet[i].xyz; vec3 u = iM[1] / sqrt(is2); float h = dot(d, u); d -= u * h; float l = length(d), k = (1.0 - smoothstep(0.25, 1.05 * uFeet[i].w, l)) * (1.0 - smoothstep(0.9, 1.6, abs(h))); w += (d / max(l, 0.05)) * k * 0.95 * min(aAux.x * 3.0, 0.62) - u * k * 0.5 * min(aAux.x * 2.0, 0.4); }
       vec3 lw = (w * iM) / is2; lw.y = lw.y * 0.5 - dot(lw.xz, lw.xz) * 0.55 / max(position.y, 0.3); transformed += lw;
       transformed += normal * sin(uT * 3.4 + iPh + position.x * 9.0 + position.y * 6.0 + position.z * 7.0) * aAux.y * 0.16;
     }`;
-  const HEAD = `uniform float uT, uFar; uniform vec4 uCap; uniform vec3 uWind; uniform vec4 uFeet[${FEET}]; attribute vec4 aAux;`;
+  const HEAD = `uniform float uT, uFar; uniform vec4 uCap; uniform vec3 uWind; attribute vec4 aAux;`;
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -43,10 +42,10 @@ export function matter() {
       .replace('#include <opaque_fragment>', `float fres = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * (0.35 + 0.65 * smoothstep(-0.3, 0.7, dot(normal, vUp)));
         outgoingLight += uRim * uRimK * fres * max(0.0, 1.0 - 1.7 * vX.z) * (0.25 + 0.75 * tone); float mx = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (mx > 0.5) outgoingLight *= (0.5 + 0.3 * (1.0 - exp((0.5 - mx) / 0.3))) / mx; outgoingLight += tone * vX.y;\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'grove-matter-5';
+  m.customProgramCacheKey = () => 'grove-matter-6';
   // shadows: the loose leaves cast none, their body does
   const d = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
   d.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <begin_vertex>', MOVE + ' if (aAux.y > 0.02) transformed = vec3(0.0);'); };
-  d.customProgramCacheKey = () => 'grove-matter-depth-1';
+  d.customProgramCacheKey = () => 'grove-matter-depth-2';
   return { m, d, U };
 }

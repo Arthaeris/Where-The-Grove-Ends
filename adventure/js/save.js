@@ -43,7 +43,9 @@ export async function load(lead = 'Whimlet') {
   for (const m of [...save.team, ...save.camp]) meet(m.n); return save;
 }
 function mend(m) { m.id ??= tag(); m.b ??= [0, 0, 0]; m.v ??= 8; m.xp ??= 0; m.mv = (m.mv ?? []).filter((id) => MOVES[id]).slice(0, 4); if (!m.mv.length) m.mv = known(m).slice(-4); refill(m); if (m.it && !CHARMS[m.it]) delete m.it; m.hp = Math.max(0, Math.min(maxHp(m), m.hp ?? 1)); return m; }
-export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); return true; } catch (e) { console.warn('The save could not be stored', e); return false; } }
+// while something is only tried out, nothing is written
+export const trying = { on: false };
+export function store() { if (trying.on) return true; try { localStorage.setItem(KEY, JSON.stringify(save)); return true; } catch (e) { console.warn('The save could not be stored', e); return false; } }
 export function wipe() { try { localStorage.removeItem(KEY); } catch { /* nothing to do */ } }
 export const meet = (n) => { if (!save.dex.includes(n)) { save.dex.push(n); return true; } return false; };
 

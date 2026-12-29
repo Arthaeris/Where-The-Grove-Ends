@@ -2,9 +2,11 @@
 // Everything that needs a size or a finger's place asks here and never window
 const root = document.documentElement, sideways = matchMedia('(pointer: coarse)');
 export const view = { w: innerWidth, h: innerHeight, turned: false };
+// started from the home screen it has the whole glass, although an iPhone counts the height without the status bar
+const home = navigator.standalone === true && 'ontouchstart' in window;
 let seenW = 0, seenH = 0;
 export function check() {
-  const a = innerWidth, b = innerHeight; if (a === seenW && b === seenH) return false; seenW = a; seenH = b; view.turned = b > a && sideways.matches; view.w = view.turned ? b : a; view.h = view.turned ? a : b;
+  let a = innerWidth, b = innerHeight; if (home) { const s = Math.min(screen.width, screen.height), l = Math.max(screen.width, screen.height), up = b > a; a = up ? s : l; b = up ? l : s; } if (a === seenW && b === seenH) return false; seenW = a; seenH = b; view.turned = b > a && sideways.matches; view.w = view.turned ? b : a; view.h = view.turned ? a : b;
   if (scrollX || scrollY) scrollTo(0, 0); root.classList.toggle('turned', view.turned); root.style.setProperty('--w', view.w + 'px'); root.style.setProperty('--h', view.h + 'px'); return true;
 }
 // a place on the glass, as a place on the stage

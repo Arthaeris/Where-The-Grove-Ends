@@ -58,3 +58,6 @@ The rules (elements, moves, damage, levels, evolution) come from `../game/js/rul
 - The screen is always wide (`js/view.js`). Held upright, the whole stage is turned by a quarter. Sizes and finger places come from `view`, `spot(e)` and `box(el)`, never from window. Overlays go into `stage()`, safe areas are `--sat --sar --sab --sal`.
 - Eye (`js/camera.js`): never moves by itself while one stands still. Zoom 4.5 to 26, saved in `save.set.zoom`. Plants in the way fade as a whole (`flora.js`, `aGone`).
 - Speech (`js/hud.js`): the Talk button goes on (`H.next`). `say` is for short notes that go away by themselves.
+- No followers. `game.swapTo()` puts the next in the team (or the one tapped) in the leader's place at once; bodies wait in `bench`. In a fight a swap takes the turn, one item each turn is free.
+- Paving is painted only on ground one walks on (`home.paint`): never on roots, bows, roofs or islands. Plants do not react to feet.
+- Jumps: every number is in `js/feel.js`. `?jumps` is the test with eight feels. NOT DECIDED yet, `now` is still in the game.

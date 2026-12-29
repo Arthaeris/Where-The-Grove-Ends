@@ -1,8 +1,9 @@
 // HOW ONE MOVES. The body is a ball that rolls over the ground field; down is wherever the world pulls. Everything it hits pushes it out again
 import * as THREE from 'three';
 import { V, clamp } from './world/field.js';
+import { feel } from './feel.js';
 const n = V(), u = V(), t = V(), w = V(), q = new THREE.Quaternion();
-export const RUN = 6.2, JUMP = 9.2, FALL = 23;
+export const RUN = 6.2;
 export class Mover {
   constructor(field, p, r = 0.42) { this.field = field; this.r = r; const d = field.drop(p); this.up = d.up.clone(); this.p = d.p.clone().addScaledVector(d.n, r); this.v = V(); this.ahead = V(1, 0, 0).addScaledVector(this.up, -this.up.x).normalize(); this.ground = true; this.air = 0; this.jumps = 0; this.want = V(); this.speed = 0; this.bumps = []; this.normal = this.up.clone(); }
   feet(out = V()) { return out.copy(this.p).addScaledVector(this.normal, -this.r); }
@@ -12,8 +13,8 @@ export class Mover {
     // everything it carries along turns with what is up
     q.setFromUnitVectors(this.up, u); this.ahead.applyQuaternion(q); this.v.applyQuaternion(q); this.up.copy(u); this.ahead.addScaledVector(u, -this.ahead.dot(u)).normalize();
     const high = this.v.dot(u); t.copy(this.v).addScaledVector(u, -high); w.copy(dir).addScaledVector(u, -dir.dot(u)); const push = Math.min(1, dir.length()); if (w.lengthSq() > 1e-6) w.normalize().multiplyScalar(run * push); (this.want ??= V()).copy(w);
-    const grip = this.ground ? (push > 0.02 ? 13 : 11) : push > 0.02 ? 4.5 : 0.8; t.lerp(w, 1 - Math.exp(-dt * grip)); let h = high;
-    if (this.ground && h < 0.5) h = Math.max(h, -2) - 9 * dt; else h -= FALL * weight * (h > 0 && this.held ? 0.62 : h > 0 ? 1.15 : this.glide && h < -2.2 ? 0 : 1) * dt; if (this.glide && h < -2.6) h += (-2.6 - h) * (1 - Math.exp(-dt * 8)); h = Math.max(h, -24);
+    const grip = this.ground ? (push > 0.02 ? 13 : 11) : push > 0.02 ? feel.air : 0.8 + (feel.air - 4.5) * 0.25; t.lerp(w, 1 - Math.exp(-dt * grip)); let h = high;
+    if (this.ground && h < 0.5) h = Math.max(h, -2) - 9 * dt; else if (this.beat > 0 && this.held) { this.beat -= dt; h += (feel.flutter - h) * (1 - Math.exp(-dt * 14)); } else { this.beat = 0; h -= weight * (this.glide && h < -2.2 ? 0 : (h > 0 ? (this.held ? feel.up : feel.cut) : feel.down) * (Math.abs(h) < feel.apexV && this.held ? feel.apex : 1)) * dt; } if (this.glide && h < -2.6) h += (-2.6 - h) * (1 - Math.exp(-dt * 8)); h = Math.max(h, -feel.max);
     this.v.copy(t).addScaledVector(u, h); this.speed = t.length(); if (push > 0.05 && this.speed > 0.3) { w.normalize(); const a = this.ahead, k = 1 - Math.exp(-dt * (this.ground ? 13 : 6)); a.addScaledVector(w, a.dot(w) < -0.92 ? 0.25 : 0).lerp(w, k).addScaledVector(u, -a.dot(u)).normalize(); }
     // standing: feet hold on every slope one can walk on
     if (this.ground && push < 0.02 && this.speed < 0.5 && high < 0.6 && this.normal.dot(u) > 0.6 && !this.slippery) { f.normal(this.p, n); const gap = f.far(this.p) - this.r; if (Math.abs(gap) < 0.06 && n.dot(u) > 0.6 || this.stood) { this.v.set(0, 0, 0); this.speed = 0; this.want.set(0, 0, 0); this.bumps.length = 0; this.stuck = 0; if (Math.abs(gap) < 0.06) this.normal.lerp(n, 1 - Math.exp(-dt * 9)).normalize(); else { this.stood = this.solidUnder(solids); if (!this.stood) this.ground = false; } this.landed = 0; this.air = 0; if (this.ground) return; } }
@@ -41,5 +42,9 @@ export class Mover {
     const go = this.want?.length() ?? 0; if (go < 1 || this.want.dot(flat) > (this.sideFor > 0 && this.stuck > 0.05 ? 0.6 : -0.35) * go) return; const side = V().crossVectors(up, flat); if (!(this.sideFor > 0)) this.side = side.dot(this.want) < 0 ? -1 : 1; this.sideFor = 0.5;
     const have = this.v.dot(side) * this.side; if (have < go * 0.62) this.v.addScaledVector(side, this.side * (go * 0.62 - have) * 0.6);
   }
-  jump(power = 1) { const h = this.v.dot(this.up); this.v.addScaledVector(this.up, JUMP * power - h); this.ground = false; this.air = 0.13; this.jumps++; }
+  // second: the one in the air
+  jump(second = false) {
+    const h = this.v.dot(this.up), ahead = second ? feel.dash : feel.boost; this.v.addScaledVector(this.up, (second ? feel.v2 : feel.v) - h); this.beat = second ? feel.flutterS : 0;
+    if (ahead && this.want.lengthSq() > 1) this.v.addScaledVector(t.copy(this.want).normalize(), ahead); this.ground = false; this.air = 0.13; this.jumps++;
+  }
 }

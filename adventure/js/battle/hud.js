@@ -62,12 +62,13 @@ export class Hud {
     return new Promise((done) => {
       const end = (x) => { this.sheet?.remove(); this.sheet = null; this.panel.classList.remove('on'); this.busy = true; this.panel.inert = true; done(x); }, moves = me.mv.map((id, i) => { const mv = moveOf(id), t = TONE[mv.el], good = mv.p && !mv.fixed ? effect(mv.el, me, foe, r) : 1, mark = good > 1 ? el('span', 'f-mark good', icon('caret-up', 12), 'strong') : good < 1 ? el('span', 'f-mark weak', icon('caret-down', 12), 'weak') : null; const b = button('f-move', mv.name + '. ' + mv.text + '. ' + me.u[i] + ' uses left' + (good > 1 ? '. Strong here' : good < 1 ? '. Weak here' : ''), () => end({ move: i }), el('span', 'f-icon', icon(EL[mv.el].icon, 22)), el('span', 'f-label', el('strong', '', mv.name), el('small', '', mv.text)), mark, el('span', 'f-uses', String(me.u[i]))); b.style.setProperty('--c', t.dark); b.style.setProperty('--b', t.c); b.disabled = me.u[i] < 1; return b; });
       if (!me.u.some((u) => u > 0)) moves.splice(0, moves.length, button('f-move wide', 'Struggle', () => end({ move: 0, weary: true }), el('span', 'f-icon', icon('paw-print', 22)), el('span', 'f-label', el('strong', '', 'Last Try'), el('small', '', 'All moves are used up'))));
-      const treats = ['berry', 'honey'].filter((id) => has(id)), bench = r.team.length > 1 || has('berry') > 0;
+      const treats = ['berry', 'honey'].filter((id) => has(id)), bench = r.team.some((m, i) => i && m.hp > 0), hurt = r.team.some((m) => (m.hp > 0 ? has('berry') && m.hp < values(m).hp : has('wake')));
       const side = el('div', 'f-side',
-        button('f-act heart', 'Befriend', () => (treats.length > 1 ? this.treats(r, o, end) : end({ treat: treats[0] })), el('span', 'f-odds', ...[0, 1, 2].map((i) => el('i', o.mood > i ? 'on' : '', icon('heart', 15)))), el('b', '', 'Befriend'), el('small', '', o.boss ? 'Not yet' : treats.length ? treats.map((id) => has(id) + ' ' + (id === 'berry' ? (has(id) === 1 ? 'berry' : 'berries') : id)).join(', ') : 'No berries')),
-        button('f-act', 'Team', () => this.team(r, end), icon('paw-print', 22), el('b', '', 'Team'), el('small', '', 'Swap or feed')),
+        button('f-act heart', 'Befriend', () => (treats.length > 1 ? this.treats(r, o, end) : end({ treat: treats[0] })), el('span', 'f-odds', ...[0, 1, 2].map((i) => el('i', o.mood > i ? 'on' : '', icon('heart', 15)))), el('b', '', 'Befriend'), el('small', '', o.boss ? 'Not yet' : treats.length ? treats.reduce((a, id) => a + has(id), 0) + ' treats left' : 'No treats')),
+        button('f-act', 'Items', () => this.items(r, end), icon('backpack', 22), el('b', '', 'Items'), el('small', '', o.ate ? 'Used this turn' : 'Then you still act')),
+        button('f-act', 'Swap', () => this.team(r, end), icon('paw-print', 22), el('b', '', 'Swap'), el('small', '', bench ? 'Takes the turn' : 'Nobody else')),
         button('f-act', 'Run', () => end({ run: true }), icon('sneaker-move', 22), el('b', '', 'Run'), el('small', '', o.boss ? 'Not from this' : 'Get away')));
-      side.children[0].disabled = o.boss || !treats.length; side.children[1].disabled = !bench; side.children[2].disabled = !!o.boss;
+      side.children[0].disabled = o.boss || !treats.length; side.children[1].disabled = o.ate || !hurt; side.children[2].disabled = !bench; side.children[3].disabled = !!o.boss;
       this.panel.replaceChildren(el('div', 'f-moves n' + moves.length, ...moves), side); this.panel.inert = false; this.hush(); this.panel.classList.add('on'); this.end = end;
       if (o.pilot) { const x = o.pilot(r, o); if (x) end(x); }
     });
@@ -77,8 +78,13 @@ export class Hud {
   treats(r, o, end) { const s = this.open('What will you offer?', ...['berry', 'honey'].filter((id) => has(id)).map((id) => { const t = thing(id), b = button('f-line', t.name, () => end({ treat: id }), dot(t), el('span', 'f-label', el('strong', '', t.name), el('small', '', id === 'honey' ? 'It will like you much more' : 'A friendly start')), el('span', 'f-uses', 'x' + has(id))); return b; }), button('f-back', 'Back', () => this.shut(), 'Back')); s.dataset.free = 1; }
   // the team: who goes on. must: somebody has to
   team(r, end, must = false) {
-    const s = this.open(must ? 'Who goes on?' : 'Your team', ...r.team.map((m, i) => { const v = values(m).hp, k = m.hp / v, b = button('f-line', m.n + ', level ' + m.lv, () => end({ swap: i }), badge(elOf(m), 38), el('span', 'f-label', el('strong', '', m.n + ' ', el('em', '', 'Lv ' + m.lv)), el('span', 'f-bar thin', bar(k))), el('span', 'f-uses', m.hp <= 0 ? 'Worn out' : i === 0 ? 'Fights' : 'Go')); b.disabled = i === 0 || m.hp <= 0; return b; }),
-      !must && has('berry') ? button('f-line food', 'Feed a berry', () => end({ food: 'berry' }), dot(thing('berry')), el('span', 'f-label', el('strong', '', 'Feed ' + r.team[0].n + ' a berry'), el('small', '', 'Half its health back. Takes the turn')), el('span', 'f-uses', 'x' + has('berry'))) : null, must ? null : button('f-back', 'Back', () => this.shut(), 'Back')); const f = s.querySelector('.food'); if (f) f.disabled = r.team[0].hp >= values(r.team[0]).hp; if (!must) s.dataset.free = 1; return s;
+    const s = this.open(must ? 'Who goes on?' : 'Who steps in? It takes the turn', ...r.team.map((m, i) => { const v = values(m).hp, k = m.hp / v, b = button('f-line', m.n + ', level ' + m.lv, () => end({ swap: i }), badge(elOf(m), 38), el('span', 'f-label', el('strong', '', m.n + ' ', el('em', '', 'Lv ' + m.lv)), el('span', 'f-bar thin', bar(k))), el('span', 'f-uses', m.hp <= 0 ? 'Worn out' : i === 0 ? 'Fights' : 'Go')); b.disabled = i === 0 || m.hp <= 0; return b; }),
+      must ? null : button('f-back', 'Back', () => this.shut(), 'Back')); if (!must) s.dataset.free = 1; return s;
+  }
+  // what is in the bag and helps now. One each turn, before one attacks or swaps
+  items(r, end) {
+    const l = r.team.flatMap((m, i) => { const v = values(m).hp, id = m.hp <= 0 ? 'wake' : 'berry', t = thing(id); if (!has(id) || m.hp >= v) return []; return [button('f-line', t.name + ' for ' + m.n, () => end({ food: id, who: i }), dot(t), el('span', 'f-label', el('strong', '', t.name + ' ', el('em', '', 'for ' + m.n)), el('span', 'f-bar thin', bar(m.hp / v))), el('span', 'f-uses', 'x' + has(id)))]; });
+    const s = this.open('One item, then you still act', ...l, button('f-back', 'Back', () => this.shut(), 'Back')); s.dataset.free = 1;
   }
   ask(r) { this.busy = false; return new Promise((done) => { const end = (x) => { this.shut(); this.busy = true; done(x.swap); }; this.team(r, end, true); this.end = end; }); }
   // a fifth move: which one makes room? Gives back its number, or -1

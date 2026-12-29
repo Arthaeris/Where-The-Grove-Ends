@@ -79,11 +79,13 @@ async function story(R) {
 
   for (;;) {
     const me = run.team[0]; let act;
-    if (me.ch !== undefined) act = { move: me.ch, auto: true }; else if (me.tired) act = { move: 0, auto: true }; else act = await hud.choose(run, { boss, mood: boss ? 0 : mood(run), pilot: o.pilot });
-    show.sfx('tap'); moments = []; news = [];
+    if (me.ch !== undefined) act = { move: me.ch, auto: true }; else if (me.tired) act = { move: 0, auto: true }; else act = await hud.choose(run, { boss, mood: boss ? 0 : mood(run), pilot: o.pilot, ate: R.ate });
+    show.sfx('tap'); moments = []; news = []; if (!act.food) R.ate = false;
     if (act.run) { if (++R.tries > 1 || Math.random() < 0.75 || quick(me, run, foe, null) >= quick(foe, null, me, run)) return flee(R); await hud.say(N + ' is in the way!', 0.2); await turns(R, -1, ['']); }
     else if (act.treat) { const yes = await befriend(R, act.treat); if (yes) return friend(R); await turns(R, -1, ['']); }
-    else if (act.food) { const max = stats(me, run).hp, was = me.hp; give('berry', -1); me.hp = Math.min(max, me.hp + Math.ceil(max * 0.5)); hud.say(me.n + ' eats a berry.', 0); show.play({ by: 'me', back: me.hp - was, el: 'nature' }); hud.pop(show.me.chest(V(), 0.9), '+' + (me.hp - was), 'heal'); await hud.health('me', me.hp); await clock.wait(0.35); await turns(R, -1, ['']); }
+    else if (act.food && !(o.pilot && R.ate)) { // an item goes before what one does: once each turn, and the turn stays
+      const x = run.team[act.who ?? 0], max = stats(x, run).hp, was = Math.max(0, x.hp), front = x === me; R.ate = true; give(act.food, -1); x.hp = Math.min(max, was + Math.ceil(max * 0.5)); hud.say(x.n + (act.food === 'wake' ? ' wakes up!' : ' eats a berry.'), 0);
+      if (front) { show.play({ by: 'me', back: x.hp - was, el: 'nature' }); hud.pop(show.me.chest(V(), 0.9), '+' + (x.hp - was), 'heal'); await hud.health('me', x.hp); } else show.sfx('heal'); await clock.wait(0.5); continue; }
     else if (act.swap) { await swapIn(R, act.swap); await turns(R, -1, ['']); }
     else { if (act.weary) me.u[act.move] = 1; await turns(R, act.move, null); }
     // who is still standing?
@@ -131,7 +133,7 @@ async function beat(R, e) {
 async function swapIn(R, i, fell = false) {
   const { run, show, hud, cam, clock } = R, old = run.team[0], next = run.team[i], a = R.actor(old); if (!next || next === old || next.hp <= 0) return; clean(old); arm(run); const seat = R.seats[save.team.indexOf(old)] ?? R.seats[0];
   hud.plates.me.box.classList.add('out'); hud.say(fell ? next.n + ', your turn!' : old.n + ', come back! Go, ' + next.n + '!', 0); await show.leave(a); a.down = false; a.pose(''); a.stand(seat.p, seat.up, R.place.foe.p);
-  [run.team[0], run.team[i]] = [run.team[i], run.team[0]]; run.used.add(next); arm(run); const b = await bring(R, next); if (b.hidden < 1 && !R.extra.includes(b.b)) await show.leave(b); b.stand(R.place.me.p, R.place.me.up, R.place.foe.p); b.st = next.st; b.along = b.side = b.air = 0; show.me = b; hud.plate('me', sideOfMine(next)); cam.go(cam.shots.base, 0.6); if (!R.extra.includes(a.b) && old.hp > 0) a.hidden = 0; await show.appear(b); await clock.wait(0.35);
+  [run.team[0], run.team[i]] = [run.team[i], run.team[0]]; run.used.add(next); arm(run); const b = await bring(R, next); if (b.hidden < 1 && !R.extra.includes(b.b)) await show.leave(b); b.stand(R.place.me.p, R.place.me.up, R.place.foe.p); b.st = next.st; b.along = b.side = b.air = 0; show.me = b; hud.plate('me', sideOfMine(next)); cam.go(cam.shots.base, 0.6); await show.appear(b); await clock.wait(0.35);
 }
 // ---------- BEFRIEND
 async function befriend(R, treat) {

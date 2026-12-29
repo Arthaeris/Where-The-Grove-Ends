@@ -20,7 +20,7 @@ const LIFTS = [
 export const STONES = [[0.7, -0.5], [0.6, -0.57], [0.51, -0.66]].map(q => ({ d: gat(...q), r: 0.92, h: 1.95, s: 0.84 })); LIFTS.push(...STONES);
 // the roots: three go all the way round to the far end, the others end near the tree. [longitude, how far down, how wide, how high]
 const ROOTS = [[1.8, -1.35, 0.85, 0.72], [-3.05, -1.3, 0.8, 0.7], [-1.68, -1.35, 0.85, 0.72], [0.62, 0.86, 0.8, 0.8], [-0.62, 0.95, 0.75, 0.75], [2.45, 0.7, 0.8, 0.8], [-2.4, 0.75, 0.8, 0.8]];
-const rootAt = (u, v, w) => { const la = Math.asin(clamp(v, -1, 1)), lo = atan2(u, w), c = cos(la); let best = 0; for (const [l, end, wide, high] of ROOTS) { if (la < end - 0.05) continue; let e = lo - l; e -= Math.round(e / (2 * PI)) * 2 * PI; if ((abs(e) - 0.16) * max(c, 0.12) * GR > wide * 1.3) continue; let d = lo - (l + 0.1 * sin(la * 7 + l * 3) + 0.05 * sin(la * 15 + l)); d -= Math.round(d / (2 * PI)) * 2 * PI; const far = abs(d) * max(c, 0.12) * GR, thin = mix(0.42, 1, step(end, 1.3, la)), k = 1 - step(0.25, 1, far / (wide * thin * 1.25)); best = max(best, k * high * thin * step(end - 0.05, end + 0.12, la) * (1 + 0.6 * step(1.1, 1.4, la))); } return best; };
+const WU = V(); const rootAt = (u, v, w) => { const la = Math.asin(clamp(v, -1, 1)), lo = atan2(u, w), c = cos(la); let best = 0; for (const [l, end, wide, high] of ROOTS) { if (la < end - 0.05) continue; let e = lo - l; e -= Math.round(e / (2 * PI)) * 2 * PI; if ((abs(e) - 0.16) * max(c, 0.12) * GR > wide * 1.3) continue; let d = lo - (l + 0.1 * sin(la * 7 + l * 3) + 0.05 * sin(la * 15 + l)); d -= Math.round(d / (2 * PI)) * 2 * PI; const far = abs(d) * max(c, 0.12) * GR, thin = mix(0.42, 1, step(end, 1.3, la)), k = 1 - step(0.12, 1, far / (wide * thin * 1.5)); best = max(best, k * high * thin * step(end - 0.05, end + 0.12, la) * (1 + 0.6 * step(1.1, 1.4, la))); } return best > 0.05 ? best * (0.42 + 0.58 * step(0.9, 2.3, wayFar(WU.set(u, v, w)))) : best; };
 const rise = (x, y, z) => { let h = 0; for (const q of LIFTS) { const c = q.d.x * x + q.d.y * y + q.d.z * z; if (c < 0.7) continue; const a = sqrt(max(0, 2 - 2 * c)) * GR / q.r; if (a > 1.2) continue; const s = q.s * 0.9, rough = q.r < 1.2 ? 0 : 1; h += q.h * (1 - step(s, 1.08, a + rough * (0.09 * sin(x * 13 + y * 9) + 0.06 * sin(z * 15 + y * 11 + 1) + 0.03 * sin(x * 31 + z * 27)))); } return h; };
 // the islands over the bowl: [distance from the middle, longitude, how high the top lies, how wide]
 export const ISLES = [[9.2, 1.2, 0.35, 1.5], [7.3, 1.52, 1.05, 1.25], [6.3, 1.98, 1.8, 1.15], [5.6, 2.52, 2.6, 1.2], [4.5, 3.15, 3.3, 1.1], [0, 0, 3.9, 2.9], [6.9, -0.6, 2.2, 1.0], [7.9, -2.0, 1.4, 0.9]].map(([w, lo, top, r]) => { const la = -PI / 2 + w / GR; return { la, lo, d: gat(la, lo), top: GR + top, r }; });
@@ -33,7 +33,7 @@ const tunnel = (x, y, z) => min(seg(x, y, z, TA, TM), seg(x, y, z, TM, TB));
 const AR = (() => { const u = gat(...GS.arch), t = gat(GS.arch[0], GS.arch[1] + PI / 2).setY(0).normalize(), side = V().crossVectors(u, V(0.25, 1, 0.1)).normalize(), z = V().crossVectors(u, side).normalize(); return { u, side, z, t, at: u.clone().multiplyScalar(GR - 0.2) }; })();
 const bow = (x, y, z) => { const a = x - AR.at.x, b = y - AR.at.y, c = z - AR.at.z; if (a * a + b * b + c * c > 60) return 9; const h = a * AR.u.x + b * AR.u.y + c * AR.u.z, s = a * AR.side.x + b * AR.side.y + c * AR.side.z, w = a * AR.z.x + b * AR.z.y + c * AR.z.z, an = atan2(h, s); return hypot(hypot(s * 0.95, h * 0.84) - 3.25, w * 0.82) - 0.86 - 0.24 * sin(an * 5 + 1) * 0.6 - 0.18 * noise(x * 0.9, y * 0.9, z * 0.9); };
 export const home = {
-  at: HOME, reach: 27, cell: 0.37, wide: 0.9, stretch: 1.15,
+  at: HOME, reach: 27, cell: 0.35, wide: 0.9, stretch: 1.15,
   pull: (x, y, z) => hypot(x, y, z) - GR,
   far(x, y, z) {
     const l = hypot(x, y, z) || 1e-6; if (l > GR + 8.5) return l - GR - 8; if (l < GR - 8) return l - GR + 7; const u = x / l, v = y / l, w = z / l;
@@ -52,8 +52,10 @@ export const wayFar = u => { let best = 81; for (const [a, b] of SEGS) { const X
 const away = (u, q) => T.copy(u).sub(gat(...q)).length() * GR;
 // which land it is: pink under the blossom trees, sand at the water, stone on the stairs, old meadow at the ruins, dark in the tunnel
 export const landAt = p => { const l = p.length(); U.copy(p).multiplyScalar(1 / l); const wob = noise(U.x * 5, U.y * 5, U.z * 5) * 1.8; return { pink: 1 - step(6.2, 8.4, away(U, GS.orchard) + wob), pond: away(U, GS.pond) + wob * 0.5, stairs: away(U, [0.11, 2.6]), ruin: away(U, GS.ruin) + wob, dark: 1 - step(2.0, 2.7, tunnel(p.x, p.y, p.z)), end: (Math.asin(clamp(U.y, -1, 1)) + PI / 2) * GR, wood: rootAt(U.x, U.y, U.z), way: wayFar(U) }; };
+// paving lies only on the ground one walks on: never on roots, on the bow of rock, on the roof of the tunnel or on the islands. Dark is only what has a roof
 home.paint = p => {
-  const z = landAt(p), l = p.length(), isle = z.end < 10.4 && isles(p.x, p.y, p.z, l) < 0.35, plaza = min(away(U, GS.start) - 2.0, away(U, GS.camp) - 2.1, away(U, GS.edge) - 1.4), way = isle ? 0 : clamp(1.04 - min(z.way, max(0, plaza + 0.8)) * 0.62), sand = max(1 - step(6.6, 8.3, z.pond), isle ? 0 : 1 - step(5.8, 7.6, z.end)), wood = step(0.24, 0.42, z.wood) * (1 - step(0.5, 0.8, way));
-  return [way * (1 - wood), wood > 0.03 ? -wood : sand * (z.pond < 2.2 ? 0 : 1), isle ? 0 : -z.pink, z.dark];
+  const z = landAt(p), l = p.length(), isle = z.end < 10.4 && isles(p.x, p.y, p.z, l) < 0.35, tun = tunnel(p.x, p.y, p.z), roof = rise(U.x, U.y, U.z), over = bow(p.x, p.y, p.z) < 0.4 || (tun > 2.12 && tun < 6 && l > GR + 2.1), plaza = min(away(U, GS.start) - 2.0, away(U, GS.camp) - 2.1, away(U, GS.edge) - 1.4), wood = step(0.05, 0.13, z.wood);
+  const way = isle || over ? 0 : clamp(1.04 - min(z.way, max(0, plaza + 0.8)) * 0.62) * (1 - wood), sand = max(1 - step(6.6, 8.3, z.pond), isle ? 0 : 1 - step(5.8, 7.6, z.end));
+  return [way, wood > 0.03 ? -wood : sand * (z.pond < 2.2 ? 0 : 1), isle ? 0 : -z.pink, z.dark * step(2.9, 3.5, roof)];
 };
 export const onGrove = p => p.distanceTo(HOME) < 34;
