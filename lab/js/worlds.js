@@ -1,6 +1,6 @@
 // WHAT THE FIVE WORLDS SHARE: portals one can see and walk through at any angle and size, old stones that listen to two elements, fire bowls that open a lock, and the team
-import { THREE, V, UP, HUE, cap, basis, ease, gl, tones } from './core.js?v=3';
-import { G, solid } from './kit.js?v=3';
+import { THREE, V, UP, HUE, cap, basis, ease, gl, tones } from './core.js?v=4';
+import { G, solid } from './kit.js?v=4';
 const { sin, cos, PI, abs, min, max, sign, hypot } = Math;
 export const OF = { elderbloom: 'nature', mossling: 'nature', emberkit: 'fire', lavalamb: 'fire', flurribun: 'frost', icicub: 'frost', puddlepip: 'water', dribblub: 'water', pebbluff: 'earth', whiffle: 'air', origrue: 'air', zibble: 'spark', arcstag: 'spark', glimmoth: 'light', foalight: 'light', hoolet: 'dusk', umbat: 'dusk', prismite: 'crystal', geckore: 'crystal', puffcap: 'spore', truffloof: 'spore', dozling: 'dream', pillowisp: 'dream', whimlet: 'wonder', squeakit: 'echo' };
 const soft = (dt, k) => 1 - Math.exp(-dt * k);
@@ -9,10 +9,8 @@ const soft = (dt, k) => 1 - Math.exp(-dt * k);
 export const NIGHTSKY = ['#1f1a52', '#6a55c0', '#241d58'], ARCH = [['#a89878', '#f0dfb8'], ['#8a7cc4', '#cbbcf7']], THREAD = ['#ffc83a', '#f0b52c'];
 // a stitch of golden thread over the seam between the two sides
 export const stitch = (k, p, up, along, z = 1) => { const b = basis(up, along), q = V(0, 0.012 * z, 0).applyQuaternion(b).add(p); k.on(q, up, 0, 1, () => {}); const x = new THREE.Vector3().crossVectors(up, along).normalize(); k.plank(q.clone().addScaledVector(up, 0.03 * z), along.clone().addScaledVector(x, 0.55).normalize(), up, 0.055 * z, 0.05 * z, 0.3 * z, THREAD[0], 1.05); };
-// the threads every world hangs on, and other torn worlds far away
+// other torn worlds, floating far away. Nothing holds them: every world floats freely
 export function threads(k, r = 5, n = 7) {
-  const line = (a, b, w) => { const d = b.clone().sub(a), l = d.length(), m = d.normalize(), u = abs(m.y) > 0.9 ? V(1, 0, 0) : UP, s = 7; let p = a.clone(); for (let i = 1; i <= s; i++) { const t = i / s, q = a.clone().addScaledVector(m, l * t).addScaledVector(u, -sin(t * PI) * l * 0.05), e = q.clone().sub(p), len = e.length(); k.on(p, e.normalize(), 0, 1, () => k.add('tube', THREAD[1], 0, 0, 0, w, len, w, 0, 0, 0, 1.05)); p = q; } };
-  for (let i = 0; i < n; i++) { const a = i * 2.4 + 0.5, e = -0.75 + 1.5 * ((i * 0.618) % 1), d = V(cos(a) * cos(e), sin(e), sin(a) * cos(e)); line(d.clone().multiplyScalar(r * 0.93), d.clone().multiplyScalar(62), 0.028); }
   const far = [['box', '#8fb6d8', 1.9], ['ring', '#d8a878', 2.6], ['round', '#7fc08a', 1.8], ['ring', '#b0a0e4', 2.1], ['box', '#c79ad0', 1.4], ['round', '#e6c27a', 1.3]];
   far.forEach(([w, c, s], i) => { const a = i * 1.05 + 0.35, e = (i % 3 - 0.7) * 0.42, d = V(cos(a) * cos(e), sin(e), sin(a) * cos(e)).multiplyScalar(36 + i * 2.5); k.on(d, V(sin(i), 1, cos(i * 2)).normalize(), i, s, () => { if (w === 'ring') for (let j = 0; j < 16; j++) k.add('ball', c, cos(j * 0.3927) * 1.1, 0, sin(j * 0.3927) * 1.1, 0.34, 0.3, 0.34); else k.add(w, c, 0, w === 'box' ? -0.7 : 0, 0, w === 'box' ? 1.4 : 1); }); });
 }

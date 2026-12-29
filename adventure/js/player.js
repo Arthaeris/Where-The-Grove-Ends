@@ -1,0 +1,41 @@
+// HOW ONE MOVES. The body is a ball that rolls over the ground field; down is wherever the world pulls. Everything it hits pushes it out again
+import * as THREE from 'three';
+import { V, clamp } from './world/field.js';
+const n = V(), u = V(), t = V(), w = V(), q = new THREE.Quaternion();
+export const RUN = 6.2, JUMP = 9.2, FALL = 23;
+export class Mover {
+  constructor(field, p, r = 0.42) { this.field = field; this.r = r; const d = field.drop(p); this.up = d.up.clone(); this.p = d.p.clone().addScaledVector(d.n, r); this.v = V(); this.ahead = V(1, 0, 0).addScaledVector(this.up, -this.up.x).normalize(); this.ground = true; this.air = 0; this.jumps = 0; this.want = V(); this.speed = 0; this.bumps = []; this.normal = this.up.clone(); }
+  feet(out = V()) { return out.copy(this.p).addScaledVector(this.normal, -this.r); }
+  // dir: where to, lying flat, as long as it is fast (0 to 1)
+  step(dt, dir, { run = RUN, solids = [], weight = 1 } = {}) {
+    const f = this.field, parts = Math.max(1, Math.ceil((this.v.length() * dt) / 0.2)); f.up(this.p, u);
+    // everything it carries along turns with what is up
+    q.setFromUnitVectors(this.up, u); this.ahead.applyQuaternion(q); this.v.applyQuaternion(q); this.up.copy(u); this.ahead.addScaledVector(u, -this.ahead.dot(u)).normalize();
+    const high = this.v.dot(u); t.copy(this.v).addScaledVector(u, -high); w.copy(dir).addScaledVector(u, -dir.dot(u)); const push = Math.min(1, dir.length()); if (w.lengthSq() > 1e-6) w.normalize().multiplyScalar(run * push); (this.want ??= V()).copy(w);
+    const grip = this.ground ? (push > 0.02 ? 13 : 11) : push > 0.02 ? 4.5 : 0.8; t.lerp(w, 1 - Math.exp(-dt * grip)); let h = high;
+    if (this.ground && h < 0.5) h = Math.max(h, -2) - 9 * dt; else h -= FALL * weight * (h > 0 && this.held ? 0.62 : h > 0 ? 1.15 : this.glide && h < -2.2 ? 0 : 1) * dt; if (this.glide && h < -2.6) h += (-2.6 - h) * (1 - Math.exp(-dt * 8)); h = Math.max(h, -24);
+    this.v.copy(t).addScaledVector(u, h); this.speed = t.length(); if (push > 0.05 && this.speed > 0.3) { w.normalize(); const a = this.ahead, k = 1 - Math.exp(-dt * (this.ground ? 13 : 6)); a.addScaledVector(w, a.dot(w) < -0.92 ? 0.25 : 0).lerp(w, k).addScaledVector(u, -a.dot(u)).normalize(); }
+    const was = this.ground, p0 = V().copy(this.p); this.sideFor = Math.max(0, (this.sideFor ?? 0) - dt); let on = false; this.bumps.length = 0; for (let i = 0; i < parts; i++) { this.p.addScaledVector(this.v, dt / parts); on = this.out(solids) || on; }
+    // stays on the ground when it falls away gently
+    if (!on && was && h <= 0.01) { const d = f.far(this.p) - this.r; f.normal(this.p, n); if (d < 0.34 && n.dot(u) > 0.55) { this.p.addScaledVector(n, -d); this.normal.lerp(n, 0.5).normalize(); on = true; } }
+    if (on) { this.landed = !was && this.air > 0.12 ? -high : 0; this.air = 0; this.jumps = 0; this.glide = false; } else { this.air += dt; this.landed = 0; this.normal.lerp(u, 1 - Math.exp(-dt * 9)).normalize(); } this.ground = on;
+    // pushing without getting anywhere: after a while the other way round
+    const slow = p0.distanceTo(this.p) < 1.2 * dt && this.want.lengthSq() > 4; this.stuck = slow ? (this.stuck ?? 0) + dt : Math.max(0, (this.stuck ?? 0) - dt * 0.5); if (this.stuck > 0.4) { this.side = -(this.side ?? 1); this.sideFor = 1.2; this.stuck = 0; }
+  }
+  // out of the rock and out of what stands around
+  out(solids) {
+    const f = this.field; let on = false; for (let i = 0; i < 3; i++) { const d = f.far(this.p) - this.r; if (d >= 0) break; f.normal(this.p, n); this.p.addScaledVector(n, -d); const s = this.v.dot(n); if (n.dot(this.up) > 0.62) { on = true; this.normal.lerp(n, 0.35).normalize(); } const wall = n.dot(this.up) < 0.5; if (s < 0) this.v.addScaledVector(n, -s); if (wall) this.slip(V().copy(n).addScaledVector(this.up, -n.dot(this.up)).normalize(), this.up); }
+    for (const o of solids) { if (o.off) continue; t.copy(this.p).sub(o.p); if (t.lengthSq() > (o.r + this.r + (o.high ?? 1)) ** 2) continue; const a = t.dot(o.up), top = o.high ?? 2; if (a < -0.8 || a > top + this.r) continue; const flat = V().copy(t).addScaledVector(o.up, -a), l = flat.length(), gap = o.r + this.r - l; if (gap <= 0) continue;
+      if (a > top - 0.15 && l < o.r + 0.1) { if (o.top !== false && this.v.dot(o.up) <= 0.01) { this.p.addScaledVector(o.up, top + this.r - a); const s = this.v.dot(o.up); if (s < 0) this.v.addScaledVector(o.up, -s); on = true; this.normal.copy(o.up); this.bumps.push(o); o.stood?.(this); } continue; }
+      if (l < 1e-4) flat.copy(this.ahead).negate(); else flat.multiplyScalar(1 / l); this.p.addScaledVector(flat, gap); const s = this.v.dot(flat); if (s < 0) this.v.addScaledVector(flat, -s); this.bumps.push(o); o.hit?.(this, flat);
+      // straight into something: slips round it instead of standing still
+      if (!o.hit) this.slip(flat, o.up); }
+    return on;
+  }
+  // one side is chosen and kept for a moment, so that two stones next to each other are no trap
+  slip(flat, up) {
+    const go = this.want?.length() ?? 0; if (go < 1 || this.want.dot(flat) > (this.sideFor > 0 && this.stuck > 0.05 ? 0.6 : -0.35) * go) return; const side = V().crossVectors(up, flat); if (!(this.sideFor > 0)) this.side = side.dot(this.want) < 0 ? -1 : 1; this.sideFor = 0.5;
+    const have = this.v.dot(side) * this.side; if (have < go * 0.62) this.v.addScaledVector(side, this.side * (go * 0.62 - have) * 0.6);
+  }
+  jump(power = 1) { const h = this.v.dot(this.up); this.v.addScaledVector(this.up, JUMP * power - h); this.ground = false; this.air = 0.13; this.jumps++; }
+}

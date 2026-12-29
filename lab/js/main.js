@@ -1,11 +1,11 @@
 // THE LAB: small levels to walk through, one for each idea. ?w=name chooses one
-import { Level, THREE, V, canvas, cap, HUE } from './core.js?v=3';
-import { LEVELS as A } from './levels-a.js?v=3';
-import { LEVELS as B } from './levels-b.js?v=3';
-import { LEVELS as C } from './levels-c.js?v=3';
-import { LEVELS as D } from './levels-d.js?v=3';
-import { wake } from './worlds.js?v=3';
-import { shift } from './weave.js?v=3';
+import { Level, THREE, V, canvas, cap, HUE } from './core.js?v=4';
+import { LEVELS as A } from './levels-a.js?v=4';
+import { LEVELS as B } from './levels-b.js?v=4';
+import { LEVELS as C } from './levels-c.js?v=4';
+import { LEVELS as D } from './levels-d.js?v=4';
+import { wake } from './worlds.js?v=4';
+import { shift } from './weave.js?v=4';
 const ALL = { ...D, ...C, ...A, ...B }, q = new URLSearchParams(location.search), $ = i => document.getElementById(i), film = q.has('film'); let L = null, name = '';
 $('view').append(canvas);
 async function open(n) {

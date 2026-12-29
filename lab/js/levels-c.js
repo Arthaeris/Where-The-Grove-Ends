@@ -1,7 +1,7 @@
-import { THREE, V, UP, HUE, cap, basis, tones } from './core.js?v=3';
-import { G } from './kit.js?v=3';
-import { looseEnds, GREENS } from './levels-a.js?v=3';
-import { threads, spindle, stitch, NIGHTSKY, ARCH, body, spots, lit, paint, tint, mix, gate, arches, before, stone, bowls, meet, going, TEAM } from './worlds.js?v=3';
+import { THREE, V, UP, HUE, cap, basis, tones } from './core.js?v=4';
+import { G } from './kit.js?v=4';
+import { looseEnds, GREENS } from './levels-a.js?v=4';
+import { threads, spindle, stitch, NIGHTSKY, ARCH, body, spots, lit, paint, tint, mix, gate, arches, before, stone, bowls, meet, going, TEAM } from './worlds.js?v=4';
 const { sin, cos, PI, atan2, hypot, abs, min, max, round, floor } = Math;
 export const LEVELS = {};
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), step = (a, b, x) => (x = clamp((x - a) / (b - a)), x * x * (3 - 2 * x));

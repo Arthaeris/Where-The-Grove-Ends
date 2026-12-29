@@ -1,0 +1,59 @@
+// THE FIRST REALM: a planet with a second world on the inside of its crust, the grove as a little world of its own, and a hidden moon
+import { V, join, meet, noise, step, clamp, mix } from '../world/field.js';
+const { sin, cos, PI, hypot, abs, min, max, acos, sqrt } = Math;
+export const at = (la, lo, r = 1) => V(cos(la) * sin(lo) * r, sin(la) * r, cos(la) * cos(lo) * r);
+export const R = 17, IN = 12.2, MID = 14.6, HALF = 2.4;
+// ---------- THE SHAPE
+export const HOLES = [[0.2, 1.62], [-0.72, -0.75], [-0.42, 2.95]].map(q => ({ d: at(...q), r: 2.9 }));
+// what rises and sinks. d: where, r: how wide in units, h: how high (below 0: a basin), s: how steep the edge is (0 a dome, 1 a cliff)
+const lift = (la, lo, r, h, s = 0.8) => ({ d: at(la, lo), r, h, s });
+export const OUT = [
+  lift(0.52, 0.62, 3.9, 2.7, 0.86), lift(0.74, 0.86, 2.0, 1.35, 0.8),                     // the plateau of the golden tiles, and the step up to it
+  lift(0.72, -1.0, 4.4, -1.5, 0.45),                                                        // the lake
+  lift(0.12, -2.45, 7.6, 2.2, 0.35), lift(0.12, -2.45, 4.6, 2.3, 0.8), lift(0.12, -2.45, 2.3, 2.2, 0.8), lift(0.3, -2.1, 1.9, 1.6, 0.8), // the snow mountain in three steps
+  lift(-0.55, 1.95, 2.0, 2.4, 0.9), lift(-0.3, 2.3, 1.5, 3.4, 0.9), lift(-0.78, 2.45, 2.4, 1.5, 0.85), lift(-0.12, 2.55, 2.8, -0.9, 0.5), // red rocks, and an oasis
+  lift(-0.1, -0.05, 2.6, 1.2, 0.4), lift(-0.2, 0.65, 2.2, 1.5, 0.75), lift(0.2, -0.5, 1.8, 1.0, 0.5), lift(-1.15, 0.6, 3.2, 1.6, 0.8), // the wood below
+];
+export const INNER = [
+  lift(0.62, 0.25, 3.7, 1.0, 0.85),                                                         // the round place of the singing crystals
+  lift(0.85, -1.9, 3.1, 1.9, 0.85), lift(0.55, -1.55, 1.7, 1.0, 0.8),                      // the seat of the legend, with a step
+  lift(-0.55, 0.9, 1.7, 2.6, 0.9), lift(-0.3, 0.45, 1.3, 1.5, 0.85), lift(-0.1, 2.35, 2.0, 2.2, 0.85), lift(0.25, 2.9, 1.5, 3.0, 0.9), lift(-1.1, 2.0, 2.4, 1.2, 0.8), lift(0.1, -2.6, 1.6, 2.4, 0.9),
+  lift(-0.35, -1.55, 3.0, -1.2, 0.5),                                                       // the glowing pool
+];
+const rise = (l, x, y, z, r) => { let h = 0; for (const q of l) { const c = q.d.x * x + q.d.y * y + q.d.z * z; if (c < 0.6) continue; const a = sqrt(max(0, 2 - 2 * c)) * r / q.r; if (a > 1.2) continue; const s = q.s * 0.9, k = 1 - step(s, 1.08, a + 0.09 * sin(x * 13 + y * 9) + 0.07 * sin(z * 15 + y * 11 + 1) + 0.03 * sin(x * 31 + z * 27)); h = q.h > 0 ? h + q.h * k : h + q.h * k; } return h; };
+const inHole = (x, y, z) => { let k = -9; for (const h of HOLES) { const c = x * h.d.x + y * h.d.y + z * h.d.z; if (c <= 0) continue; const w = sqrt(max(0, x * x + y * y + z * z - c * c)); k = max(k, h.r - w); } return k; };
+const shell = (x, y, z, up, down, l) => { const d = max(l - (R + up), (IN - down) - l); return d; };
+const cut = (d, x, y, z) => { const h = inHole(x, y, z); return h < -4 ? d : meet(d, h, 2.6); };
+const planet = {
+  at: V(0, 0, 0), reach: 24, cell: 0.36, wide: 0.9, stretch: 1.6,
+  pull(x, y, z) { const l = hypot(x, y, z); return cut(max(l - R, IN - l), x, y, z); },
+  far(x, y, z) {
+    const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; if (l > R + 7) return l - R - 6.6; if (l < 5.5) return IN - 4.2 - l;
+    const near = step(1.2, 3.2, -inHole(x, y, z)); if (l > MID) { const h = (rise(OUT, u, v, w, R) + noise(u * 3.1, v * 3.1, w * 3.1) * 0.75 + noise(u * 8.5, v * 8.5, w * 8.5) * 0.2) * near; return cut((l - R - h) * 0.8, x, y, z); }
+    const h = (rise(INNER, u, v, w, IN) + noise(u * 3.4 + 9, v * 3.4, w * 3.4) * 0.65 + noise(u * 8 + 3, v * 8, w * 8) * 0.18) * near; return cut((IN - h - l) * 0.8, x, y, z);
+  },
+};
+const home = { at: V(6, 47, 9), reach: 9.5, cell: 0.3, wide: 0.7, stretch: 1.5, far(x, y, z) { const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; return (l - 6.6 - noise(u * 2.6 + 4, v * 2.6, w * 2.6) * 0.5 - 0.9 * step(0.55, 0.95, v) * 0.6) * 0.85; } };
+const moon = { at: V(-31, 12, 10), reach: 6, cell: 0.26, wide: 0.5, stretch: 1.5, far(x, y, z) { const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; let d = l - 3.3 - noise(u * 3, v * 3, w * 3) * 0.16; for (const [a, b, c, s] of [[0.6, 0.5, 0.6, 1.0], [-0.7, 0.2, 0.7, 0.8], [0.1, -0.9, 0.4, 1.1], [-0.2, 0.3, -0.95, 1.2]]) d = meet(d, s - hypot(x - a * 3.6, y - b * 3.6, z - c * 3.6), 0.5); return d * 0.85; } };
+
+// ---------- WHAT LIES WHERE
+export const S = {
+  land: [0.98, 0.1], tiles: [0.52, 0.62], lake: [0.72, -1.0], snow: [0.12, -2.45], peak: [0.12, -2.45], ball: [-0.02, 0.2], wood: [-0.35, 0.15], desert: [-0.42, 2.25], h0: [0.2, 1.62], h1: [-0.72, -0.75], h2: [-0.42, 2.95],
+};
+export const IS = { tune: [0.62, 0.25], seat: [0.85, -1.9], pool: [-0.35, -1.55], socket: [-0.95, 0.35], h0: [0.2, 1.62], h1: [-0.72, -0.75], h2: [-0.42, 2.95], mid: [-0.15, 1.55] };
+// ways: lines from place to place along the ground
+const WAYS = [[[0.98, 0.1], [0.78, 0.5], [0.74, 0.86]], [[0.98, 0.1], [0.98, -0.55], [0.62, -0.55], [0.3, -0.25], [-0.02, 0.2]], [[0.74, 0.86], [0.55, 1.25], [0.42, 1.55]], [[0.62, -0.55], [0.35, -1.15], [0.3, -1.75], [0.3, -2.1]], [[-0.02, 0.2], [-0.35, -0.1], [-0.52, -0.45]], [[-0.02, 0.2], [0.02, 0.9], [0.1, 1.4]], [[0.02, 1.8], [-0.2, 2.05], [-0.42, 2.25], [-0.38, 2.65]]],
+  INWAYS = [[[0.42, 1.5], [0.6, 0.95], [0.62, 0.55]], [[0.0, 1.75], [-0.2, 1.4], [-0.6, 1.3], [-0.95, 0.9], [-0.95, 0.35]], [[-0.95, 0.35], [-0.9, -0.3], [-0.8, -0.45]], [[0.62, 0.0], [0.5, -0.6], [0.35, -1.15], [0.55, -1.55]], [[-0.5, -0.95], [-0.05, -1.05], [0.35, -1.15]], [[-0.35, 2.7], [-0.15, 2.0], [0.0, 1.85]]];
+const segs = l => l.flatMap(w => w.slice(1).map((q, i) => [at(...w[i]), at(...q)])), SO = segs(WAYS), SI = segs(INWAYS), T = V(), T2 = V();
+const wayFar = (l, u, r) => { let best = 9; for (const [a, b] of l) { T.copy(b).sub(a); const k = clamp(T2.copy(u).sub(a).dot(T) / T.lengthSq()); const d = hypot(a.x + T.x * k - u.x, a.y + T.y * k - u.y, a.z + T.z * k - u.z) * r; if (d < best) best = d; } return best; };
+export const nearWay = (p, inside) => wayFar(inside ? SI : SO, p.clone().normalize(), inside ? IN : R);
+export const isIn = p => p.length() < MID;
+const away = (u, q, r = R) => u.distanceTo(at(...q)) * r;
+export const landOf = u => ({ dry: 1 - step(5.6, 8.4, away(u, S.desert)), snow: 1 - step(6.2, 8.6, away(u, S.snow)) });
+const U = V();
+planet.paint = (p, n, up) => { const l = p.length(); U.copy(p).multiplyScalar(1 / l); const inside = 1 - step(MID - 1.3, MID + 1.3, l), z = landOf(U), w = inside > 0.5 ? wayFar(SI, U, IN) : wayFar(SO, U, R), plaza = inside > 0.5 ? min(away(U, IS.tune, IN) - 2.5, away(U, IS.seat, IN) - 1.9, away(U, IS.socket, IN) - 1.5) : min(away(U, S.tiles) - 2.7, away(U, S.land) - 1.7); const f = min(w, max(0, plaza + 0.8)); return [clamp(1.0 - f * 0.62), z.dry, z.snow, inside]; };
+home.paint = p => { U.copy(p).normalize(); const f = min(hypot(U.x, U.z) * 6.6 * (U.y > 0 ? 1 : 9) - 2.0 < 0 ? 0.4 : 9, abs(hypot(U.x - 0.0, U.z - 0.62) * 6.6 - 0) ); return [clamp(1.05 - max(0, hypot(U.x * 7.4, (U.z - 0.55) * 7.4) - 1.2) * 0.62) * (U.y > 0 ? 1 : 0), 0, 0, 0]; };
+moon.paint = () => [0, 1, 0.0, 0];
+export const BODIES = [planet, home, moon];
+export { planet, home, moon };
+export const hum = { name: 'Hollow world' };

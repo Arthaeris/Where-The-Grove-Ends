@@ -1,6 +1,6 @@
 // TEN MORE SHAPES, all woven with ./weave.js. Each has one thing that only it can do
-import { weave, woven, rev, tube, slab, step, clamp, move, turnX, turnY, turnZ, chain, V, UP, HUE, THREE } from './weave.js?v=3';
-import { GREENS } from './levels-a.js?v=3';
+import { weave, woven, rev, tube, slab, step, clamp, move, turnX, turnY, turnZ, chain, V, UP, HUE, THREE } from './weave.js?v=4';
+import { GREENS } from './levels-a.js?v=4';
 const { sin, cos, PI, atan2, hypot, abs, min, max, round, floor, exp } = Math;
 export const LEVELS = {};
 const foe = (who, el, lv = 28) => ({ room: { who, lv, el } }), legend = (who, el, lv = 32) => ({ room: { who, lv, kind: 'legend', el }, back: 0.3 }), shop = { room: { kind: 'shop', el: 'light' } }, chest = { end: 'a small chest' }, berries = { end: 'two berries' }, charm = { end: 'a rare charm' }, spin = { spin: true };

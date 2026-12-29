@@ -1,0 +1,74 @@
+// THE SAVE: the team, the camp, the bag, and what was found. The rules of the first game (../game/js/rules) are classic scripts that share
+// globals (use, stats, newFoe, KIND, RULE ...). ready() loads whatever of them the page has not loaded yet, and the data
+const KEY = 'grove.adventure', at = (p) => new URL(p, import.meta.url).href;
+export const TEAM = 4;   // the leader and three others
+export let TALES = {};
+const SCRIPTS = [['icons.js', () => typeof ICONS], ['rules/data.js', () => typeof use], ['rules/battle.js', () => typeof strike], ['rules/realms.js', () => typeof gainXp], ['rules/save.js', () => typeof bondOf]];
+let loading = null;
+export const ready = () => (loading ??= (async () => {
+  for (const [file, has] of SCRIPTS) if (has() === 'undefined') await new Promise((done, no) => { const e = document.createElement('script'); e.src = at('../../game/js/' + file); e.async = false; e.onload = done; e.onerror = () => no(new Error('could not load ' + file)); document.head.append(e); });
+  const json = (f) => fetch(at('../../game/data/' + f)).then((r) => r.json());
+  const [d, t] = await Promise.all([D ? null : json('game-data.json'), json('creature-texts.json').catch(() => ({}))]); if (d) use(d); TALES = t;
+  return true;
+})());
+
+// ---------- WHAT CAN BE HELD: one thing each. They are the charms of the first game that make sense for one creature
+export const HOLDABLE = ['tooth', 'sting', 'nap', 'eye', 'heart', 'fern', 'coat', 'crown', 'iron', 'whet', 'shoes', 'scope', 'band', 'book', 'fang', 'ring', 'moon', 'fuse', 'echo', 'boots', 'dew', 'stand', 'open', 'horn', 'warm', 'mud', 'breath', 'prism', 'wild'];
+export const FOOD = {
+  berry: { name: 'Berry', many: 'Berries', icon: 'cherries', color: '#E2564A', text: 'Gives back half the health. Wild creatures love them.' },
+  honey: { name: 'Honey', many: 'Honey', icon: 'drop', color: '#E09A1E', text: 'A wild creature trusts you much more after a taste.' },
+  wake: { name: 'Wake Root', many: 'Wake Roots', icon: 'carrot', color: '#5C9A3A', text: 'Wakes a worn out creature, with half its health.' },
+};
+export const isGear = (id) => HOLDABLE.includes(id) || id.startsWith('g_');
+export function gearOf(id) { const c = CHARMS[id]; if (!c) return null; let i = 0; const l = Object.values(c.e); return { id, name: c.name, icon: c.icon, color: '#7A5FC0', text: c.text.replace(/\{\}/g, () => { const v = l[i++] ?? 0; return Math.round(v * 100); }) }; }
+export const thing = (id) => (FOOD[id] ? { id, ...FOOD[id] } : gearOf(id));
+
+// ---------- NUMBERS OF ONE CREATURE, with what it holds
+export const alone = (m) => ({ team: [m], charms: m.it && CHARMS[m.it] ? [m.it] : [], up: {}, twist: null, bag: {}, coins: 0, turn: 0, realm: 1, rooms: [], q: [], el: elOf(m) });
+export const values = (m) => stats(m, alone(m));
+export const maxHp = (m) => values(m).hp;
+export const xpNeed = (m) => need(m);
+export const starter = (n, lv = 5) => { const m = newStarter(n, lv); m.id = tag(); return m; };
+export const wild = (n, lv, o) => { const m = newFoe(n, lv, o); m.id = tag(); return m; };
+const tag = () => Math.random().toString(36).slice(2, 9);
+
+const FRESH = () => ({ v: 1, team: [], camp: [], dex: [], seen: [], bag: { berry: 3, honey: 1, wake: 0 }, coins: 0, boss: {}, realm: {}, set: { sound: true, stick: 'left' } });
+export const save = FRESH();
+// reads what the browser kept. lead: who one is in a new game. Always gives the same object, so that everybody may hold on to it
+export async function load(lead = 'Whimlet') {
+  await ready(); let x = null; try { x = JSON.parse(localStorage.getItem(KEY)); } catch { /* a private window, or a broken save */ }
+  for (const k in save) delete save[k]; const f = FRESH(); Object.assign(save, f, x?.v === 1 ? x : {}); save.bag = { ...f.bag, ...save.bag }; save.set = { ...f.set, ...save.set };
+  const fine = (m) => m && KIND[m.n] && m.lv > 0; for (const k of ['team', 'camp']) save[k] = (Array.isArray(save[k]) ? save[k] : []).filter(fine).map(mend); save.dex = [...new Set(save.dex)].filter((n) => KIND[n]);
+  if (!save.team.length) save.team.push(save.camp.shift() ?? starter(lead, 5)); while (save.team.length > TEAM) save.camp.push(save.team.pop());
+  for (const m of [...save.team, ...save.camp]) meet(m.n); return save;
+}
+function mend(m) { m.id ??= tag(); m.b ??= [0, 0, 0]; m.v ??= 8; m.xp ??= 0; m.mv = (m.mv ?? []).filter((id) => MOVES[id]).slice(0, 4); if (!m.mv.length) m.mv = known(m).slice(-4); refill(m); if (m.it && !CHARMS[m.it]) delete m.it; m.hp = Math.max(0, Math.min(maxHp(m), m.hp ?? 1)); return m; }
+export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); return true; } catch (e) { console.warn('The save could not be stored', e); return false; } }
+export function wipe() { try { localStorage.removeItem(KEY); } catch { /* nothing to do */ } }
+export const meet = (n) => { if (!save.dex.includes(n)) { save.dex.push(n); return true; } return false; };
+
+// ---------- TEAM AND CAMP
+export const isFull = () => save.team.length >= TEAM;
+// a new friend. Goes into the team, or to the camp if the team is full. Gives back 'team' or 'camp'. (Who should make room is asked by screens.js: welcome())
+export function join(m) { m.id ??= tag(); delete m.x; delete m.tw; refill(m); m.hp = Math.max(1, Math.min(m.hp, maxHp(m))); meet(m.n); const to = isFull() ? 'camp' : 'team'; if (to === 'camp') m.hp = maxHp(m); save[to].push(m); store(); return to; }
+// changes the places of two in the team (i, j numbers), or of one in the team with one in the camp: swap(i, { camp: j })
+export function swap(i, j) {
+  const T = save.team, C = save.camp;
+  if (typeof j === 'object') { const c = C[j.camp]; if (!c || !T[i]) return false; C[j.camp] = T[i]; T[i] = c; rest(C[j.camp]); } else { if (!T[i] || !T[j]) return false; [T[i], T[j]] = [T[j], T[i]]; }
+  store(); return true;
+}
+export function toCamp(i) { if (save.team.length < 2 || !save.team[i]) return false; const [m] = save.team.splice(i, 1); rest(m); save.camp.push(m); store(); return true; }
+export function toTeam(j) { if (isFull() || !save.camp[j]) return false; save.team.push(...save.camp.splice(j, 1)); store(); return true; }
+const rest = (m) => { m.hp = maxHp(m); m.st = ''; };   // whoever is at the camp sleeps well
+// heals: heal() everybody fully, heal(m) one fully, heal(m, 0.5) by half of its health
+export function heal(m, share = 1) { for (const x of m ? [m] : save.team) { const max = maxHp(x); x.hp = Math.min(max, x.hp + Math.ceil(max * share)); if (share >= 1) refill(x); } store(); }
+// into the bag
+export function give(id, n = 1) { save.bag[id] = Math.max(0, (save.bag[id] ?? 0) + n); store(); return save.bag[id]; }
+export const has = (id) => save.bag[id] ?? 0;
+// feeds one. False if it would do nothing
+export function feed(m, id = 'berry') { const max = maxHp(m); if (!has(id) || (id === 'berry' ? m.hp <= 0 || m.hp >= max : m.hp > 0)) return false; m.hp = Math.min(max, m.hp + Math.ceil(max * 0.5)); give(id, -1); return true; }
+// gives it something to hold (id), or takes it away (null). What it held goes back to the bag
+export function hold(m, id) { if (id && !has(id)) return false; const share = m.hp / maxHp(m); if (m.it) save.bag[m.it] = has(m.it) + 1; delete m.it; if (id) { m.it = id; save.bag[id]--; } if (m.hp > 0) m.hp = Math.max(1, Math.min(maxHp(m), Math.round(share * maxHp(m)))); store(); return true; }
+// takes move `id` in the place of number i
+export function teach(m, id, i = m.mv.length) { if (m.mv.includes(id)) return false; if (m.mv[i]) m.kn = [...new Set([...(m.kn ?? []), m.mv[i]])]; m.mv[i] = id; m.kn = [...new Set([...(m.kn ?? []), id])]; m.u = m.mv.map((x) => moveOf(x).u); store(); return true; }
+export const knows = (m) => known(m);

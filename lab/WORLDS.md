@@ -21,7 +21,7 @@ The plan for the story and the shapes. What the game already says is marked (in 
 6. **The knot before the legend.** It comes undone when both fire bowls burn. (The cube has its own knot: every side in one colour. The moons have none, there the spindle is the riddle.)
 7. **The old stone** wakes for two elements in the team and opens one hidden way with a rare charm. It is never needed to finish.
 8. **Any team can finish any shape**, and there is never a place without a way out.
-9. **Threads in the sky.** Every world hangs on golden threads, and other torn worlds drift far away.
+9. **Worlds float freely.** Nothing holds them, and other torn worlds drift far away.
 10. Same steering, same size of creatures, same camera height. On round shapes the camera slowly turns with the player.
 
 ## The roster

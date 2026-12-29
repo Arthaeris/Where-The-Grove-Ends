@@ -1,0 +1,52 @@
+# Where the Grove Ends: the adventure
+
+A 3D adventure game for the phone (portrait, touch, iPhone 15 Pro in Safari first). Super Mario Galaxy meets Pokémon Mystery Dungeon: one **is** a creature, runs freely over small worlds with their own gravity, meets other creatures, fights them, befriends them, solves puzzles, and beats boss creatures that only join after several fights. Story: `../lab/WORLDS.md` (but there are NO golden threads holding the worlds: they float freely, like planets).
+
+The bar is a polished Nintendo-like look and feel: soft light, rich ground, lots of small life, juicy feedback, clear big shapes. Original designs only. English texts, short and plain. No external assets, no network: everything is code. No build step: plain ES modules, `three` through the import map (`../game/creatures/lib/three.min.js`, r186).
+
+## Who owns which files
+| Files | Owner |
+|---|---|
+| `index.html`, `js/main.js`, `js/world/*`, `js/realms/*`, `js/being.js`, `js/player.js`, `js/camera.js`, `js/input.js`, `js/hud.js` | main |
+| `js/battle/*`, `js/save.js`, `js/screens/*`, `css/battle.css`, `css/screens.css`, `test/battle*.html` | helper A (fights, team, camp, save) |
+| `js/art/*`, `js/sound.js`, `test/art*.html` | helper B (plants, rocks, water, sky, particles, sound) |
+Change only your own files. Never touch `../game`, `../lab`, `../widget`: import from them. Do not commit or push; main does that.
+
+## Measures
+A normal creature is about 1 unit long/high. The player runs 6 units a second. A tree is 3 to 5 units high. Worlds have a radius of 7 to 18 units. **Up is never fixed**: every thing stands at a point `p` with a normal `up` (THREE.Vector3). Never assume +y.
+
+## The world object (made by main, handed to everyone)
+```js
+world = {
+  scene, eye,              // THREE.Scene, THREE.PerspectiveCamera
+  t,                       // seconds
+  drop(p, up?) -> { p, up }// nearest ground point and its normal
+  beings,                  // Being[] (js/being.js)
+  addBeing(name, p, up, ahead, size) -> Promise<Being>, removeBeing(b),
+  takeEye(fn), giveEye(),  // fn(dt, eye) moves the camera instead of the normal one; giveEye glides back
+  fx,                      // js/art/fx.js
+  sound,                   // js/sound.js
+  shake(amount),           // 0 to 1
+  hush(on),                // hides the normal HUD and stops the controls
+}
+```
+
+## js/being.js
+`new Being(name, size)`, `await b.load()`, `b.box` (THREE.Group, stands at the feet), `b.set(p, up, ahead)`, `b.act` (pose name: '', 'attack', 'cast', 'hit', 'sleep', ... see `game/creatures/src/creatures/species.js` `pose()` and `game/js/stage.js` for how they are used), `b.move` (0 to 1 walking), `b.shown` (0 to 1), `b.tick(dt)` (main calls it), `b.high` (its height in units), `b.offset` (THREE.Vector3 in its own frame: x right, y up, z ahead; for lunges and hops), `b.squash` (1 is normal).
+
+## js/art (helper B)
+- `flora.js`: `new Flora(scene)`; `add(kind, p, up, { turn, size, tint })` as often as wanted, then `finish()` builds instanced meshes; `update(t, feet)` (feet: Vector3 of the player: grass and flowers bend away from it); `dispose()`. `KINDS` lists all kinds with their radius (for collisions) and theme (day, night, snow, desert, water ...).
+- `sky.js`: `new Sky(scene, theme)`; `update(t, eye, up)`; `blend(themeB, k)`. Themes: day, sunset, night, inside.
+- `fx.js`: `new Fx(scene)`; `burst(kind, p, up, { color, n, size })` (dust, sparkle, leaf, ember, frost, star, heart, hit, splash, ...), `ring(p, up, { color, size })`, `beam(a, b, { color })`, `trail(object, { color })` -> stop(), `update(dt, eye)`.
+- `water.js`: `new Water(scene, { p, up, radius, color, sphere? })`: round ponds, and shells of water around a small world; `update(t)`.
+- `../sound.js`: `new Sound()`; `wake()` (first touch), `play(name, { rate, gain })`, `music(name)` (cross-fades), `mute(on)`.
+
+## js/battle (helper A)
+- `battle.js`: `fight(world, { save, foe, foeBeing, me, pals, boss, place }) -> Promise<{ end: 'won' | 'friend' | 'lost' | 'fled', ... }>`: the whole fight, in the world, where they met. No separate screen, no cut: the camera swings in.
+- `../save.js`: `load()`, `store()`, the state below, `join(m)` (into the team, or to the camp if the team is full), `swap`, `heal`, `give`.
+- `../screens/*`: team, camp, creature page, bag. `openScreen(name, ctx) -> Promise`.
+```js
+save = { v: 1, team: [m], camp: [m], dex: ['Mossling'], bag: { berry: 3, ... }, coins, boss: { umbrarch: { wins: 0 } }, realm: { hollow: { ... main's own ... } }, set: { sound: true, stick: 'left' } }
+m = a creature as in ../game/js/rules (n, lv, xp, mv, hp, ...)
+```
+The rules (elements, moves, damage, levels, evolution) come from `../game/js/rules/*.js` and `../game/data/game-data.json`. Those are classic scripts that share globals; load them through script tags in this order before the modules: data, battle, realms, save (index.html does it).

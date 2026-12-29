@@ -1,0 +1,75 @@
+// THE WORLD: puts field, ground, sky, plants, creatures, runner and eye together, and moves them all
+import * as THREE from 'three';
+import { Field, mesh, V, clamp, step, mix } from './field.js';
+import { groundMaterial } from './ground.js';
+import { draw, LOOK } from './picture.js';
+import { Mover, RUN } from '../player.js';
+import { Eye } from '../camera.js';
+import { Being, basis } from '../being.js';
+import { Flora, KINDS } from '../art/flora.js';
+import { Sky } from '../art/sky.js';
+import { Fx } from '../art/fx.js';
+import { Water } from '../art/water.js';
+const A = V(), B = V(), C = V(), D = V(), ZERO = V();
+export class World {
+  constructor(realm, { input, hud, sound }) {
+    this.realm = realm; this.I = input; this.hud = hud; this.sound = sound; this.scene = new THREE.Scene(); this.field = new Field(realm.BODIES); this.t = 0; this.beings = []; this.solids = []; this.things = []; this.waters = []; this.trail = []; this.busy = 0; this.pals = []; this.run = RUN; this.inside = 0; this.sunk = 0;
+    this.ground = groundMaterial(realm.colors); this.meshes = realm.BODIES.map(b => { const m = new THREE.Mesh(mesh(b), this.ground); m.position.copy(b.at); m.receiveShadow = true; m.castShadow = b.shade !== false; this.scene.add(m); return m; });
+    this.sky = new Sky(this.scene, realm.sky ?? 'day'); this.flora = new Flora(this.scene); this.fx = new Fx(this.scene);
+    const sun = this.sun = new THREE.DirectionalLight('#fff1da', 2.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3; const c = sun.shadow.camera; c.left = c.bottom = -13; c.right = c.top = 13; c.near = 1; c.far = 60; this.hemi = new THREE.HemisphereLight('#d3e9ff', '#a08fc0', 1.45); this.scene.add(sun, sun.target, this.hemi); this.scene.fog = new THREE.Fog('#a9dcf6', 34, 150);
+    this.cam = new Eye(this.field); this.eye = this.cam.eye; this.fogA = new THREE.Color('#a9dcf6'); this.fogB = new THREE.Color('#3a2f86');
+  }
+  drop(p) { return this.field.drop(p); }
+  // a creature with a body in the world
+  async addBeing(name, p, up, ahead, size = 1) { const b = new Being(name, size); await b.load(); b.set(p, up, ahead ?? V(up.y, up.z, up.x)); this.scene.add(b.box); this.beings.push(b); return b; }
+  removeBeing(b) { this.beings = this.beings.filter(x => x !== b); b.free(); }
+  plant(kind, p, up, o = {}) { const feet = { arch: 1.45, rootarch: 1.6 }[kind]; if (feet) o = { size: 1, turn: 0, ...o }; this.flora.add(kind, p, up, o); if (feet) for (const s of [-1, 1]) { A.set(s * feet * o.size, 0, 0).applyAxisAngle(B.set(0, 1, 0), o.turn).applyQuaternion(Q1.setFromUnitVectors(B, up)).add(p); this.solids.push({ p: A.clone(), up: up.clone(), r: 0.42 * o.size, high: 2.2 * o.size, top: false }); } const k = KINDS[kind]; if (k?.radius > 0) this.solids.push({ p: p.clone(), up: up.clone(), r: k.radius * (o.size ?? 1), high: (k.top ?? k.high ?? 2) * (o.size ?? 1), top: k.stand ?? k.high < 2.2 }); }
+  solid(o) { this.solids.push(o); return o; }
+  thing(o) { this.things.push(o); if (o.mesh) this.scene.add(o.mesh); return o; }
+  drops(o) { this.things = this.things.filter(x => x !== o); if (o.mesh) o.mesh.removeFromParent(); o.free?.(); }
+  water(o) { const w = new Water(this.scene, o); this.waters.push({ ...o, w }); return w; }
+  async start(name, spot, ahead) { this.m = new Mover(this.field, spot); if (ahead) this.m.ahead.copy(ahead).addScaledVector(this.m.up, -ahead.dot(this.m.up)).normalize(); this.me = await this.addBeing(name, this.m.feet(), this.m.up, this.m.ahead, 1.05); this.cam.look(this.m.ahead, this.m.up); }
+  // to another place at once
+  put(p, ahead) { const d = this.field.drop(p), m = this.m; m.p.copy(d.p).addScaledVector(d.n, m.r); m.up.copy(d.up); m.normal.copy(d.n); m.v.set(0, 0, 0); m.ahead.copy(ahead ?? m.ahead).addScaledVector(d.up, -(ahead ?? m.ahead).dot(d.up)).normalize(); m.ground = true; this.trail.length = 0; this.cam.look(m.ahead, d.up); }
+  clearing(p, up, r) { return this.flora.clearing(p, r); }
+  hush(on) { this.busy = Math.max(0, this.busy + (on ? 1 : -1)); this.I.show(!this.busy); this.hud.show(!this.busy); }
+  shake(x) { this.cam.shake = Math.max(this.cam.shake, x); }
+  takeEye(f) { this.eyeBy = f; } giveEye() { if (!this.eyeBy) return; this.eyeBy = null; this.cam.fresh = true; this.glide = { t: 0, p: this.eye.position.clone(), q: this.eye.quaternion.clone(), fov: this.eye.fov }; }
+  wait(s) { return new Promise(r => { this.thing({ left: s, update: (o, dt) => { o.left -= dt; if (o.left <= 0) { this.drops(o); r(); } } }); }); }
+  over(s, f, soft = x => x * x * (3 - 2 * x)) { return new Promise(r => { this.thing({ k: 0, update: (o, dt) => { o.k = Math.min(1, o.k + dt / s); f(soft(o.k), dt); if (o.k >= 1) { this.drops(o); r(); } } }); }); }
+  // a flight through the sky. via: the highest point of the arc
+  async fly(to, { via, time = 2.6, face, sound = 'spin' } = {}) {
+    const m = this.m, a = m.p.clone(), d = this.field.drop(to), b = d.p.clone().addScaledVector(d.n, m.r), u0 = m.up.clone(), u1 = d.up.clone(), v = via ?? a.clone().add(b).multiplyScalar(0.5).addScaledVector(u0.clone().add(u1).normalize(), a.distanceTo(b) * 0.5), at = k => A.copy(a).multiplyScalar((1 - k) ** 2).addScaledVector(v, 2 * k * (1 - k)).addScaledVector(b, k * k).clone(); this.flying = true; this.I.on = false; this.sound?.play(sound); this.sound?.play('whoosh'); const stop = this.fx.trail?.(this.me.box, { color: '#ffe48a' });
+    let last = a.clone(); await this.over(time, (k, dt) => { const p = at(k), go = B.copy(p).sub(last); m.p.copy(p); if (go.lengthSq() > 1e-8) { m.v.copy(go).multiplyScalar(1 / Math.max(dt, 1e-3)).clampLength(0, 18); C.copy(go).normalize(); m.up.copy(u0).lerp(u1, step(0.25, 0.85, k)); if (m.up.lengthSq() < 0.02) m.up.crossVectors(C, D.set(0.3, 0.5, 0.8)); m.up.normalize(); C.addScaledVector(m.up, -C.dot(m.up)); if (C.lengthSq() > 0.01) m.ahead.lerp(C.normalize(), 0.25).normalize(); } m.normal.copy(m.up); last = p.clone(); this.me.lean = k < 0.85 ? k * Math.PI * 6 : 0; }, x => 0.45 * x + 0.55 * x * x * (3 - 2 * x));
+    stop?.(); this.me.lean = 0; m.up.copy(u1); m.v.set(0, 0, 0); if (face) m.ahead.copy(face).addScaledVector(u1, -face.dot(u1)).normalize(); this.flying = false; if (!this.busy) this.I.on = true; this.land(1); this.trail.length = 0;
+  }
+  land(k) { const m = this.m, p = m.feet(); this.fx.ring?.(p, m.up, { color: '#fff6da', size: 0.8 + k }); this.fx.burst?.('dust', p, m.up, { n: 6 + Math.round(k * 8) }); this.sound?.play('land', { gain: 0.4 + 0.5 * k }); this.me.squash = 1 - 0.34 * Math.min(1, k); if (k > 0.8) this.shake(0.35); }
+  // ---------- one moment
+  update(dt) {
+    this.t += dt; const I = this.I, m = this.m, me = this.me; I.read(dt); this.near = this.near ?? []; if (((this.tick = (this.tick ?? 0) + 1) % 12) === 1) this.near = this.solids.filter(o => !o.off && o.p.distanceToSquared(m.p) < (o.r + 7) ** 2);
+    if (!this.flying && !this.held) {
+      const push = this.busy ? 0 : Math.min(1, I.move.length()); if (push > 0.01) { this.cam.aim(I.move.x, I.move.y, A); A.addScaledVector(m.up, -A.dot(m.up)); A.setLength(push < 0.3 ? push * 0.8 : 0.24 + push * 0.76); } else A.set(0, 0, 0); m.held = I.held;
+      if (I.jump && !this.busy) { this.late = 0.13; I.jump = false; } if (this.late > 0) { this.late -= dt; if (m.ground || m.air < 0.1) { m.jump(); this.late = 0; this.sound?.play('jump'); me.squash = 1.3; this.fx.burst?.('dust', m.feet(), m.up, { n: 5 }); } else if (m.jumps < 2 && m.air > 0.16) { m.jump(0.86); m.jumps = 2; this.late = 0; this.whirl = 0.42; this.sound?.play('spin'); me.squash = 1.22; this.fx.ring?.(m.feet(), m.up, { color: '#dff6ff', size: 0.7 }); this.fx.burst?.('sparkle', m.p, m.up, { n: 8 }); } } m.glide = I.held && m.jumps > 1;
+      m.step(dt, A, { run: this.run * (this.wet ? 0.7 : 1), solids: this.near }); if (m.landed > 2.5) this.land(clamp(m.landed / 16));
+    }
+    // the body: leans into turns, stretches in the air
+    const p = m.feet(B); basis(m.ground ? m.normal : m.up, m.ahead, Q1); if (!this.meSet) { me.box.quaternion.copy(Q1); this.meSet = true; } me.box.quaternion.slerp(Q1, 1 - Math.exp(-dt * 15)); if (!this.held) me.box.position.copy(p); me.up.copy(m.up); me.ahead.copy(m.ahead); me.move = m.ground ? Math.min(1.7, m.speed / 3.7) : 0.35; this.whirl = Math.max(0, (this.whirl ?? 0) - dt); if (this.whirl > 0) me.body.rotation.y = -(1 - this.whirl / 0.42) * Math.PI * 2; else me.body.rotation.y = 0;
+    const air = m.v.dot(m.up), sq = m.ground ? 1 : clamp(1 + air * 0.018, 0.86, 1.18); me.squash += (sq - me.squash) * (1 - Math.exp(-dt * 11)); if (!this.flying) me.tilt += ((m.ground ? m.speed * 0.012 : clamp(-air * 0.03, -0.3, 0.35)) - me.tilt) * (1 - Math.exp(-dt * 9));
+    // steps
+    if (m.ground && m.speed > 1.5) { this.stride = (this.stride ?? 0) + m.speed * dt; if (this.stride > 1.25) { this.stride = 0; const k = this.realm.under?.(m.p, m.up) ?? 'grass'; this.sound?.play('step', { rate: 0.94 + Math.random() * 0.12, gain: 0.35, on: k }); if (m.speed > 4.4) this.fx.burst?.('dust', p, m.up, { n: 2, size: 0.6, color: k === 'snow' ? '#ffffff' : k === 'crystal' ? '#b9a8ff' : '#e8dcc0' }); } }
+    // the friends walk in one's steps
+    const T = this.trail, l = T.at(-1); if (!this.flying && (!l || l.p.distanceToSquared(p) > 0.02)) { T.push({ p: p.clone(), up: (m.ground ? m.normal : m.up).clone(), ahead: m.ahead.clone() }); if (T.length > 70) T.shift(); }
+    this.pals.forEach((b, i) => { if (b.held) return; const at = T.length - 1 - (9 + i * 9), h = at >= 0 ? T[at] : null; if (this.flying) { C.copy(p).addScaledVector(m.ahead, -0.8 - i * 0.7); b.box.position.lerp(C, 1 - Math.exp(-dt * 9)); b.box.quaternion.slerp(me.box.quaternion, 0.2); b.move = 0; return; } if (h) { const far = b.box.position.distanceTo(h.p); C.copy(b.box.position).lerp(h.p, far > 5 ? 1 : 1 - Math.exp(-dt * 11)); const v = C.distanceTo(b.box.position) / Math.max(dt, 1e-3); b.box.position.copy(C); basis(h.up, h.ahead, Q1); b.box.quaternion.slerp(Q1, 1 - Math.exp(-dt * 10)); b.up.copy(h.up); b.ahead.copy(h.ahead); b.move += (Math.min(1.6, v / 3.6) - b.move) * 0.25; } else { const s = this.field.drop(D.copy(p).addScaledVector(C.crossVectors(m.up, m.ahead), (i % 2 ? -1 : 1) * 1.0).addScaledVector(m.ahead, -0.8 - 0.3 * i)); if (b.box.position.distanceTo(s.p) > 6) b.set(s.p, s.up, m.ahead); b.move = 0; } });
+    for (const b of this.pals) { const n = b.box.position.distanceTo(this.eye.position) < 1.9; if (!b.held) b.shown += ((n ? 0 : 1) - b.shown) * (1 - Math.exp(-dt * 12)); }
+    for (const o of [...this.things]) o.update?.(o, dt);
+    for (const b of this.beings) { if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(m.p); if (far < 1600 || b.always) b.tick(dt); else b.box.visible = false; }
+    if (this.eyeBy) { this.eyeBy(dt, this.eye); this.eye.updateMatrixWorld(); } else { this.cam.step(dt, m, this.busy ? null : I); if (this.glide) { const g = this.glide; g.t += dt / 0.8; const k = step(0, 1, g.t); this.eye.position.lerpVectors(g.p, this.eye.position.clone(), k); this.eye.quaternion.slerpQuaternions(g.q, this.eye.quaternion.clone(), k); this.eye.updateMatrixWorld(); if (g.t >= 1) this.glide = null; } }
+    this.realm.mood?.(this, dt); const f = this.sun, c = this.inside, at = this.eyeBy ? this.focus ?? m.p : m.p, u = m.up; C.crossVectors(this.sunAhead ?? (this.sunAhead = m.ahead.clone()), u); if (C.lengthSq() < 0.2) this.sunAhead.copy(m.ahead); this.sunAhead.addScaledVector(u, -this.sunAhead.dot(u)).normalize(); C.crossVectors(this.sunAhead, u).normalize();
+    D.copy(u).multiplyScalar(mix(20, 8, c)).addScaledVector(C, mix(-12, -2.5, c)).addScaledVector(this.sunAhead, mix(-7, -1.5, c)); f.position.copy(at).add(D); f.target.position.copy(at); this.hemi.position.copy(u); this.scene.fog.color.lerpColors(this.fogA, this.fogB, c);
+    this.sky.update(this.t, this.eye, this.cam.up); this.flora.ease(dt); this.flora.update(this.t, p, this.eye); this.fx.update(dt, this.eye); for (const w of this.waters) w.w.update(this.t); this.ground.userData.u.t.value = this.t; this.ground.userData.u.feet.value.copy(p);
+    // under water one wades
+    this.wet = false; for (const w of this.waters) if (!w.w.off) { const h = A.copy(p).sub(w.p).dot(w.up), l2 = A.addScaledVector(w.up, -h).length(); if (h < -0.15 && h > -3 && l2 < w.radius) { this.wet = true; if (h < -0.62) { m.p.addScaledVector(w.up, (-0.62 - h) * (1 - Math.exp(-dt * 7))); const s = m.v.dot(w.up); if (s < 0) m.v.addScaledVector(w.up, -s * 0.7); m.ground = m.ground || m.v.dot(w.up) < 0.5; m.air = 0; m.jumps = 0; } if (!this.wasWet && !m.ground) { this.fx.burst?.('splash', p, m.up, { n: 14 }); this.sound?.play('splash'); } } } this.wasWet = this.wet;
+  }
+  draw(w, h) { draw(this.scene, this.eye, w, h, this.t); }
+}
+const Q1 = new THREE.Quaternion();

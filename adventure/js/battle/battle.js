@@ -1,0 +1,188 @@
+// A FIGHT, right where one met. fight(world, opts) moves the two to their places, takes the eye, and gives all of it back when it is over.
+// A round plays out by itself: the only thing to tap is what to do next. See README at the end of this file for the options
+import * as THREE from 'three';
+import { requestKit } from '../../../game/creatures/src/creatures/kit.js';
+import { CREATURE_UNIFORMS } from '../../../game/creatures/src/creatures/sculpt.js';
+import { ready, save, store, join, isFull, heal, give, maxHp, meet, wild } from '../save.js';
+import { V, Clock, Actor, Camera, findPlace, ease, out } from './stage.js';
+import { ShowFx } from './show-fx.js';
+import { Show, TONE } from './show.js';
+import { Hud } from './hud.js';
+import { makeRun, arm, notes, clean, odds, mood, grow, rest, sideOfFoe, sideOfMine } from './rules.js';
+const pick = (l) => l[Math.floor(Math.random() * l.length)], SIDE = 0.32, HIGH = 0.46;
+const ANGER = [['is getting serious!', 'gives up on being polite!', 'stands taller than before!'], ['will not fall today!', 'holds nothing back now!', 'shakes the ground!']];
+let going = false; export const fighting = () => going;
+
+export async function fight(world, o) {
+  if (going) throw new Error('There is a fight already'); going = true;
+  try { return await play(world, o); } finally { going = false; }
+}
+async function play(world, o) {
+  await ready(); const foe = o.foe.mv?.length ? o.foe : wild(o.foe.n, o.foe.lv ?? 5), boss = o.boss ? { need: 3, ...o.boss, wins: save.boss[o.boss.id]?.wins ?? o.boss.wins ?? 0 } : null, run = makeRun(foe, { boss, el: o.el }); if (save.seen && !save.seen.includes(foe.n)) save.seen.push(foe.n); meetKits(foe);
+  const clock = new Clock(), fx = new ShowFx(world.scene), v = V(), hud = new Hud(clock, (p) => { v.copy(p).project(world.eye); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight }; }), cam = new Camera(world, clock), show = new Show(world, clock, fx, cam, hud), R = { world, clock, fx, hud, cam, show, run, foe, boss, o, phase: 0, marks: boss ? (boss.wins > 0 ? [0.66, 0.33] : [0.5]) : [], own: new Map(), shy: new Map(), get guests() { return new Set(this.beings.values()); }, extra: [], tries: 0, since: 0 };
+  run.used = new Set([run.team[0]]); world.hush?.(true); if (o.debug) globalThis.F = R;
+  // who is who. The leader of the team may be worn out: then the next one steps in
+  const pals = [...(o.pals ?? [])], beings = new Map([[save.team[0], o.me]]); for (const m of save.team.slice(1)) { const i = pals.findIndex((b) => b.m === m || b.name === m.n); if (i >= 0) beings.set(m, pals.splice(i, 1)[0]); } R.beings = beings; for (const b of [o.me, ...(o.pals ?? [])]) if (!b.home0) b.shown = 1;
+  const F = (R.enemy = new Actor(o.foeBeing, world)), sizes = Math.max(0.6, o.me.wide ?? 0.5) + Math.max(0.6, F.w), long = Math.min(6, 2 + sizes * 1.0), mid = o.place ? (o.place.p ?? o.place) : V().copy(o.me.box.position).lerp(o.foeBeing.box.position, 0.5);
+  const P = (R.place = findPlace(world, mid, o.me.box.position, o.foeBeing.box.position, long, SIDE)); cam.set(P);
+  R.seats = save.team.map((_, i) => world.drop(V().copy(P.me.p).addScaledVector(P.F, -0.1 - i * 0.55).addScaledVector(cam.R, -1.7 - i * 0.75), P.up));
+  const A = (R.actor = (m) => { let a = R.own.get(m); if (!a) { a = new Actor(beings.get(m), world); R.own.set(m, a); } return a; }); for (const m of beings.keys()) A(m);
+  await bring(R, run.team[0]); const M = A(run.team[0]); show.set(M, F, P); shots(R);
+  const undo = world.clearing?.(P.mid, P.up, long / 2 + 1.8);
+  world.takeEye((dt) => { const s = clock.tick(dt); for (const a of new Set([...R.own.values(), F])) a.tick(s); veil(R, s); show.tick(s); cam.tick(s, dt); fx.update(s, world.eye); hud.tick(dt); });
+  let end; try { end = await story(R); } finally {
+    CREATURE_UNIFORMS.uLift.value = 0; for (const a of new Set([...R.own.values(), F])) a.free(); for (const b of R.shy.keys()) b.shown = 1; for (const b of R.extra) world.removeBeing(b); if (typeof undo === 'function') undo(); const lead = o.me, seat = R.actor(run.team[0]); lead.set(seat.home.p, seat.home.up, P.F); lead.shown = 1; fx.dispose(); hud.dispose(); clock.finish(); clean(foe); foe.mv = foe.mv.filter((id) => !id.startsWith('big_')); foe.u = foe.mv.map((id) => moveOf(id).u); for (const m of save.team) clean(m); world.eye.fov = cam.fov0; world.eye.updateProjectionMatrix(); world.giveEye(); world.hush?.(false); store();
+  }
+  return { ...end, foe, being: o.foeBeing, place: { p: o.me.box.position.clone(), up: o.me.up.clone(), ahead: P.F.clone() } };
+}
+// those who only watch make room when they stand before the eye
+function veil(R, dt) { const { cam, show, world } = R, e = world.eye.position, t = cam.k > 0.4 ? cam.solo : null, far = t ? t.p.distanceTo(e) + 0.6 : 0; for (const a of R.own.values()) { if (a === show.me && (!t || t === a)) { a.veil = 0; continue; } const d = a.p.distanceTo(e), off = t ? t !== a && d < far : a !== show.me && d < 3; a.veil += ((off ? 1 : 0) - a.veil) * (1 - Math.exp(-dt * 14)); }
+  // others who stroll by keep out of the picture
+  for (const b of world.beings) { if (R.guests.has(b) || b === R.enemy.b) continue; const near = b.box.position.distanceTo(R.place.mid) < 4.6 || b.box.position.distanceTo(e) < 4; if (near || R.shy.has(b)) { const s = (R.shy.get(b) ?? 0) + ((near ? 1 : 0) - (R.shy.get(b) ?? 0)) * (1 - Math.exp(-dt * 9)); if (s < 0.01) { R.shy.delete(b); b.shown = 1; } else { R.shy.set(b, s); b.shown = 1 - s; } } } }
+// what may be needed soon is made ready early: the next form of the leader
+function meetKits(foe) { requestKit(foe.n.toLowerCase()); for (const m of save.team) if (m.lv >= 7) for (const n of KIND[m.n].next.slice(0, 2)) requestKit(n.toLowerCase()); }
+// makes sure that a team member has a body in the world
+async function bring(R, m) { if (R.beings.get(m)) return R.actor(m); const s = R.seats[save.team.indexOf(m)] ?? R.seats[0], b = await R.world.addBeing(m.n, s.p, s.up, R.place.F, R.o.me.span); R.extra.push(b); R.beings.set(m, b); const a = R.actor(m); a.hidden = 1; a.stand(s.p, s.up, R.place.foe.p); return a; }
+
+function shots(R) {
+  const { cam, hud } = R, ball = (a) => ({ p: a.chest(), r: a.w * 0.95, rh: a.h * 0.56 }), low = parseFloat(getComputedStyle(hud.low).bottom) || 10, top = parseFloat(getComputedStyle(hud.top).top) || 10;
+  // the part of the picture that is free: between the plate of the foe and the buttons
+  cam.region = { x0: -0.9, x1: 0.84, y0: Math.min(-0.05, -1 + (2 * (low + (innerHeight < 700 ? 262 : 292))) / innerHeight), y1: 1 - (2 * (top + (R.boss ? 96 : 40))) / innerHeight };
+  const still = (p, q2) => ({ p: p.clone(), ...q2 }), home = (a) => ({ p: V().copy(a.home.p).addScaledVector(a.home.up, a.h * 0.52), r: a.w * 0.95, rh: a.h * 0.58 }); void still;
+  cam.around = (list, turn, high, { fill = 1, fov = 46, region = cam.region } = {}) => { const c = { x: (region.x0 + region.x1) / 2, y: (region.y0 + region.y1) / 2 }, w = ((region.x1 - region.x0) / 2) * fill, h = ((region.y1 - region.y0) / 2) * fill; return cam.frame(list.map(ball), turn, high, { fov, region: { x0: c.x - w, x1: c.x + w, y0: c.y - h, y1: c.y + h } }); };
+  const front = (a) => (a === R.show.foe ? 0 : Math.PI), solo = (a, f) => { f.solo = a; return f; };
+  cam.shots = {
+    base: (t) => cam.frame([home(R.show.me), home(R.show.foe)], SIDE + Math.sin(t * 0.23) * 0.05, HIGH + Math.sin(t * 0.31) * 0.025, { fov: 50 }),
+    // for the great moves: further round, so that one sees the way between the two
+    show: (a, b, kind) => (t) => { const up = ['rain', 'bolt', 'coil', 'eclipse', 'pillar', 'eruption', 'slam'].includes(kind), L = [home(a), home(b)]; if (up) L.push({ p: V().copy(b.home.p).addScaledVector(b.home.up, b.h + 0.9), r: 0.3, rh: 0.3 }); return cam.frame(L, (a === R.show.me ? 0.6 : 0.3) + Math.sin(t * 0.4) * 0.05, up ? 0.2 : 0.3, { fov: 50 }); },
+    // the face of one, from the front and a little from the side
+    face: (a, k = 0.62) => solo(a, (t) => cam.around([a], front(a) - 0.42 + Math.sin(t * 0.5) * 0.06, 0.12, { fill: k, fov: 40 })),
+    orbit: (a) => { const t0 = cam.t; return solo(a, (t) => cam.around([a], front(a) - 0.75 + Math.min(1.3, (t - t0) * 0.13), 0.16, { fill: 0.62, fov: 42 })); },
+  };
+}
+
+// ---------- THE WHOLE FIGHT
+async function story(R) {
+  const { world, clock, hud, cam, show, run, foe, boss, place: P, o } = R, F = R.enemy, N = foe.n;
+  world.sound?.music?.(boss ? 'boss' : 'battle'); show.sfx('fight'); hud.flash('#ffffff', 0.55); cam.now.pos.copy(world.eye.position); cam.now.quat.copy(world.eye.quaternion); cam.now.fov = world.eye.fov;
+  // everybody hops to their places, while the eye swings in
+  const M = R.actor(run.team[0]), come = cam.go(boss ? cam.shots.face(F, 0.7) : cam.shots.base, boss ? 1.5 : 1.35); await Promise.all([show.hop(M, P.me.p, P.me.up, P.foe.p, 0.55), show.hop(F, P.foe.p, P.foe.up, P.me.p, 0.6, 0.8), ...save.team.filter((m) => m !== run.team[0] && R.beings.get(m) && !R.extra.includes(R.beings.get(m))).map((m, i) => clock.wait(0.08 * (i + 1)).then(() => { const s = R.seats[save.team.indexOf(m)]; return show.hop(R.actor(m), s.p, s.up, P.foe.p, 0.5); }))]);
+  if (M.b.shown === 0 || M.hidden) await show.appear(M);
+  const mine = () => sideOfMine(run.team[0]);
+  if (boss) {
+    await come; const tone = TONE[elOf(foe)], gone = hud.title(N, boss.title ?? D.legendTraits[N]?.name ?? 'Boss creature'); F.pose('cast'); F.squash = 1.25; show.sfx('roar', 0.75); cam.shake = 1; hud.dim(0.5); for (let i = 0; i < 3; i++) show.at(i * 0.18, () => { R.fx.ring(F.p, F.up, tone.c, 3.4 + F.w, 0.7); cam.shake = 0.7; }); R.fx.burst(F.chest(), [...tone.bits, 'streak'], [tone.c, tone.c2], 40, { speed: 6, up: 2, size: 0.42, life: 1 }); await clock.wait(1.5); F.pose(''); hud.dim(0); gone();
+    if (boss.wins > 0) hud.say(pick(['It remembers you.', 'You again! It looks glad.', 'It has been waiting for you.']), 0.4); cam.go(cam.shots.base, 1.1); await clock.wait(0.8);
+  } else { hud.say('A wild ' + N + '!', 0.2); F.pose('yes'); show.at(0.85, () => F.pose('')); await come; }
+  hud.plate('foe', sideOfFoe(foe), { boss, marks: R.marks, title: boss ? boss.title ?? D.legendTraits[N]?.name ?? 'Boss' : '', pips: boss ? [boss.wins, boss.need] : null }); await clock.wait(0.2); hud.plate('me', mine()); await clock.wait(boss ? 0.5 : 0.3);
+
+  for (;;) {
+    const me = run.team[0]; let act;
+    if (me.ch !== undefined) act = { move: me.ch, auto: true }; else if (me.tired) act = { move: 0, auto: true }; else act = await hud.choose(run, { boss, mood: boss ? 0 : mood(run), pilot: o.pilot });
+    show.sfx('tap'); moments = []; news = [];
+    if (act.run) { if (++R.tries > 1 || Math.random() < 0.75 || quick(me, run, foe, null) >= quick(foe, null, me, run)) return flee(R); await hud.say(N + ' is in the way!', 0.2); await turns(R, -1, ['']); }
+    else if (act.treat) { const yes = await befriend(R, act.treat); if (yes) return friend(R); await turns(R, -1, ['']); }
+    else if (act.food) { const max = stats(me, run).hp, was = me.hp; give('berry', -1); me.hp = Math.min(max, me.hp + Math.ceil(max * 0.5)); hud.say(me.n + ' eats a berry.', 0); show.play({ by: 'me', back: me.hp - was, el: 'nature' }); hud.pop(show.me.chest(V(), 0.9), '+' + (me.hp - was), 'heal'); await hud.health('me', me.hp); await clock.wait(0.35); await turns(R, -1, ['']); }
+    else if (act.swap) { await swapIn(R, act.swap); await turns(R, -1, ['']); }
+    else { if (act.weary) me.u[act.move] = 1; await turns(R, act.move, null); }
+    // who is still standing?
+    if (foe.hp <= 0) return won(R);
+    if (run.team[0].hp <= 0) { if (!run.team.some((m) => m.hp > 0)) return lost(R); const left = run.team.filter((m) => m.hp > 0); let i; if (left.length === 1) i = run.team.indexOf(left[0]); else if (o.pilot) i = run.team.indexOf(left[0]); else i = await hud.ask(run); await swapIn(R, i, true); }
+    if (run.turn > 60) return won(R);   // nobody should have to fight forever
+  }
+}
+// one round. i: the move of the player, or -1 if the turn went into something else
+async function turns(R, i, said) {
+  const { run, foe, boss } = R; let first = true; R.since++;
+  if (boss) { const big = foe.mv.findIndex((id) => id.startsWith('big_')), due = R.phase > 0 && foe.ch === undefined && !foe.tired && foe.st !== 'asleep' && R.since >= 3; R.keep = foe.u; if (due) { foe.u = foe.mv.map((_, k) => (k === big ? 1 : 0)); R.since = 0; } }
+  for (let n = 0; n < 6; n++) {
+    const hp0 = foe.hp; if (first) { round(save, run, i, said ?? undefined); if (boss) foe.u = R.keep; if (i < 0) { notes(); first = false; continue; } first = false; } else if (run.q.length) step(run); else break;
+    const list = notes(); let turn = false, broke = false;
+    if (boss) {
+      // a boss does not fall through its phases in one blow
+      const max = stats(foe).hp, mark = R.marks[R.phase]; if (mark && foe.hp < max * mark) { foe.hp = Math.ceil(max * mark); turn = true; for (const e of list) if (e.foe) e.foe.hp = Math.max(e.foe.hp, foe.hp); }
+      const mineHit = list.find((e) => e.by === 'me' && e.n); if (foe.ch !== undefined && mineHit && hp0 - foe.hp > 0 && (mineHit.good > 1 || mineHit.crit || mineHit.n > max * 0.1)) { delete foe.ch; foe.tired = true; broke = true; }
+    }
+    for (const e of list) await beat(R, e);
+    if (broke) { R.hud.pop(R.enemy.chest(V(), 1), 'Off balance!', 'word calm'); await R.hud.say(foe.n + ' loses its grip on the big one!'); }
+    if (turn) { R.phase++; foe.st = ''; delete foe.ch; const tone = TONE[elOf(foe)]; R.hud.say(foe.n + ' ' + pick(ANGER[Math.min(1, R.phase - 1)]), 0); shift(foe, R.phase === 1 ? { atk: 1 } : { spd: 1, atk: 1 }); R.since = 2; await R.show.enrage(R.enemy, tone); R.enemy.rage = tone; R.hud.refresh('foe', sideOfFoe(foe)); }
+    if (run.team[0].hp <= 0 || foe.hp <= 0) break;
+  }
+  R.hud.refresh('foe', sideOfFoe(foe)); R.enemy.st = foe.st;
+}
+const WORDS = { good: ['That stings!', 'Ouch!', 'It feels that one!'], bad: ['Barely a scratch', 'It shrugs it off', 'Hardly felt'], crit: ['Bullseye!', 'What a hit!', 'Perfect!'] };
+// plays one note of the rules: the text, the blow, the bars, and what comes of it
+async function beat(R, e) {
+  const { hud, show, clock, cam } = R, by = e.by, to = by === 'me' ? 'foe' : 'me', A = by === 'me' ? show.me : show.foe, B = by === 'me' ? show.foe : show.me, plate = hud.plates[to];
+  if (e.quiet) return; const nm = e.by === 'foe' && !R.boss && e.me.n === e.foe.n ? 'Wild ' : ''; hud.say(nm + e.open, 0, by); await clock.wait(e.charging ? 0.2 : e.idle ? 0.1 : 0.34); if (e.charging && by === 'foe' && e.mv.grand) hud.say(e.foe.n + ' gathers all its strength. Hit it hard!', 0, 'warn');
+  const T = show.play(e); let t = 0; const n = e.n ? T.hits.length : 0, was = plate?.seen ?? 0, until = async (x) => { if (x > t) { await clock.wait(x - t); t = x; } };
+  for (let i = 0; i < n; i++) { await until(T.hits[i] + 0.01); const part = Math.floor(e.n / n), d = i ? part : e.n - part * (n - 1); hud.pop(B.chest(V(), 1.12), String(d), e.crit ? 'crit' : e.good > 1 ? 'good' : e.good < 1 ? 'bad' : ''); hud.health(to, i === n - 1 ? e[to].hp : Math.max(e[to].hp, Math.round(was + ((e[to].hp - was) * (i + 1)) / n))); if (i === n - 1) { const w = e.crit ? 'crit' : e.good > 1 ? 'good' : e.good < 1 ? 'bad' : ''; if (w) clock.at(0.22, () => hud.pop(B.chest(V(), -0.35), pick(WORDS[w]), 'word' + (w === 'bad' ? ' weak' : ''))); if (n > 1) clock.at(0.4, () => hud.pop(B.chest(V(), -0.8), n + ' hits', 'word weak')); } }
+  if (e.miss) { await until(T.hits[0]); hud.pop(B.chest(V(), 1), pick(['Missed!', 'Too slow!', 'Dodged!']), 'word weak'); }
+  if (e.burn) { await until(T.hits[0]); hud.pop(A.chest(V(), 0.85), String(e.burn), ''); hud.health(by, e[by].hp); }
+  if (e.back > 0) clock.at(Math.max(0.01, (e.mv?.drain ? T.end - 0.45 : T.hits[0]) - t), () => { hud.pop(A.chest(V(), 0.85), '+' + e.back, 'heal'); hud.health(by, e[by].hp); }); else if (e.back < 0) clock.at(Math.max(0.01, T.hits[0] + 0.3 - t), () => { hud.pop(A.chest(V(), 0.85), String(-e.back), 'bad'); hud.health(by, e[by].hp); });
+  const more = (e.lines ?? []).filter((x) => !/critical hit|is strong against|is weak against|It hits|It misses/.test(x)), felt = e[to].hp > 0 || !e.n; await until(Math.max(T.end - (more.length ? 0.25 : 0.05), 0.05));
+  hud.health(by, e[by].hp); await hud.health(to, e[to].hp);
+  for (const who of ['me', 'foe']) { const x = e[who], a = who === 'me' ? show.me : show.foe, P = hud.plates[who]; if (!x || !P) continue; const ups = Object.keys({ ...P.m.g, ...x.g }).filter((k) => (x.g?.[k] ?? 0) !== (P.m.g?.[k] ?? 0)); if (ups.length) { const up = (x.g?.[ups[0]] ?? 0) > (P.m.g?.[ups[0]] ?? 0); R.fx.burst(a.p, 'streak', up ? ['#ffd23a', '#fff6c8'] : ['#7a86ff', '#c9ceff'], 16, { speed: 0.1, up: up ? 3.6 : -2.6, fall: 0, size: 0.15, stretch: 0.9, life: 0.7, spread: a.w * 0.9, spin: 0 }); show.sfx(up ? 'up' : 'down'); } if (x.st !== a.st) { a.st = x.st; } hud.refresh(who, { ...x, hp: P.m.hp, max: x.max }); }
+  if (felt) for (const x of more) await hud.say(x, 0.28);
+  for (const who of ['foe', 'me']) { const a = who === 'me' ? show.me : show.foe; if (e[who].hp <= 0 && !a.down) { await show.faint(a, who === 'foe' && !R.boss); await hud.say(e[who].n + ' is worn out!', 0.3); } }
+}
+// ---------- SWAP
+async function swapIn(R, i, fell = false) {
+  const { run, show, hud, cam, clock } = R, old = run.team[0], next = run.team[i], a = R.actor(old); if (!next || next === old || next.hp <= 0) return; clean(old); arm(run); const seat = R.seats[save.team.indexOf(old)] ?? R.seats[0];
+  hud.plates.me.box.classList.add('out'); hud.say(fell ? next.n + ', your turn!' : old.n + ', come back! Go, ' + next.n + '!', 0); await show.leave(a); a.down = false; a.pose(''); a.stand(seat.p, seat.up, R.place.foe.p);
+  [run.team[0], run.team[i]] = [run.team[i], run.team[0]]; run.used.add(next); arm(run); const b = await bring(R, next); if (b.hidden < 1 && !R.extra.includes(b.b)) await show.leave(b); b.stand(R.place.me.p, R.place.me.up, R.place.foe.p); b.st = next.st; b.along = b.side = b.air = 0; show.me = b; hud.plate('me', sideOfMine(next)); cam.go(cam.shots.base, 0.6); if (!R.extra.includes(a.b) && old.hp > 0) a.hidden = 0; await show.appear(b); await clock.wait(0.35);
+}
+// ---------- BEFRIEND
+async function befriend(R, treat) {
+  const { run, show, hud, cam, clock, foe } = R, p = odds(R.run, treat), roll = Math.random(), yes = R.o.luck === undefined ? roll < p : R.o.luck; give(treat, -1); const near = yes ? 3 : p > 0.6 || roll < p + 0.12 ? 2 : p > 0.3 ? 1 : 0;
+  hud.say(run.team[0].n + ' offers ' + (treat === 'honey' ? 'some honey.' : 'a berry.'), 0); await clock.wait(0.3); await show.taste(treat, near, yes); if (yes) return true; run.calm += treat === 'honey' ? 0.14 : 0.1; cam.go(cam.shots.base, 0.8); await hud.say(near === 2 ? 'So close! ' + foe.n + ' nearly said yes.' : near === 1 ? foe.n + ' liked it, but is not sure yet.' : foe.n + ' does not trust you yet.', 0.4); return false;
+}
+// ---------- HOW IT CAN END
+async function friend(R) {
+  R.hud.plates.foe?.box.classList.add('out'); const { hud, foe, show, cam, clock } = R; cam.go(cam.shots.orbit(R.enemy), 1); await hud.say(foe.n + ' wants to come with you!', 0.6); await learn(R, true); return welcomeIn(R);
+}
+async function welcomeIn(R) {
+  const { foe, hud, clock } = R; const fresh = !save.dex.includes(foe.n); foe.st = ''; clean(foe); foe.mv = foe.mv.filter((id) => !id.startsWith('big_')); delete foe.x; foe.hp = Math.max(foe.hp, Math.ceil(maxHp(foe) * 0.6)); rest(); let to, sent = null;
+  if (!isFull()) { to = join(foe); await hud.say(foe.n + ' joins your team!', 0.6); } else { hud.hush(); if (R.o.pilot) { to = join(foe); } else { const { welcome } = await import('../screens/screens.js'); ({ to, sent } = await welcome(foe)); } await hud.say(sent ? sent.n + ' goes to the camp and waits there.' : foe.n + ' goes to the camp and waits there.', 0.7); }
+  store(); await clock.wait(0.2); return { end: 'friend', friend: foe, to, sent, fresh };
+}
+async function won(R) {
+  const { show, hud, cam, clock, foe, boss, run } = R, M = show.me, F = R.enemy; hud.plates.foe?.box.classList.add('out'); R.world.sound?.music?.('win'); show.sfx('win');
+  if (boss) {
+    const wins = boss.wins + 1, last = wins >= boss.need; save.boss[boss.id] = { ...save.boss[boss.id], wins }; F.rage = null; await clock.wait(0.3); F.down = false; F.st = ''; F.pose('no'); F.squash = 0.85; cam.go(cam.shots.face(F, 0.6), 0.9); await clock.wait(0.8); F.pose(''); await learn(R, false);
+    cam.go(cam.shots.face(F, 0.6), 0.9); if (last) { await hud.say(foe.n + ' looks at you for a long time.', 0.7); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['heart', 'star'], ['#ff6f9e', '#ffe27a', '#ffffff'], 36, { speed: 3.4, up: 3, fall: 1.6, size: 0.46, life: 1.4, spin: 1 }); await hud.say('It bows its head. It wants to go with you!', 0.8); const e = await welcomeIn(R); return { ...e, boss: { id: boss.id, wins, last } }; }
+    const line = Array.isArray(boss.line) ? boss.line[Math.min(boss.wins, boss.line.length - 1)] : boss.line; await hud.say(line ?? pick(['Not bad, little one. Come back when you are stronger.', 'We will meet again.']), 1.1, 'boss');
+    F.pose('wind'); await clock.wait(0.35); F.pose('lunge'); show.sfx('jump'); show.dust(F.p, 14); cam.shake = 0.5; await clock.during(0.9, (k) => { F.air = 11 * k * k + 2 * k; F.hidden = ease((k - 0.6) / 0.4); }); F.hidden = 1; await hud.say(foe.n + ' is gone, for now. ' + (boss.need - wins) + ' more ' + (boss.need - wins === 1 ? 'win' : 'wins') + '.', 0.5); rest(); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); return { end: 'won', left: true, loot, boss: { id: boss.id, wins, last } };
+  }
+  meet; await clock.wait(0.1); await learn(R, false); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); rest(); void run; void M; return { end: 'won', loot };
+}
+function spoils(R) { const { foe, boss } = R, coins = Math.round((boss ? 12 : 2) + foe.lv * (boss ? 1.5 : 0.5)), berry = boss ? 2 : Math.random() < 0.4 ? 1 : 0, honey = boss ? 1 : Math.random() < 0.08 ? 1 : 0; save.coins += coins; if (berry) give('berry', berry); if (honey) give('honey', honey); const l = [berry && (berry > 1 ? berry + ' berries' : 'a berry'), honey && 'some honey', coins + ' coins'].filter(Boolean); return { coins, berry, honey, text: 'You find ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l.at(-1) + '.' }; }
+// experience, levels, moves and new forms, for the leader in full and for the others in short
+async function learn(R, asFriend) {
+  const { run, foe, show, hud, cam, clock, boss } = R, list = grow(run, foe, { boss: !!boss, friend: asFriend, el: R.o.el }), lead = list.find((x) => x.m === run.team[0]), rest_ = list.filter((x) => x !== lead), M = show.me;
+  if (lead && lead.m.hp > 0) {
+    const { was, now, m } = lead; cam.go(cam.shots.orbit(M), 1.1); if (!asFriend) show.cheer(M); const P = hud.plates.me; hud.say(was.n + ' gets ' + lead.got + ' XP.', 0); await clock.wait(0.45);
+    for (let lv = was.lv; lv <= now.lv; lv++) { const all = lv * 2 + 2, a = lv === was.lv ? was.xp / all : 0, b = lv === now.lv ? now.xp / all : 1; await clock.during(0.22 + 0.5 * (b - a), (k) => hud.xp(a + (b - a) * k)); if (lv < now.lv) { show.shine(M); hud.refresh('me', { lv: lv + 1, xp: 0 }); hud.pop(M.chest(V(), 1.1), 'Level ' + (lv + 1) + '!', 'level'); await clock.wait(0.55); } }
+    if (now.lv > was.lv) { hud.health('me', now.hp, now.max); await hud.say(was.n + ' is now level ' + now.lv + '!', 0.35); } else await clock.wait(0.25);
+    if (now.n !== was.n) await evolve(R, M, was, now); P.m.xp = now.xp; hud.refresh('me', now);
+    for (const id of lead.learns) { show.sfx('learn'); await hud.say(now.n + ' learns ' + moveOf(id).name + '!', 0.5); } for (const id of lead.wants) await offer(R, m, id);
+  }
+  for (const x of rest_) { if (x.now.n !== x.was.n) { const a = R.beings.get(x.m) && !R.extra.includes(R.beings.get(x.m)) ? R.actor(x.m) : null; if (a) { a.hidden = 0; await evolve(R, a, x.was, x.now); } else await hud.say(x.was.n + ' became ' + x.now.n + '!', 0.5); } for (const id of x.wants) await offer(R, x.m, id); }
+  const up = rest_.filter((x) => x.now.lv > x.was.lv && x.now.n === x.was.n).map((x) => x.now.n + ' (' + x.now.lv + ')'); if (up.length) await hud.say((up.length > 1 ? up.slice(0, -1).join(', ') + ' and ' + up.at(-1) : up[0]) + ' levelled up, too.', 0.35);
+}
+async function evolve(R, a, was, now) { const { hud, show, cam } = R; hud.say(was.n + ' begins to glow ...', 0.3); await R.clock.wait(0.5); hud.hush(); await show.evolve(a, now.n, a.b.span * (KIND[now.n].stage === 3 ? 1.2 : 1.22)); if (a === show.me) hud.refresh('me', now); const gone = hud.title(now.n, 'New form of ' + was.n); await R.clock.wait(1.6); gone(); await hud.say(was.n + ' became ' + now.n + '!', 0.5); void cam; }
+async function offer(R, m, id) { const { hud, show } = R; if (R.o.pilot) return; hud.hush(); const i = await hud.forget(m, id); if (i < 0) { await hud.say(m.n + ' keeps its old moves.', 0.3); return; } const old = moveOf(m.mv[i]).name; m.kn = [...new Set([...(m.kn ?? []), m.mv[i], id])]; m.mv[i] = id; m.u = m.mv.map((x) => moveOf(x).u); show.sfx('learn'); await hud.say(m.n + ' forgets ' + old + ' and learns ' + moveOf(id).name + '!', 0.5); }
+async function flee(R) { const { hud, show, cam } = R, M = show.me; hud.say('You get away.', 0); show.sfx('flee'); M.turn = Math.PI; M.pose('lunge'); void cam; await R.clock.during(0.55, (k) => { M.along = -0.45 * out(k); M.air = Math.abs(Math.sin(k * Math.PI * 2)) * 0.5; }); M.home.p.copy(M.p); M.home.up.copy(M.up); M.along = 0; rest0(); return { end: 'fled' }; }
+const rest0 = () => { for (const m of save.team) refill(m); };
+async function lost(R) { const { hud, clock, cam, show } = R; cam.go(cam.shots.face(show.me, 0.5), 1.2); await hud.say('Nobody can go on ...', 0.6); hud.dim(1); await hud.say('You wake up at the camp.', 0.6); heal(); void clock; return { end: 'lost' }; }
+/* README
+fight(world, {
+  foe,        // a creature of the rules (save.js: wild('Mossling', 5)), or just { n, lv }
+  foeBeing,   // its Being in the world
+  me,         // the Being of the leader, save.team[0]
+  pals,       // Beings of the others in the team, as far as they are there (matched by name). Who has none is made for the time of the fight
+  boss,       // { id: 'umbrarch', need: 3, line: 'text' or ['after win 1', 'after win 2'], title: 'Night Terror' }. The wins are kept in save.boss[id].wins
+  place,      // where: a Vector3 or { p }. Without it: in the middle between the two
+  el,         // the element of the land. Decides what Whimlet becomes
+}) gives { end: 'won' | 'friend' | 'lost' | 'fled', foe, being, place: { p, up, ahead } where the leader stands now,
+  friend: the new creature, to: 'team' | 'camp', sent: who went to the camp instead (or null), fresh: never had one before, left: a boss that leaves, loot, boss: { id, wins, last } }
+Optional in the world: solids [{ p, r }], field.clear(from, dir, most, wide), clearing(p, up, radius) -> undo (hide plants that stand in the way) */

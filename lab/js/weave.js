@@ -1,10 +1,10 @@
 // THE LOOM: builds a world from one or more curved surfaces. All shapes share the same rules, so they feel like parts of one torn world:
 // a bright side and a flip side, a golden seam where they meet, golden planks for every way that leaves the ground, spindles that move the
 // shape, a knot of thread before the legend, and an old stone that opens one hidden way. See docs in ../WORLDS.md
-import { THREE, V, UP, HUE, cap, basis } from './core.js?v=3';
-import { solid } from './kit.js?v=3';
-import { looseEnds } from './levels-a.js?v=3';
-import { lit, paint, tint, mix, gate, arches, before, stone, bowls, meet, going, TEAM, threads, spindle, stitch, NIGHTSKY, ARCH } from './worlds.js?v=3';
+import { THREE, V, UP, HUE, cap, basis } from './core.js?v=4';
+import { solid } from './kit.js?v=4';
+import { looseEnds } from './levels-a.js?v=4';
+import { lit, paint, tint, mix, gate, arches, before, stone, bowls, meet, going, TEAM, threads, spindle, stitch, NIGHTSKY, ARCH } from './worlds.js?v=4';
 const { sin, cos, PI, atan2, hypot, abs, min, max, round, floor, ceil } = Math;
 export const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), step = (a, b, x) => (x = clamp((x - a) / (b - a)), x * x * (3 - 2 * x)), M4 = () => new THREE.Matrix4(), I4 = M4();
 export const move = (x, y, z) => M4().makeTranslation(x, y, z), turnX = a => M4().makeRotationX(a), turnY = a => M4().makeRotationY(a), turnZ = a => M4().makeRotationZ(a), chain = (...l) => l.reduce((a, b) => a.multiply(b), M4());
