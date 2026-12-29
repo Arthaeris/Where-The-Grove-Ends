@@ -73,3 +73,11 @@ White on the picture, no boxes; soft shades at the edges keep it readable. `js/h
 - Fights: life, level and element on both sides; up to four moves in one row, each in a ring that empties with its uses, and 12/20 beside it.
 - The black edges are not fully solid (`#05070cfc`): under a solid layer the browser stops drawing the picture, and a strip was missing while they slid away.
 - Still in the old look: the pages (team, camp, bag, creature).
+
+## The Long Valley and the Heartstep
+- **The valley** is where everybody lives who is not in the team. A warm river runs from a spring, with a land for each of the 13 elements on its banks. No houses: nests, burrows, clouds, and simply the grass.
+- **It grows.** It starts with the meadow and the blossoms. The first friend of a new element brings its land. All 13 lands together hold 200 friends and more; each has its own place, and only the 12 nearest have a body at any time (memory of the phone). Nobody stands inside somebody else: who has no room this time comes first at the next visit. The two newest friends wait at the spring.
+- **The spring** heals the team and refills all moves. **The bell** opens the list of all friends. **Monsoad** keeps the spring, so that somebody is there from the first evening on.
+- **The Heartstep** leads there: close your eyes, feel where your friends are, and be there. It is learned by the fire in the grove ("Rest"). Afterwards the heart above the jump button does it from any firm ground, and leads back to the very spot one left. Not in a fight, not in the air.
+- After a lost fight one wakes up by the spring; the heart then leads to the start of the grove.
+- Files: `js/realms/valley.js` (shape), `js/realms/valley-play.js` (what lives there), `game.heartstep / rest / bathe` in `js/main.js`. Saved in `save.realm.valley`: `known, seen, lands, back`.

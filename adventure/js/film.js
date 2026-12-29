@@ -30,3 +30,10 @@ export function below(w, x) {
   for (const side of [1.15, -1.15, 1.9, -1.9]) { const o = V().addScaledVector(d, -2.7 * k).addScaledVector(s, side * k).addScaledVector(up, 0.15 * k), l = o.length(); o.divideScalar(l); const free = room(w, from, o, l); if (!best || free / l > best.v + 0.05) best = { v: free / l, o, l: Math.min(l, free) }; } if (best.v < 0.5) return () => {};
   const pos = from.clone().addScaledVector(best.o, best.l), look = A.clone().lerp(B, 0.72).addScaledVector(up, Math.max(h * 0.6, x.b.high * 0.42)), undo = w.clearing(A.clone().lerp(B, 0.5), up, 3 + gap * 0.5); w.focus = B; lead(w, pos, look, up, 56, 1.2, (p, t) => p.addScaledVector(d, Math.min(0.9, t * 0.07) * k)); return () => { w.focus = null; undo?.(); w.giveEye(); };
 }
+
+// alone, with the eyes closed: from the front, near, a little from below
+export function alone(w) {
+  const up = w.m.up.clone(), A = w.me.box.position.clone(), h = w.me.high, from = A.clone().addScaledVector(up, h * 0.62), s = V().crossVectors(w.m.ahead, up).normalize(); let best = null;
+  for (const a of [0.35, -0.35, 0.8, -0.8, 1.4, -1.4, 2.2]) { const o = w.m.ahead.clone().applyAxisAngle(up, a).addScaledVector(up, 0.12).normalize(), need = 2.4 + h * 1.5, free = room(w, from, o, need, 0.8); if (!best || free / need > best.v + 0.08) best = { v: free / need, o, l: Math.min(need, free) }; } void s;
+  const pos = from.clone().addScaledVector(best.o, Math.max(1.6, best.l)), undo = w.clearing(A, up, 2.5); w.focus = A; lead(w, pos, from.clone().addScaledVector(up, -h * 0.12), up, 40, 1.1, (p, t) => p.addScaledVector(best.o, -Math.min(0.5, t * 0.05) * h)); return () => { w.focus = null; undo?.(); w.giveEye(); };
+}

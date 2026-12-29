@@ -9,7 +9,7 @@ import { notesOf } from './notes.js';
 import { stage } from '../view.js';
 let root = null, stack = [], done = null, before = '', hint = null;
 const big1 = (s) => s[0].toUpperCase() + s.slice(1), tint = (e, k = 26) => 'color-mix(in srgb, ' + TONE[e].c + ' ' + k + '%, #fff)', state = () => JSON.stringify([save.team, save.camp, save.bag]);
-const TABS = [['team', 'paw-print', 'Team'], ['camp', 'campfire', 'Camp'], ['bag', 'backpack', 'Bag']], PAGES = { team: teamPage, camp: campPage, bag: bagPage, creature: creaturePage };
+const TABS = [['team', 'paw-print', 'Team'], ['camp', 'mountains', 'Valley'], ['bag', 'backpack', 'Bag']], PAGES = { team: teamPage, camp: campPage, bag: bagPage, creature: creaturePage };
 
 export async function openScreen(name, ctx = {}) {
   await ready(); css('battle.css'); css('screens.css'); if (root) { go(name, ctx); return new Promise((r) => { const was = done; done = (x) => { was?.(x); r(x); }; }); }
@@ -44,10 +44,10 @@ function teamPage() {
   const cards = save.team.map((m, i) => {
     const e = elOf(m), max = maxHp(m), g = m.it ? thing(m.it) : null, out = m.hp <= 0, pic = portrait(m.n, 118, { yaw: 0.45, act: out ? 'down' : '', rest: out ? 'down' : '' });
     const open = button('s-open', m.n + ', level ' + m.lv + '. Open its page', () => go('creature', { m }), el('span', 's-stand', pic), el('span', 's-who', el('span', 's-name', badge(e, 24), el('strong', '', m.n), el('em', '', 'Lv ' + m.lv)), life(m), el('span', 's-held', icon(g ? g.icon : 'circle-dashed', 15), g ? g.name : 'Holds nothing')));
-    const eat = () => { if (feed(m)) { again(); tell(m.n + ' enjoyed that.'); } else tell(!has('berry') ? 'There are no berries left.' : out ? 'It needs a Wake Root, or the camp.' : m.n + ' is not hungry.'); };
+    const eat = () => { if (feed(m)) { again(); tell(m.n + ' enjoyed that.'); } else tell(!has('berry') ? 'There are no berries left.' : out ? 'It needs a Wake Root, or the warm spring.' : m.n + ' is not hungry.'); };
     const acts = el('div', 's-acts', i ? button('s-small', 'Let ' + m.n + ' lead', () => { swap(0, i); again(); tell(m.n + ' leads now.'); }, icon('crown', 17), 'Lead') : el('span', 's-lead', icon('crown', 17), 'Leads'), out && has('wake') ? button('s-small green', 'Wake ' + m.n, () => { feed(m, 'wake'); again(); }, icon('carrot', 17), 'Wake') : button('s-small' + (!out && m.hp < max && has('berry') ? ' green' : ''), 'Feed ' + m.n + ' a berry', eat, icon('cherries', 17), 'Feed'));
     const c = el('article', 's-mate', open, acts); c.style.setProperty('--t', tint(e, 30)); return c;
-  }); while (cards.length < TEAM) cards.push(el('div', 's-free', icon('plus', 22, true), el('span', '', el('strong', '', 'A free place'), 'Befriend somebody, or ask at the camp')));
+  }); while (cards.length < TEAM) cards.push(el('div', 's-free', icon('plus', 22, true), el('span', '', el('strong', '', 'A free place'), 'Befriend somebody, or ask in the valley')));
   return { title: 'Your team', note: save.team.length + ' of ' + TEAM + ', ' + has('berry') + (has('berry') === 1 ? ' berry' : ' berries') + ' left', kids: [el('div', 's-team', ...cards)] };
 }
 // ---------- ONE CREATURE
@@ -62,7 +62,7 @@ function rings(m) {
 }
 function creaturePage(ctx) {
   const m = ctx.m ?? save.team[ctx.i ?? 0], e = elOf(m), k = KIND[m.n], t = save.team.indexOf(m), camp = save.camp.indexOf(m), n = notesOf(m.n, e), all = xpNeed(m), next = k.next.length ? RULE.evolveAt[k.stage - 1] : 0, g = m.it ? thing(m.it) : null, fears = Object.keys(EL).filter((x) => EL[x].strong.includes(e)), others = knows(m).filter((id) => !m.mv.includes(id)), tale = TALES[m.n]?.about;
-  const hero = el('section', 's-hero', el('div', 's-stand', portrait(m.n, 268, { yaw: 0.42, turnable: true })), el('div', 's-heroname', el('h1', '', m.n), el('p', '', chip(e), el('span', 's-lv', 'Level ' + m.lv), t === 0 ? el('span', 's-lv gold', icon('crown', 14), 'Leads') : camp >= 0 ? el('span', 's-lv', icon('campfire', 14), 'At the camp') : null))); hero.style.setProperty('--a', tint(e, 62)); hero.style.setProperty('--b', tint(e, 16));
+  const hero = el('section', 's-hero', el('div', 's-stand', portrait(m.n, 268, { yaw: 0.42, turnable: true })), el('div', 's-heroname', el('h1', '', m.n), el('p', '', chip(e), el('span', 's-lv', 'Level ' + m.lv), t === 0 ? el('span', 's-lv gold', icon('crown', 14), 'Leads') : camp >= 0 ? el('span', 's-lv', icon('mountains', 14), 'In the valley') : null))); hero.style.setProperty('--a', tint(e, 62)); hero.style.setProperty('--b', tint(e, 16));
   const move = (id, i) => { const mv = moveOf(id); return button('s-line', mv.name + '. ' + mv.text, () => (others.length ? otherMove(m, i) : tell('It knows no other moves yet.')), badge(mv.el, 40), el('span', 's-words', el('strong', '', mv.name), el('small', '', mv.text)), mv.p > 1 ? el('span', 's-right', el('b', '', String(mv.p)), el('small', '', 'power')) : null); };
   return { title: '', cls: 'one', kids: [hero,
     card(null, life(m), el('div', 's-xp', bar(m.xp / all, '#3f8fe0', 'thin'), el('small', '', all - m.xp + ' XP to level ' + (m.lv + 1)))),
@@ -72,7 +72,7 @@ function creaturePage(ctx) {
     card('Holds', line(g ? dot(g) : dot({ icon: 'circle-dashed', color: '#a99a8c' }), g ? g.name : 'Nothing', g ? g.text : 'Give it something from the bag', 'Change', () => pickGear(m))),
     card('Good to know', el('div', 's-pairs', el('div', '', el('small', '', 'Strong against'), el('p', '', ...EL[e].strong.map(chip))), el('div', '', el('small', '', 'Careful with'), el('p', '', ...(fears.length ? fears.map(chip) : ['Nobody'])))), el('p', 's-grow', icon(next ? 'arrow-fat-up' : 'star', 18), next ? (next > m.lv ? 'Grows into a new form at level ' + next : 'Grows into a new form at its next level') : k.legend ? 'A legend. There is only one' : k.first !== m.n ? 'Grew up from ' + k.first : 'Has always looked like this')),
     card('Field notes', el('ul', 's-notes', ...n.lines.map((x) => el('li', '', x)), el('li', '', n.weight), el('li', '', el('b', '', 'Loves '), n.loves + '.'), el('li', '', el('b', '', 'Hates '), n.hates + '.'))),
-    t >= 0 || camp >= 0 ? el('div', 's-foot', t > 0 ? button('s-big', 'Let it lead', () => { swap(0, t); again(); tell(m.n + ' leads now.'); }, icon('crown', 20), 'Let it lead') : null, t >= 0 && save.team.length > 1 ? button('s-big plain', 'Send to the camp', () => { toCamp(save.team.indexOf(m)); back(); tell(m.n + ' goes to the camp and waits there.'); }, icon('campfire', 20), 'To the camp') : null, camp >= 0 ? button('s-big', 'Take it along', () => takeAlong(m), icon('paw-print', 20), 'Take along') : null) : null] };
+    t >= 0 || camp >= 0 ? el('div', 's-foot', t > 0 ? button('s-big', 'Let it lead', () => { swap(0, t); again(); tell(m.n + ' leads now.'); }, icon('crown', 20), 'Let it lead') : null, t >= 0 && save.team.length > 1 ? button('s-big plain', 'Send to the valley', () => { toCamp(save.team.indexOf(m)); back(); tell(m.n + ' goes to the Long Valley.'); }, icon('mountains', 20), 'To the valley') : null, camp >= 0 ? button('s-big', 'Take it along', () => takeAlong(m), icon('paw-print', 20), 'Take along') : null) : null] };
 }
 function otherMove(m, i) { const now = moveOf(m.mv[i]); sheet('Instead of ' + now.name, ...knows(m).filter((id) => !m.mv.includes(id)).map((id) => { const mv = moveOf(id); return line(badge(mv.el, 40), mv.name, mv.text, mv.p > 1 ? String(mv.p) : '', () => { teach(m, id, i); again(); tell(m.n + ' uses ' + mv.name + ' now.'); }); }), bye('Keep ' + now.name)); }
 function pickGear(m) { const l = Object.keys(save.bag).filter((id) => isGear(id) && has(id) > 0 && thing(id)); sheet('What should ' + m.n + ' hold?', ...l.map((id) => { const t = thing(id); return line(dot(t), t.name, t.text, 'x' + has(id), () => { hold(m, id); again(); tell(m.n + ' holds the ' + t.name + '.'); }); }), l.length ? null : el('p', '', 'There is nothing to hold in your bag yet. Look out for shiny things.'), m.it ? button('s-back', 'Take it away', () => { hold(m, null); again(); }, 'Take the ' + thing(m.it).name + ' away') : null, bye('Back')); }
@@ -83,7 +83,7 @@ function campPage() {
   const who = save.camp, fire = el('div', 's-fire'); fire.innerHTML = FLAME; const sky = el('div', 's-sky', ...Array.from({ length: 22 }, (_, i) => { const s = el('i'); s.style.left = (i * 37) % 100 + '%'; s.style.top = (i * 53) % 74 + '%'; s.style.animationDelay = (i % 7) * 0.5 + 's'; return s; }), el('b'));
   const meet_ = (m, p) => { p.poke(); const e = elOf(m); sheet(m.n, el('div', 's-meet', small(m, 92), el('div', '', el('p', '', chip(e), el('span', 's-lv', 'Level ' + m.lv)), el('p', '', notesOf(m.n, e).lines[1]))), button('s-big', 'Take along', () => takeAlong(m), icon('paw-print', 20), 'Take along'), button('s-big plain', 'Look closer', () => { shut(); go('creature', { m }); }, icon('book-open', 20), 'Look closer'), bye('Back')); };
   const spots = who.map((m, i) => { const nap = i % 4 === 3 ? 'sing' : '', p = portrait(m.n, 104, { yaw: i % 2 ? -0.4 : 0.4, act: nap, rest: nap }); return button('s-spot', m.n + ', level ' + m.lv, () => meet_(m, p), p, el('strong', '', m.n), el('small', '', 'Level ' + m.lv)); });
-  return { title: 'The camp', note: who.length ? who.length + (who.length === 1 ? ' friend waits' : ' friends wait') + ' by the fire' : 'Nobody is here yet', cls: 'camp', kids: [el('div', 's-scene', sky, fire), el('div', 's-meadow', ...(spots.length ? spots : [el('p', 's-empty', 'When your team is full, new friends come here and wait for you. The fire is already burning.')]))] };
+  return { title: 'The Long Valley', note: who.length ? who.length + (who.length === 1 ? ' friend lives' : ' friends live') + ' here' : 'Nobody is here yet', cls: 'camp', kids: [el('div', 's-scene', sky), el('div', 's-meadow', ...(spots.length ? spots : [el('p', 's-empty', 'When your team is full, new friends move in here. There is room for everyone.')]))] };
 }
 // ---------- BAG
 function bagPage() {
@@ -98,7 +98,7 @@ function bagPage() {
 export async function welcome(m) {
   await ready(); css('battle.css'); css('screens.css'); return new Promise((r) => {
     const own = !root; if (own) { root = el('div', 'scr clear'); stage().append(root); } const host = root, end = (x) => { store(); if (own) { root = null; host.classList.add('gone'); setTimeout(() => host.remove(), 260); } else shut(); r(x); };
-    const s = sheet('Your team is full', el('div', 's-meet', small(m, 100), el('p', '', m.n + ' wants to come along. Who goes to the camp and waits there?')), ...save.team.map((x, i) => line(small(x), x.n, 'Level ' + x.lv, i ? '' : 'Leads', () => { replace(m, i); end({ to: 'team', sent: x }); })), button('s-big plain', m.n + ' goes to the camp', () => { join(m); end({ to: 'camp', sent: null }); }, icon('campfire', 20), m.n + ' goes to the camp')); s.dataset.must = 1;
+    const s = sheet('Your team is full', el('div', 's-meet', small(m, 100), el('p', '', m.n + ' wants to come along. Who goes to live in the Long Valley?')), ...save.team.map((x, i) => line(small(x), x.n, 'Level ' + x.lv, i ? '' : 'Leads', () => { replace(m, i); end({ to: 'team', sent: x }); })), button('s-big plain', m.n + ' goes to the valley', () => { join(m); end({ to: 'camp', sent: null }); }, icon('mountains', 20), m.n + ' goes to the valley')); s.dataset.must = 1;
   });
 }
 // the new one takes the place of number i. If that was the leader, the next one leads, and the new one comes last
