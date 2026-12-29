@@ -12,6 +12,7 @@ import { fight } from './battle/battle.js';
 import { openScreen } from './screens/index.js';
 import { portrait } from './screens/portrait.js';
 import { between, below, alone } from './film.js';
+import { sizes } from './being.js';
 import { valley } from './realms/valley-play.js';
 import { inValley, LANDS } from './realms/valley.js';
 import { Sound } from './sound.js';
@@ -47,6 +48,8 @@ async function begin() {
       if (game.faces[n] || snaps.has(n)) return; snaps.add(n); const c = portrait(n, 46, { yaw: 0.35 }); c.style.cssText += 'position:absolute;left:-99px;top:0'; H.root.append(c); let tries = 0;
       const look = () => { let there = false; try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 40) if (d[i] > 60) { there = true; break; } } catch { /* not yet */ } if (!there && ++tries < 40) return setTimeout(look, 400); setTimeout(() => { if (there) game.faces[n] = c.toDataURL(); c.remove(); snaps.delete(n); if (!there) return; if (lead().n === n) H.face(game.faces[n]); game.mates(); }, there ? 500 : 0); }; setTimeout(look, 600);
     },
+    // real sizes, or big ones a little smaller. Not where one would stand with the head in the rock
+    realSize(on) { const m = w.me, h = m.kit?.height ?? 1; if (on && !w.m.fits(h)) return false; sizes.real = (save.set ??= {}).real = !!on; Save.store(); for (const b of new Set([...w.beings, ...bench.values()])) b.measure(); return true; },
     homes() { val?.refresh(); },
     // HEARTSTEP: one closes the eyes, feels where the friends are, and is there. The same step leads back to the very spot one left
     async heartstep(first) {
@@ -83,7 +86,7 @@ async function begin() {
   };
   // ---------- WHERE ONE WAS. Kept every few seconds, so that one goes on right there, also when the phone has closed the game to free memory (then there was no goodbye)
   const LIFE = 'grove-life'; let was = null; try { was = JSON.parse(localStorage.getItem(LIFE)); } catch { /* a fresh start */ } if (film || jumps || fresh || !was?.p?.every(Number.isFinite)) was = null; const t0 = Date.now(), cut = !!was?.open && t0 - was.at < 36e5 * 6, place = was && V(...was.p); if (place && !inValley(place) && Math.abs(w.field.far(place)) > 7) was = null;
-  val = valley(w, save, game); val.landName = e => LANDS[e]?.name ?? 'A new land'; if (val.state.known) { tell('Filling the river'); await new Promise(ok => setTimeout(ok, 20)); val.build(); } if (was && inValley(place) && !val.state.known) was = null; w.thing({ update: (o, dt) => val.update(dt) }); w.meOf = lead(); await w.start(lead().n, was ? place : play.START.p, was ? V(...was.a) : play.START.ahead); tell('Waking everyone'); await play.populate(w, save, game); if (was && inValley(place)) { val.enter(); w.put(place, V(...was.a)); } H.heart(val.state.known, val.here); await game.dress(); await game.homes(); H.coins(save.coins ?? 0); mine(lead());
+  sizes.real = !!save.set?.real; val = valley(w, save, game); val.landName = e => LANDS[e]?.name ?? 'A new land'; if (val.state.known) { tell('Filling the river'); await new Promise(ok => setTimeout(ok, 20)); val.build(); } if (was && inValley(place) && !val.state.known) was = null; w.thing({ update: (o, dt) => val.update(dt) }); w.meOf = lead(); await w.start(lead().n, was ? place : play.START.p, was ? V(...was.a) : play.START.ahead); tell('Waking everyone'); await play.populate(w, save, game); if (was && inValley(place)) { val.enter(); w.put(place, V(...was.a)); } H.heart(val.state.known, val.here); await game.dress(); await game.homes(); H.coins(save.coins ?? 0); mine(lead());
   // ---------- the clock
   const size = () => { const r = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1.15e6 / (view.w * view.h))); return [Math.round(view.w * r), Math.round(view.h * r)]; }; let rested = 2, last = performance.now(), told = 0, inner = 0; const tick = dt => { w.update(dt); told -= dt; if (told < 0) { told = 0.1; look(); rested = w.m.speed > 0.6 || I.looking ? 0 : rested + 0.1; H.still(rested > 0.9); } H.names(shown, w.eye, view.w, view.h, dt); if (Math.abs((w.inside > 0.5 ? 1 : 0) - inner) && !w.inFight && !w.busy) { inner = w.inside > 0.5 ? 1 : 0; sound.music(tune()); } };
   let shown = [], act = null; const A = V(), B = V(), look = () => { const f = w.m.feet(A); shown = w.busy || w.inFight ? [] : w.things.filter(t => t.b?.c && t.name && !t.gone && !t.talks && t !== w.boss && t.b.box.position.distanceToSquared(f) < (t.lines ? 30 : 64) && w.m.up.dot(t.b.up) > 0.2); if (val.here && shown.length > 3) shown = shown.sort((a, b) => a.b.box.position.distanceToSquared(f) - b.b.box.position.distanceToSquared(f)).slice(0, 3); let best = null, top = 9; if (!w.busy && !w.flying && !w.inFight) for (const t of w.things) { if (!t.reach || !t.can) continue; const d = t.p.distanceTo(f) - t.reach; if (d < 0 && d < top && w.m.up.dot(t.up) > 0.2) { top = d; best = t; } } if (best !== act || w.busy) { act = best; const b = I.actButton; b.classList.toggle('on', !!act && !w.busy); if (act) b.textContent = act.label; }

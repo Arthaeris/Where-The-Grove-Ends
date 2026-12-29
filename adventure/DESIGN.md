@@ -81,3 +81,7 @@ White on the picture, no boxes; soft shades at the edges keep it readable. `js/h
 - **The Heartstep** leads there: close your eyes, feel where your friends are, and be there. It is learned by the fire in the grove ("Rest"). Afterwards the heart above the jump button does it from any firm ground, and leads back to the very spot one left. Not in a fight, not in the air.
 - After a lost fight one wakes up by the spring; the heart then leads to the start of the grove.
 - Files: `js/realms/valley.js` (shape), `js/realms/valley-play.js` (what lives there), `game.heartstep / rest / bathe` in `js/main.js`. Saved in `save.realm.valley`: `known, seen, lands, back`.
+
+## Screen edges and sizes
+- From the home screen an iPhone may count the page 59 px too short and draw nothing beyond that. `js/view.js` makes the page as tall as the glass (`:root.home`, `--page`) and measures the difference (`--gap`). No button and no text may lie inside `--gap`. Nothing important under the blur of the status bar either.
+- Big creatures are smaller in the world (`tame()` in `js/being.js`): nothing changes up to 1.2, Umbrarch stands 1.9 instead of 4.75. The switch "Real size" is in the bag, under Settings (`save.set.real`). Bosses keep their real size (`giant`).

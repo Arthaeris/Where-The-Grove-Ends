@@ -92,6 +92,7 @@ function bagPage() {
   return { title: 'Your bag', note: save.coins + (save.coins === 1 ? ' coin' : ' coins'), kids: [
     card('To eat', ...all(['berry', 'honey', 'wake']).map((t) => { const b = line(dot(t, 46), t.name, t.text, 'x' + t.n, () => (t.id === 'honey' ? tell('Offer it in a fight, to make a friend.') : pass(t.id))); b.disabled = !t.n; return b; })),
     card('To hold', ...(gear.length ? gear.map((t) => line(dot(t, 46), t.name, t.text, 'x' + t.n, () => pass(t.id))) : [el('p', 's-empty', 'Nothing yet. Shiny things hide in odd corners.')])),
+    card('Settings', (() => { const on = !!save.set?.real, b = line(dot({ icon: 'arrows-out', color: '#4f86c6' }, 46), 'Real size', on ? 'Everyone is as big as in nature. Giants need a lot of room.' : 'Big creatures are a little smaller, so they are easier to play.', on ? 'On' : 'Off', () => { if (globalThis.game?.realSize?.(!on) === false) return tell('Not enough room above you here.'); again(); }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); return b; })()),
     held.length ? card('In good hands', ...held.map((m) => { const t = thing(m.it); return line(small(m), t.name, m.n + ' has it. ' + t.text, '', () => go('creature', { m })); })) : null] };
 }
 // ---------- A NEW FRIEND, AND A FULL TEAM
