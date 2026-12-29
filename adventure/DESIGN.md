@@ -78,10 +78,12 @@ White on the picture, no boxes; soft shades at the edges keep it readable. `js/h
 - **The valley** is where everybody lives who is not in the team. A warm river runs from a spring, with a land for each of the 13 elements on its banks. No houses: nests, burrows, clouds, and simply the grass.
 - **It grows.** It starts with the meadow and the blossoms. The first friend of a new element brings its land. All 13 lands together hold 200 friends and more; each has its own place, and only the 12 nearest have a body at any time (memory of the phone). Nobody stands inside somebody else: who has no room this time comes first at the next visit. The two newest friends wait at the spring.
 - **The spring** heals the team and refills all moves. **The bell** opens the list of all friends. **Monsoad** keeps the spring, so that somebody is there from the first evening on.
-- **The Heartstep** leads there: close your eyes, feel where your friends are, and be there. It is learned by the fire in the grove ("Rest"). Afterwards the heart above the jump button does it from any firm ground, and leads back to the very spot one left. Not in a fight, not in the air.
+- **The Heartstep** leads there: close your eyes, feel where your friends are, and be there. It is there as soon as one has a friend; the fire in the grove ("Rest") teaches it earlier. The heart above the jump button does it from any firm ground, and leads back to the very spot one left. Not in a fight, not in the air.
 - After a lost fight one wakes up by the spring; the heart then leads to the start of the grove.
 - Files: `js/realms/valley.js` (shape), `js/realms/valley-play.js` (what lives there), `game.heartstep / rest / bathe` in `js/main.js`. Saved in `save.realm.valley`: `known, seen, lands, back`.
 
 ## Screen edges and sizes
 - From the home screen an iPhone may count the page 59 px too short and draw nothing beyond that. `js/view.js` makes the page as tall as the glass (`:root.home`, `--page`) and measures the difference (`--gap`). No button and no text may lie inside `--gap`. Nothing important under the blur of the status bar either.
 - Big creatures are smaller in the world (`tame()` in `js/being.js`): nothing changes up to 1.2, Umbrarch stands 1.9 instead of 4.75. The switch "Real size" is in the bag, under Settings (`save.set.real`). Bosses keep their real size (`giant`).
+- Shaders: never `atan(0, 0)`, never the root of something below 0. An iPhone turns the result black, the test browser does not show it.
+- Water: `world.water({ ..., level: true, bend })` lies level and ends where the ground comes out of it. The ground must hold it: `POOLS` in `hollow.js` (a bowl with a beach) and in `grove.js` (a rim).

@@ -1,7 +1,7 @@
 // WHAT HAPPENS IN THE GROVE: the first land. Three dew bells wake the blossom at the far end, and that throws one over to the next world
 import * as THREE from 'three';
 import { V, step, random, clamp } from '../world/field.js';
-import { home, HOME, GR, GS, ISLES, STONES, gat, wayFar, landAt } from './grove.js';
+import { home, POOLS, HOME, GR, GS, ISLES, STONES, gat, wayFar, landAt } from './grove.js';
 import { KINDS } from '../art/flora.js';
 import { blossom, lantern, chest, bell, wild, shape, M, ball, put } from '../world/things.js';
 const { sin, cos, PI, abs, min, max } = Math, T = V();
@@ -40,7 +40,7 @@ function plant(w, keep) {
 export async function grove(w, save, game) {
   F = w.field; const st = save.realm.grove ??= {}; st.bells ??= []; st.got ??= []; if (save.realm.hollow?.lamps?.length && !st.open) st.open = true; const G = w.glim, hud = w.hud, got = id => st.got.includes(id), take = id => { if (!got(id)) st.got.push(id); game.store(); }, keep = [], hold = (p, r, bare) => keep.push({ p, r, bare });
   // ---------- water
-  const flat = (q, r, high, color, name) => { const u = gat(...q), p = u.clone().multiplyScalar(GR + high).add(HOME); w.water({ p, up: u, radius: r, color, name, bend: GR + high }); return p; }; flat(GS.pond, 6.9, -0.72, '#3fbbe8', 'pond'); flat(GS.end, 6.8, -2.95, '#4fc4dc', 'end');
+  POOLS.forEach((q, i) => w.water({ p: q.d.clone().multiplyScalar(GR + q.high).add(HOME), up: q.d, radius: q.r + 1.1, color: ['#3fbbe8', '#4fc4dc'][i], name: ['pond', 'end'][i], bend: GR + q.high, level: true }));
   // ---------- the camp, between the roots
   const camp = L(GS.camp), start = L(GS.start); hold(camp.p, 2.6, true); hold(start.p, 2.4, true); hold(L([PI / 2, 0]).p, 5.4); const fire = shape([...Array.from({ length: 8 }, (_, q) => [ball, '#8d8a98', M(cos(q * 0.785) * 0.55, 0.05, sin(q * 0.785) * 0.55, 0.17, 0.13, 0.17), '#c4c0d0']), ...[0, 1, 2].map(q => [new THREE.CylinderGeometry(0.09, 0.11, 0.95, 12), '#6a4028', M(0, 0.2, 0, 1, 1, 1, 0.95, q * 2.1, 0), '#a8703f'])]); put(fire, camp.p, camp.up); w.scene.add(fire); w.solid({ p: camp.p, up: camp.up, r: 0.55, high: 0.5, top: false });
   const flame = lantern(w, camp.p, { lit: true }); flame.mesh.children[0].visible = false; flame.mesh.position.addScaledVector(camp.up, -1.62); w.solids.pop(); w.thing({ p: camp.p, up: camp.up, reach: 2.1, label: 'Rest', can: true, use: () => game.rest() }); w.camp = camp;

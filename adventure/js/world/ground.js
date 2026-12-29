@@ -1,3 +1,4 @@
+// Careful: atan(0, 0) has no answer. An iPhone makes the ground black then, other machines say 0. Where up is straight up (the valley) that is so everywhere
 // HOW THE GROUND LOOKS: painted in the shader, so that edges stay sharp up close. mat = [path, dry land, snow, night]
 import * as THREE from 'three';
 const NOISE = `
@@ -26,7 +27,7 @@ export function groundMaterial(colors = {}) {
       vec3 w1 = mix(way1, nway1, night), w2 = mix(way2, nway2, night), slab = mix(w1, w2, st.z * 0.65) * (0.93 + 0.12 * fine); slab = mix(w2 * 0.72, slab, gap); slab *= 1.0 + 0.1 * smoothstep(0.5, 0.0, st.x); col = mix(col, col * 0.74, edge * (1.0 - on)); col = mix(col, slab, on);
       // the roots of the old tree: long grain, moss on their backs
       float barkAt = -vMat.y + (fine - 0.5) * 0.16 + (mid - 0.5) * 0.1, bark = smoothstep(0.47, 0.53, barkAt); // long fibres that follow the root: across it they change fast, along it hardly
-      float la = asin(clamp(up.y, -1.0, 1.0)), lo = atan(up.x, up.z), sw = n3(vP * 0.55) * 1.6; vec2 fb = vec2(lo * 15.0 + sw, la * 5.0); float ridge = n3(vec3(fb.x * 1.7, fb.y * 0.55, 3.0)), hair = n3(vec3(fb.x * 5.0, fb.y * 1.4, 9.0)); vec3 wood_ = bark1 * (0.9 + 0.2 * hair); wood_ = mix(wood_, bark2, smoothstep(0.42, 0.34, ridge) * 0.55); wood_ = mix(wood_, bark1 * 1.2, smoothstep(0.62, 0.7, ridge) * 0.5);
+      float la = asin(clamp(up.y, -1.0, 1.0)), lo = dot(up.xz, up.xz) < 1e-6 ? 0.0 : atan(up.x, up.z), sw = n3(vP * 0.55) * 1.6; vec2 fb = vec2(lo * 15.0 + sw, la * 5.0); float ridge = n3(vec3(fb.x * 1.7, fb.y * 0.55, 3.0)), hair = n3(vec3(fb.x * 5.0, fb.y * 1.4, 9.0)); vec3 wood_ = bark1 * (0.9 + 0.2 * hair); wood_ = mix(wood_, bark2, smoothstep(0.42, 0.34, ridge) * 0.55); wood_ = mix(wood_, bark1 * 1.2, smoothstep(0.62, 0.7, ridge) * 0.5);
       float moss = smoothstep(0.5, 0.56, n3(vP * 0.8 + 9.0) * 0.75 + fine * 0.25 + (flat_ - 0.9) * 0.6) * smoothstep(0.7, 0.85, flat_); wood_ = mix(wood_, mix(g3, g1, fine), moss * 0.9); col *= 1.0 - 0.3 * smoothstep(0.3, 0.47, barkAt) * (1.0 - bark); col = mix(col, wood_, bark);
       // steep: rock in layers
       float cliff = flat_ + (mid - 0.5) * 0.13 + (fine - 0.5) * 0.09, steep = smoothstep(0.79, 0.765, cliff) * (1.0 - bark), lay = dot(vP, up) * 2.2 + mid * 1.5; vec3 r1 = mix(mix(rock1, dry2, dry * 0.6), snow2 * 0.9, snow * 0.5), r2 = mix(rock2, dry2 * 0.6, dry * 0.6); r1 = mix(r1, nrock1, night); r2 = mix(r2, nrock2, night);
@@ -34,7 +35,7 @@ export function groundMaterial(colors = {}) {
       else col *= 1.0 + 0.07 * smoothstep(0.86, 0.8, cliff) * (1.0 - on);
       // glowing veins on the night side
       vec3 q = vP * 0.55; float v = abs(n3(q + n3(q * 2.0) * 0.8) - 0.5), some = smoothstep(0.62, 0.78, n3(vP * 0.28 + 40.0)); shine = some * smoothstep(0.96, 1.0, vMat.w) * night * (1.0 - on) * (1.0 - steep * 0.6) * smoothstep(0.022, 0.0, v) * (0.55 + 0.45 * sin(t * 1.3 + big * 12.0)); 
-      rough_ = mix(0.96, 0.6, snow * 0.6); diffuseColor.rgb = pow(max(col, 0.0), vec3(1.0)) + glint * 0.35;`)
+      rough_ = mix(0.96, 0.6, snow * 0.6); diffuseColor.rgb = max(col, 0.0) + glint * 0.35;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough_;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(0.25, 0.75, 1.0), vec3(0.8, 0.45, 1.0), big) * shine * 0.9; { float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += diffuseColor.rgb * fr * 0.22; }');
   }; return m;

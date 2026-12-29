@@ -10,17 +10,21 @@ export const HOLES = [[0.2, 1.62], [-0.72, -0.75], [-0.42, 2.95]].map(q => ({ d:
 const lift = (la, lo, r, h, s = 0.8) => ({ d: at(la, lo), r, h, s });
 export const OUT = [
   lift(0.52, 0.62, 3.9, 2.7, 0.86), lift(0.74, 0.86, 2.0, 1.35, 0.8),                     // the plateau of the golden tiles, and the step up to it
-  lift(0.72, -1.0, 4.4, -1.5, 0.45),                                                        // the lake
   lift(0.12, -2.45, 7.6, 2.2, 0.35), lift(0.12, -2.45, 4.6, 2.3, 0.8), lift(0.12, -2.45, 2.3, 2.2, 0.8), lift(0.3, -2.1, 1.9, 1.6, 0.8), // the snow mountain in three steps
-  lift(-0.55, 1.95, 2.0, 2.4, 0.9), lift(-0.3, 2.3, 1.5, 3.4, 0.9), lift(-0.78, 2.45, 2.4, 1.5, 0.85), lift(-0.12, 2.55, 2.8, -0.9, 0.5), // red rocks, and an oasis
+  lift(-0.55, 1.95, 2.0, 2.4, 0.9), lift(-0.3, 2.3, 1.5, 3.4, 0.9), lift(-0.78, 2.45, 2.4, 1.5, 0.85), // red rocks
   lift(-0.1, -0.05, 2.6, 1.2, 0.4), lift(-0.2, 0.65, 2.2, 1.5, 0.75), lift(0.2, -0.5, 1.8, 1.0, 0.5), lift(-1.15, 0.6, 3.2, 1.6, 0.8), // the wood below
 ];
 export const INNER = [
   lift(0.62, 0.25, 3.7, 1.0, 0.85),                                                         // the round place of the singing crystals
   lift(0.85, -1.9, 3.1, 1.9, 0.85), lift(0.55, -1.55, 1.7, 1.0, 0.8),                      // the seat of the legend, with a step
   lift(-0.55, 0.9, 1.7, 2.6, 0.9), lift(-0.3, 0.45, 1.3, 1.5, 0.85), lift(-0.1, 2.35, 2.0, 2.2, 0.85), lift(0.25, 2.9, 1.5, 3.0, 0.9), lift(-1.1, 2.0, 2.4, 1.2, 0.8), lift(0.1, -2.6, 1.6, 2.4, 0.9),
-  lift(-0.35, -1.55, 3.0, -1.2, 0.5),                                                       // the glowing pool
 ];
+// waters. d: where, r: how far the shore is from the middle, high: how high the water stands over the ground level, deep: how deep it gets. The ground around is shaped to hold them
+const pool = (la, lo, r, high, deep) => ({ d: at(la, lo), r, high, deep });
+export const POOLS = { lake: pool(0.72, -1.0, 4.3, 0.1, 1.15), oasis: pool(-0.02, 2.42, 2.6, 0.1, 0.8), pool: pool(-0.35, -1.55, 3.0, 0.1, 0.95) };
+export const shoreFar = (q, x, y, z, r) => { const c = q.d.x * x + q.d.y * y + q.d.z * z; return c < 0.7 ? 99 : sqrt(max(0, 2 - 2 * c)) * r - q.r + noise(x * 5 + 3, y * 5, z * 5) * 0.55; };
+// a bowl, a flat shore a little above the water, and then softly over into the land as it is
+const hold = (h, q, x, y, z, r) => { const e = shoreFar(q, x, y, z, r); if (e > 3.8) return h; const b = e < 0 ? q.high + 0.02 - q.deep * step(0, 1, -e / (q.r * 0.62)) : q.high + 0.02 + 0.3 * step(0, 1.3, e); return mix(b, h, step(0.7, 3.8, e)); };
 const rise = (l, x, y, z, r) => { let h = 0; for (const q of l) { const c = q.d.x * x + q.d.y * y + q.d.z * z; if (c < 0.6) continue; const a = sqrt(max(0, 2 - 2 * c)) * r / q.r; if (a > 1.2) continue; const s = q.s * 0.9, k = 1 - step(s, 1.08, a + 0.09 * sin(x * 13 + y * 9) + 0.07 * sin(z * 15 + y * 11 + 1) + 0.03 * sin(x * 31 + z * 27)); h = q.h > 0 ? h + q.h * k : h + q.h * k; } return h; };
 const inHole = (x, y, z) => { let k = -9; for (const h of HOLES) { const c = x * h.d.x + y * h.d.y + z * h.d.z; if (c <= 0) continue; const w = sqrt(max(0, x * x + y * y + z * z - c * c)); k = max(k, h.r - w); } return k; };
 const shell = (x, y, z, up, down, l) => { const d = max(l - (R + up), (IN - down) - l); return d; };
@@ -30,8 +34,8 @@ const planet = {
   pull(x, y, z) { const l = hypot(x, y, z); return cut(max(l - R, IN - l), x, y, z); },
   far(x, y, z) {
     const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; if (l > R + 7) return l - R - 6.6; if (l < 5.5) return IN - 4.2 - l;
-    const near = step(1.2, 3.2, -inHole(x, y, z)); if (l > MID) { const h = (rise(OUT, u, v, w, R) + noise(u * 3.1, v * 3.1, w * 3.1) * 0.75 + noise(u * 8.5, v * 8.5, w * 8.5) * 0.2) * near; return cut((l - R - h) * 0.8, x, y, z); }
-    const h = (rise(INNER, u, v, w, IN) + noise(u * 3.4 + 9, v * 3.4, w * 3.4) * 0.65 + noise(u * 8 + 3, v * 8, w * 8) * 0.18) * near; return cut((IN - h - l) * 0.8, x, y, z);
+    const near = step(1.2, 3.2, -inHole(x, y, z)); if (l > MID) { const h = hold(hold(rise(OUT, u, v, w, R) + noise(u * 3.1, v * 3.1, w * 3.1) * 0.75 + noise(u * 8.5, v * 8.5, w * 8.5) * 0.2, POOLS.lake, u, v, w, R), POOLS.oasis, u, v, w, R) * near; return cut((l - R - h) * 0.8, x, y, z); }
+    const h = hold(rise(INNER, u, v, w, IN) + noise(u * 3.4 + 9, v * 3.4, w * 3.4) * 0.65 + noise(u * 8 + 3, v * 8, w * 8) * 0.18, POOLS.pool, u, v, w, IN) * near; return cut((IN - h - l) * 0.8, x, y, z);
   },
 };
 const moon = { at: V(-31, 12, 10), reach: 6, cell: 0.26, wide: 0.5, stretch: 1.5, far(x, y, z) { const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; let d = l - 3.3 - noise(u * 3, v * 3, w * 3) * 0.16; for (const [a, b, c, s] of [[0.6, 0.5, 0.6, 1.0], [-0.7, 0.2, 0.7, 0.8], [0.1, -0.9, 0.4, 1.1], [-0.2, 0.3, -0.95, 1.2]]) d = meet(d, s - hypot(x - a * 3.6, y - b * 3.6, z - c * 3.6), 0.5); return d * 0.85; } };
@@ -51,7 +55,7 @@ export const isIn = p => p.length() < MID;
 const away = (u, q, r = R) => u.distanceTo(at(...q)) * r;
 export const landOf = u => ({ dry: 1 - step(5.6, 8.4, away(u, S.desert)), snow: 1 - step(6.2, 8.6, away(u, S.snow)) });
 const U = V();
-planet.paint = (p, n, up) => { const l = p.length(); U.copy(p).multiplyScalar(1 / l); const inside = 1 - step(MID - 1.3, MID + 1.3, l), z = landOf(U), w = inside > 0.5 ? wayFar(SI, U, IN) : wayFar(SO, U, R), plaza = inside > 0.5 ? min(away(U, IS.tune, IN) - 2.5, away(U, IS.seat, IN) - 1.9, away(U, IS.socket, IN) - 1.5) : min(away(U, S.tiles) - 2.7, away(U, S.land) - 1.7); const f = min(w, max(0, plaza + 0.8)); return [clamp(1.0 - f * 0.62), z.dry, z.snow, inside]; };
+planet.paint = (p, n, up) => { const l = p.length(); U.copy(p).multiplyScalar(1 / l); const inside = 1 - step(MID - 1.3, MID + 1.3, l), z = landOf(U), w = inside > 0.5 ? wayFar(SI, U, IN) : wayFar(SO, U, R), plaza = inside > 0.5 ? min(away(U, IS.tune, IN) - 2.5, away(U, IS.seat, IN) - 1.9, away(U, IS.socket, IN) - 1.5) : min(away(U, S.tiles) - 2.7, away(U, S.land) - 1.7); const f = min(w, max(0, plaza + 0.8)); const shore = inside > 0.5 ? 9 : min(shoreFar(POOLS.lake, U.x, U.y, U.z, R), shoreFar(POOLS.oasis, U.x, U.y, U.z, R)); return [clamp(1.0 - f * 0.62) * step(0.3, 1.2, shore), max(z.dry, 1 - step(0.6, 1.5, shore)), z.snow, inside]; };
 moon.paint = () => [0, 1, 0.0, 0];
 export const BODIES = [planet, home, moon];
 export { planet, home, moon };

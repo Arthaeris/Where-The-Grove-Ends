@@ -33,7 +33,8 @@ export class World {
   solid(o) { this.solids.push(o); return o; }
   thing(o) { this.things.push(o); if (o.mesh) this.scene.add(o.mesh); return o; }
   drops(o) { this.things = this.things.filter(x => x !== o); if (o.mesh) o.mesh.removeFromParent(); o.free?.(); }
-  water(o) { const w = new Water(this.scene, o); this.waters.push({ ...o, w }); return w; }
+  water(o) { // level: the water lies like a mirror and ends where the ground comes out of it
+    if (o.level) o = { ...o, uneven: 0, lift: 0, fine: 2, depth: q => this.field.far(q) * 1.9 }; const w = new Water(this.scene, o); this.waters.push({ ...o, w }); return w; }
   async start(name, spot, ahead) { this.m = new Mover(this.field, spot); if (ahead) this.m.ahead.copy(ahead).addScaledVector(this.m.up, -ahead.dot(this.m.up)).normalize(); this.me = await this.addBeing(name, this.m.feet(), this.m.up, this.m.ahead, 1); this.cam.look(this.m.ahead, this.m.up); }
   // to another place at once
   put(p, ahead) { const d = this.field.drop(p), m = this.m; m.p.copy(d.p).addScaledVector(d.n, m.r); m.up.copy(d.up); m.normal.copy(d.n); m.v.set(0, 0, 0); m.ahead.copy(ahead ?? m.ahead).addScaledVector(d.up, -(ahead ?? m.ahead).dot(d.up)).normalize(); m.ground = true; this.trail.length = 0; this.cam.look(m.ahead, d.up); }
@@ -73,7 +74,7 @@ export class World {
     D.copy(u).multiplyScalar(mix(20, 8, c)).addScaledVector(C, mix(-12, -2.5, c)).addScaledVector(this.sunAhead, mix(-7, -1.5, c)); f.position.copy(at).add(D); f.target.position.copy(at); this.hemi.position.copy(u); this.scene.fog.color.lerpColors(this.fogA, this.fogB, c);
     this.sky.update(this.t, this.eye, this.cam.up); this.flora.ease(dt); this.flora.update(this.t, p, this.eye); this.fx.update(dt, this.eye); for (const w of this.waters) w.w.update(this.t); this.ground.userData.u.t.value = this.t; this.ground.userData.u.feet.value.copy(p);
     // under water one wades
-    this.wet = false; for (const w of this.waters) if (!w.w.off) { const h = A.copy(p).sub(w.p).dot(w.up), l2 = A.addScaledVector(w.up, -h).length(); if (h < -0.15 && h > -3 && l2 < w.radius) { this.wet = true; if (h < -0.62) { m.p.addScaledVector(w.up, (-0.62 - h) * (1 - Math.exp(-dt * 7))); const s = m.v.dot(w.up); if (s < 0) m.v.addScaledVector(w.up, -s * 0.7); m.ground = m.ground || m.v.dot(w.up) < 0.5; m.air = 0; m.jumps = 0; } if (!this.wasWet && !m.ground) { this.fx.burst?.('splash', p, m.up, { n: 14 }); this.sound?.play('splash'); } } } this.wasWet = this.wet;
+    this.wet = false; for (const w of this.waters) if (!w.w.off) { let h = A.copy(p).sub(w.p).dot(w.up); const l2 = A.addScaledVector(w.up, -h).length(); if (w.bend && l2 < w.radius && h < 3) h = (A.copy(w.p).addScaledVector(w.up, -w.bend).distanceTo(p) - Math.abs(w.bend)) * Math.sign(w.bend); if (h < -0.15 && h > -3 && l2 < w.radius) { this.wet = true; if (h < -0.62) { m.p.addScaledVector(w.up, (-0.62 - h) * (1 - Math.exp(-dt * 7))); const s = m.v.dot(w.up); if (s < 0) m.v.addScaledVector(w.up, -s * 0.7); m.ground = m.ground || m.v.dot(w.up) < 0.5; m.air = 0; m.jumps = 0; } if (!this.wasWet && !m.ground) { this.fx.burst?.('splash', p, m.up, { n: 14 }); this.sound?.play('splash'); } } } this.wasWet = this.wet;
   }
   draw(w, h) { draw(this.scene, this.eye, w, h, this.t); }
 }

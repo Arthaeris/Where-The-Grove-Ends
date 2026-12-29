@@ -32,12 +32,15 @@ const tunnel = (x, y, z) => min(seg(x, y, z, TA, TM), seg(x, y, z, TM, TB));
 // a bow of rock over the way to the old stones
 const AR = (() => { const u = gat(...GS.arch), t = gat(GS.arch[0], GS.arch[1] + PI / 2).setY(0).normalize(), side = V().crossVectors(u, V(0.25, 1, 0.1)).normalize(), z = V().crossVectors(u, side).normalize(); return { u, side, z, t, at: u.clone().multiplyScalar(GR - 0.2) }; })();
 const bow = (x, y, z) => { const a = x - AR.at.x, b = y - AR.at.y, c = z - AR.at.z; if (a * a + b * b + c * c > 60) return 9; const h = a * AR.u.x + b * AR.u.y + c * AR.u.z, s = a * AR.side.x + b * AR.side.y + c * AR.side.z, w = a * AR.z.x + b * AR.z.y + c * AR.z.z, an = atan2(h, s); return hypot(hypot(s * 0.95, h * 0.84) - 3.25, w * 0.82) - 0.86 - 0.24 * sin(an * 5 + 1) * 0.6 - 0.18 * noise(x * 0.9, y * 0.9, z * 0.9); };
+// the two waters: where, how far the shore, how high the water stands. The ground around them never lies lower than that
+export const POOLS = [{ d: gat(...GS.pond), r: 6.7, high: -0.72 }, { d: gat(...GS.end), r: 6.9, high: -2.95 }];
+const rim = (h, u, v, w) => { for (const q of POOLS) { const c = q.d.x * u + q.d.y * v + q.d.z * w; if (c < 0.7) continue; const e = sqrt(max(0, 2 - 2 * c)) * GR - q.r + noise(u * 5, v * 5 + 2, w * 5) * 0.6; if (e < -1.2 || e > 4.5) continue; const f = q.high + 0.3 - 3 * (1 - step(-1.2, 0.5, e)) - 3 * step(1.2, 4.5, e), k = clamp(0.5 + (h - f) / 1.2); h = mix(f, h, k) + 0.6 * k * (1 - k); } return h; };
 export const home = {
   at: HOME, reach: 27, cell: 0.35, wide: 0.9, stretch: 1.15,
   pull: (x, y, z) => hypot(x, y, z) - GR,
   far(x, y, z) {
     const l = hypot(x, y, z) || 1e-6; if (l > GR + 8.5) return l - GR - 8; if (l < GR - 8) return l - GR + 7; const u = x / l, v = y / l, w = z / l;
-    const calm = 1 - 0.75 * step(0.93, 0.985, v), h = rise(u, v, w) + rootAt(u, v, w) + (noise(u * 2.6 + 4, v * 2.6, w * 2.6) * 0.95 + noise(u * 7.5, v * 7.5 + 3, w * 7.5) * 0.26) * calm;
+    const calm = 1 - 0.75 * step(0.93, 0.985, v), h = rim(rise(u, v, w) + rootAt(u, v, w) + (noise(u * 2.6 + 4, v * 2.6, w * 2.6) * 0.95 + noise(u * 7.5, v * 7.5 + 3, w * 7.5) * 0.26) * calm, u, v, w);
     let d = (l - GR - h) * 0.78; const b = bow(x, y, z); if (b < 3) d = join(d, b, 0.9); const t = tunnel(x, y, z); if (t < 4) d = meet(d, 1.95 + 0.16 * noise(x * 0.8, y * 0.8, z * 0.8) - t, 0.7); if (v < -0.75) d = min(d, isles(x, y, z, l)); return d;
   },
 };
