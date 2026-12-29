@@ -21,10 +21,12 @@ function go(name, ctx = {}, how = 'push') { if (how === 'tab') stack = [[name, c
 function back() { if (root?.querySelector('.s-sheet')) shut(); else if (stack.length > 1) { stack.pop(); draw('back'); } else closeScreen(); }
 function draw(how = '') {
   const [name, ctx] = stack.at(-1), main = el('main', 's-main ' + how), top = root.querySelector('.s-main')?.scrollTop ?? 0, { title, note, kids, cls } = PAGES[name](ctx); root.className = 'scr ' + (cls ?? '') + (how === 'in' ? ' in' : '');
-  const head = el('header', 's-head', stack.length > 1 ? button('s-round', 'Back', back, icon('caret-left', 22, true)) : el('span', 's-gap'), el('div', 's-title', el('h2', '', title), note ? el('p', '', note) : null), button('s-round', 'Close', closeScreen, icon('x', 20, true)));
+  const head = el('header', 's-head', stack.length > 1 ? button('s-round', 'Back', back, icon('caret-left', 22, true)) : wayTo(name) ?? el('span', 's-gap'), el('div', 's-title', el('h2', '', title), note ? el('p', '', note) : null), button('s-round', 'Close', closeScreen, icon('x', 20, true)));
   main.append(...kids.flat().filter(Boolean)); const nav = stack.length > 1 || name === 'creature' ? null : el('nav', 's-tabs', ...TABS.map(([id, i, t]) => { const b = button(id === name ? 'on' : '', t, () => { if (id !== name) go(id, {}, 'tab'); }, icon(i, 24), el('span', '', t)); if (id === name) b.setAttribute('aria-current', 'page'); return b; }));
   root.replaceChildren(head, main, ...(nav ? [nav] : []), ...(hint?.isConnected ? [hint] : [])); if (!how) main.scrollTop = top;
 }
+// the Heartstep: to the friends in the valley, or back to where one was
+const wayTo = (name) => { const G = globalThis.game, to = name === 'creature' ? null : G?.way?.(); if (!to) return null; const t = to === 'back' ? 'Go back' : 'To the valley'; return button('s-way', to === 'back' ? 'Go back to where you were' : 'Go to your friends in the Long Valley', () => { G.leap = true; closeScreen(); }, icon('heart', 20), el('span', '', t)); };
 const again = () => { store(); if (root && stack.length) draw(); };
 // ---------- pieces
 const bar = (k, c, cls = '') => { const i = el('i'); i.style.width = Math.max(0, Math.min(1, k)) * 100 + '%'; i.style.background = c; return el('span', 's-bar ' + cls, i); };
