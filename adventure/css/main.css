@@ -44,3 +44,6 @@ body{position:fixed;inset:0}html,body{margin:0;height:100%;background:#4fa9ee;ov
 
 /* the holes of the Anti-Grove, seen from above */
 .spot{position:absolute;left:0;top:0;z-index:2;pointer-events:none;text-align:center;white-space:nowrap;color:#fff;opacity:0;text-shadow:0 1px 2px #140c30,0 0 10px #140c30,0 0 18px #140c30b0;font-size:15px;line-height:1.15}.spot b{display:block;font-weight:750}.spot small{font-size:12px;font-weight:600;opacity:.92}.spot.free b{color:#d9ffb0}.spot.under b{color:#d8c4ff}.spot.me b{color:#ffe07a;font-size:17px}
+/* THE VOID */
+.empty{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 72% 78% at 50% 54%,#1a083800 38%,#2a0f6a66 72%,#0c0326d9 100%)}.empty i{position:absolute;inset:0;background:radial-gradient(ellipse 66% 70% at 50% 54%,#7a3cff00 60%,#8a4dff55 100%);animation:sap 2.2s infinite ease-in-out}@keyframes sap{0%,100%{opacity:.25}50%{opacity:1}}#hud.quiet .empty{display:none}
+.sap{display:none;position:absolute;left:50%;top:calc(100% + 13px);transform:translateX(-50%);font-size:13px;line-height:19px;padding:0 9px;border-radius:10px;background:#5a2fc4;color:#fff}.voided .sap{display:block}.voided :is(.face,.mate) .ring circle+circle{stroke:#b793ff!important}@media(prefers-reduced-motion:reduce){.empty i{animation:none}}

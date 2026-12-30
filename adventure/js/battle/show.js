@@ -49,6 +49,7 @@ export class Show {
   play(e) {
     const a = e.by === 'me' ? this.me : this.foe, b = e.by === 'me' ? this.foe : this.me, tone = TONE[e.el] ?? TONE.none; a.from = 0; this.el = e.el;
     if (e.idle) { a.pose(e.asleep ? '' : 'no'); this.at(0.7, () => { if (!a.down) a.pose(''); }); return { hits: [0.3], end: 0.8 }; }
+    if (e.void) { this.at(0.1, () => { a.pose('hit'); a.shake = 0.25; this.sfx('dark'); this.fx.burst(a.chest(), ['puff', 'spark'], ['#5a2fc4', '#1c0a4a', '#b793ff'], 18, { speed: 1.2, up: 1.8, fall: -0.8, size: 0.36, life: 0.8, spread: a.w * 0.6 }); }); this.at(0.55, () => { if (!a.down) a.pose(''); }); return { hits: [0.15], end: 0.7 }; }
     if (e.burn) { this.at(0.1, () => { a.pose('hit'); a.shake = 0.3; this.sfx('burn'); this.fx.burst(a.chest(), 'flame', ['#ff5a14', '#ffd650'], 18, { speed: 1.4, up: 2, fall: -1, size: 0.38, life: 0.7, spread: a.w * 0.6 }); }); this.at(0.55, () => { if (!a.down) a.pose(''); }); return { hits: [0.15], end: 0.7 }; }
     if (e.back && !e.mv?.name) { this.at(0, () => { this.sfx('heal'); this.fx.burst(a.p, ['spark', 'heart'], ['#8af08a', '#eaffc8'], 14, { speed: 0.6, up: 2.2, fall: 0, size: 0.28, life: 0.9, spread: a.w, spin: 0 }); }); return { hits: [0.2], end: 0.7 }; }
     const id = e.id, p = e.grand ? GRAND[e.el] ?? GRAND.none : e.charging ? ['charge'] : PLAN[id] ?? [e.self ? (e.heal ? 'heal' : 'power') : e.n ? 'shot' : 'curse'], o = { ...tone, ...(p[1] ?? {}) };
@@ -92,6 +93,7 @@ export class Show {
     this.sick -= dt; if (this.sick > 0) return; this.sick = 0.11;
     for (const a of [this.me, this.foe]) { if (!a || a.down || a.hidden > 0.5) continue; const at = () => this.near(a, a.w * 0.8);
       if (a.st === 'burnt') this.fx.burst(at(), 'flame', ['#ff5a14', '#ffc23a'], 1, { speed: 0.2, up: 1, fall: -0.8, size: 0.28, life: 0.7, spin: 0.5 }); else if (a.st === 'numb' && Math.random() < 0.4) { const p = at(); this.fx.bolt(p, at(), '#ffd21a', { width: 0.03, life: 0.14, forks: 0, eye: this.eye }); } else if (a.st === 'asleep' && Math.random() < 0.16) this.fx.burst(a.chest(V(), 1.05), 'zed', '#b9a4ff', 1, { speed: 0.15, up: 0.8, fall: 0, size: 0.36, life: 1.5, spin: 0.3, grow: 0.7 });
+      if (this.void && a === this.me && Math.random() < 0.5) this.fx.burst(at(), 'puff', ['#5a2fc4', '#2a1260'], 1, { speed: 0.15, up: 0.9, fall: -0.5, size: 0.13, life: 0.9, spin: 0.4 });
       if (a.rage) this.fx.burst(a.p, a.rage.bits, [a.rage.c, a.rage.c2], 1, { speed: 0.5, up: 1.6, fall: -0.4, size: 0.34, life: 0.9, spread: a.w }); }
   }
 }

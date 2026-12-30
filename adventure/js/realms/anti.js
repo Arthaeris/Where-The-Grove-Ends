@@ -2,26 +2,27 @@
 // The light side is empty and bright, a void. Darkness has leaked out of the holes and drawn a way from one to the next. Whenever a realm is freed, the light wins a little:
 // the darkness goes back through the hole, and the realm grows into the land that it stands for, on both sides of the plane. In the end the void is full of colourful lands
 import * as THREE from 'three';
-import { V, step, clamp, meet, join } from '../world/field.js';
+import { V, step, clamp, mix, meet, join } from '../world/field.js';
 import { haze } from '../art/haze.js';
 const { sin, cos, PI, min, max, hypot, abs, exp, floor } = Math;
 export const AT = V(0, -4000, 0), THICK = 2.5, RING = 4.4, EDGE = 8.2;
 // side: where the guardian stands, 1 light, -1 dark. One begins in the light and has to cross over more and more
-const S = 1.45, hole = (x, z, name, o = {}) => ({ x: x * S, z: z * S, name, open: 0, f: 0, ...o });
+// base: how strong the wild ones are right by the hole, in the light. Between two holes it goes evenly from one to the other (wildAt)
+const S = 1.45, hole = (x, z, name, o = {}) => ({ x: x * S, z: z * S, name, open: 0, f: 0, r: 0, ...o });
 export const HOLES = [
-  hole(0, 0, 'The hollow world', { short: 'Hollow world' }),
-  hole(40, -30, 'The cube', { side: 1, who: 'Verdantler', lv: 16, title: 'Keeper of the cube' }),
-  hole(34, -84, 'The ribbon', { side: 1, who: 'Lyrasol', lv: 20, title: 'Keeper of the ribbon' }),
-  hole(-30, -52, 'The ring', { side: -1, who: 'Megalursa', lv: 24, title: 'Keeper of the ring' }),
-  hole(-78, -30, 'The snow', { side: 1, who: 'Glaciathan', lv: 28, title: 'Keeper of the snow' }),
-  hole(-58, -108, 'The reef', { side: -1, who: 'Maelstrusk', lv: 32, title: 'Keeper of the reef' }),
-  hole(92, -108, 'The storm', { side: -1, who: 'Raijaguar', lv: 37, title: 'Keeper of the storm' }),
+  hole(0, 0, 'The hollow world', { short: 'Hollow world', base: 9 }),
+  hole(40, -30, 'The cube', { side: 1, who: 'Verdantler', lv: 16, base: 13, title: 'Keeper of the cube' }),
+  hole(34, -84, 'The ribbon', { side: 1, who: 'Lyrasol', lv: 20, base: 17, title: 'Keeper of the ribbon' }),
+  hole(-30, -52, 'The ring', { side: -1, who: 'Megalursa', lv: 24, base: 15, title: 'Keeper of the ring' }),
+  hole(-78, -30, 'The snow', { side: 1, who: 'Glaciathan', lv: 28, base: 24, title: 'Keeper of the snow' }),
+  hole(-58, -108, 'The reef', { side: -1, who: 'Maelstrusk', lv: 32, base: 21, title: 'Keeper of the reef' }),
+  hole(92, -108, 'The storm', { side: -1, who: 'Raijaguar', lv: 37, base: 25, title: 'Keeper of the storm' }),
 ]; HOLES.forEach((h, i) => { h.i = i; });
 export const WAYS = [[0, 1, 16, -26], [1, 2, 52, -58], [0, 3, -8, -34], [3, 4, -52, -58], [3, 5, -26, -84], [2, 6, 64, -112]].map(([a, b, x, z]) => { const A = HOLES[a], B = HOLES[b], l = [], n = 6; for (let i = 0; i <= n; i++) { const t = i / n; l.push([(1 - t) ** 2 * A.x + 2 * t * (1 - t) * x * S + t * t * B.x, (1 - t) ** 2 * A.z + 2 * t * (1 - t) * z * S + t * t * B.z]); } return { a: A, b: B, l, n }; });
 export const inAnti = p => p.y < -3000;
 
 // ---------- THE LANDS. What a realm stands for grows around its hole: c two colours of the ground and one that shines, way: how one walks there. big, low: what grows; dim: the same by night, on the dark side
-export const REACH = 47, LAND = [
+export const REACH = 47, DARK = 0.7, LAND = [
   { c: ['#3b8a2a', '#86c640', '#ffd65a'], way: '#e2c288', big: ['tree', 'blossom', 'tree', 'poplar', 'bush', 'berrybush'], low: ['grass', 'grass', 'grass', 'daisy', 'poppy', 'clover', 'fern'], dim: ['lanternplant', 'tree', 'glowgrass', 'moonbell', 'glowgrass', 'starflower'], who: ['Budcub', 'Mossling', 'Glimmoth', 'Foalight', 'Fernlet', 'Whiffle'] },
   { c: ['#2c8f4c', '#93d562', '#46a8e4'], way: '#d8d2b0', big: ['bush', 'tree', 'bush', 'poplar'], low: ['grass', 'clover', 'grass', 'daisy', 'clover'], dim: ['crystal', 'curlfern', 'glowgrass', 'clover'], mark: 'cube', who: ['Mantiflora', 'Cactot', 'Budcub', 'Tadpool', 'Dribblub', 'Fernlet'] },
   { c: ['#e0709f', '#ffbcd4', '#86d058'], way: '#fff0d8', big: ['blossom', 'blossom', 'blossom', 'bush'], low: ['tulip', 'starflower', 'daisy', 'tulip', 'grass', 'poppy'], dim: ['blossom', 'starflower', 'moonbell', 'glowflower'], mark: 'ribbon', who: ['Trillet', 'Squeakit', 'Tamarimba', 'Carillion', 'Dozzybee', 'Carouselle'] },
@@ -30,9 +31,16 @@ export const REACH = 47, LAND = [
   { c: ['#168e9c', '#f2d79c', '#ff8a68'], way: '#fff0c8', big: ['coral', 'coral', 'reed', 'coral'], low: ['shell', 'coral', 'reed', 'shell'], dim: ['coral', 'shell', 'glowflower', 'coral'], mark: 'shell', who: ['Jellumi', 'Crabernacle', 'Puddlepip', 'Tadpool', 'Dribblub'] },
   { c: ['#352c86', '#6f58d0', '#ffd23a'], way: '#b8a8f0', big: ['crystalgold', 'broken', 'crystalgold', 'column'], low: ['curlfern', 'glowgrass', 'starflower', 'glowgrass'], dim: ['crystalgold', 'glowgrass', 'starflower', 'broken'], mark: 'rod', who: ['Fizzkit', 'Sparrowatt', 'Zibble', 'Whirligig', 'Breezel', 'Arcstag'] },
 ];
-// how deep one stands in a land: { i: which, e: metres from its border, below 0 outside }. On the dark side they are smaller
-const swing = (x, z, i) => 5.5 * sin(x * 0.07 + i * 2) * cos(z * 0.06 - i) + 2.4 * sin(x * 0.19 + z * 0.13 + i);
-export const landAt = (x, z, s = 1) => { let e = -99, i = 0; for (const h of HOLES) { if (h.f < 0.01) continue; const q = REACH * (s > 0 ? 1 : 0.64) * h.f + swing(x, z, h.i) * h.f - hypot(x - h.x, z - h.z); if (q > e) { e = q; i = h.i; } } return { i, e }; };
+// A land starts small around its hole (h.r metres) and grows whenever another realm is freed. So those that were freed first reach the farthest out.
+// Every spot belongs to the hole it is nearest to: a land never grows over what a realm that is not free yet holds, and never over a way that is still dark.
+// landAt: how deep one stands in a land: { i: which, e: metres from its border, below 0 outside, d: how far from the hole }. On the dark side they are smaller
+const swing = (x, z, i) => 5.5 * sin(x * 0.07 + i * 2) * cos(z * 0.06 - i) + 2.4 * sin(x * 0.19 + z * 0.13 + i), DD = new Float64Array(7), DB = new Float64Array(7); // DD: to each hole. DB: the same with the ground bent, so that borders between lands run in curves
+export const owner = (x, z) => { let i = 0; const X = x + 11 * sin(z * 0.052 + 1) + 5 * sin(z * 0.13 + x * 0.04), Z = z + 11 * sin(x * 0.047 + 2) + 5 * sin(x * 0.12 - z * 0.05); for (const h of HOLES) { DD[h.i] = hypot(x - h.x, z - h.z) - swing(x, z, h.i); DB[h.i] = hypot(X - h.x, Z - h.z); if (DB[h.i] < DB[i]) i = h.i; } return i; };
+export const landAt = (x, z, s = 1) => { const i = owner(x, z), k = s > 0 ? 1 : DARK, d = DD[i], r = HOLES[i].r * k; if (r < 0.01) return { i, e: -99, d }; let e = r - d; if (e > -12) { for (const h of HOLES) if (h.i !== i) e = min(e, (DB[h.i] - DB[i]) * 0.5 + 3 * max(0, h.r * k - DD[h.i])); e = min(e, off(x, z) + 60 * bright(x, z)); } return { i, e, d }; };
+// for what always stays: how far from the border to the next land
+export const cellAt = (x, z) => { const i = owner(x, z); let gap = 99; for (const h of HOLES) if (h.i !== i) gap = min(gap, (DB[h.i] - DB[i]) * 0.5); return { i, d: DD[i], gap }; };
+// how strong the wild ones are: it rises evenly along the way from hole to hole, and with every metre away from it, for ever. On the dark side they are half as strong again
+export const RISE = 0.25, wildAt = (x, z, s = 1) => { let n = 1e-9, b = 0, c0 = 1e9; const l = []; for (const w of WAYS) for (let i = 0; i < w.n; i++) { const [c, t] = seg(x, z, w.l[i], w.l[i + 1]); l.push([c, mix(w.a.base, w.b.base, (i + t) / w.n)]); c0 = min(c0, c); } for (const [c, v] of l) { const k = exp((c0 - c) * 0.12); n += k; b += v * k; } return (b / n + RISE * max(0, off(x, z))) * (s > 0 ? 1 : 1.5); };
 
 // ---------- THE SHAPE: a slab. Where a hole is open, its edge is round, and up turns over it
 const slab = (x, y, z) => { let d = abs(y) - THICK; for (const h of HOLES) { if (h.open < 0.03) continue; const c = hypot(x - h.x, z - h.z); if (c < RING + 7) d = meet(d, RING * h.open - c, 2.7); } return d; };
@@ -61,7 +69,8 @@ const QUICK = NOISE.replace(/float fb\(vec2 p\) \{.*?\}/, 'uniform sampler2D hz;
 export function ground(U) {
   U.hz = { value: haze() };
   const make = rim => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: 'varying vec3 w, n, v; void main() { w = position; n = normal; vec4 p = modelMatrix * vec4(position, 1.0); v = p.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * p; }',
-    fragmentShader: `varying vec3 w, n, v; uniform float t, fogN, fogF; uniform vec3 holes[7], haze, me, c1[7], c2[7], c3[7], cw[7]; uniform float grown[7]; uniform sampler2D map; ${QUICK}
+    fragmentShader: `varying vec3 w, n, v; uniform float t, fogN, fogF; uniform vec3 holes[7], haze, me, c1[7], c2[7], c3[7], cw[7]; uniform float grown[7], fresh; uniform sampler2D map; ${QUICK}
+  float swing(vec2 p, float i) { return 5.5 * sin(p.x * 0.07 + i * 2.0) * cos(p.y * 0.06 - i) + 2.4 * sin(p.x * 0.19 + p.y * 0.13 + i); }
   // each land has its own way to be drawn
   vec3 landOf(int i, vec2 p, vec2 mid, float close, out float shine) {
     vec3 a = c1[i], b = c2[i], g = c3[i], c; float big = fb(p * 0.11 + float(i) * 3.7), fine = fb(p * vec2(4.6, 7.8)), spot = hash(floor(p * 2.4)), dotty = smoothstep(0.30, 0.12, length(fract(p * 2.4) - 0.5)) * close; shine = 0.0;
@@ -74,9 +83,10 @@ export function ground(U) {
     else { c = mix(a, b, smoothstep(0.32, 0.68, big)) * (0.8 + 0.42 * fine); c = mix(c, mix(g, vec3(1.0, 0.55, 0.7), hash(floor(p * 2.4) + 4.0)), step(0.90, spot) * dotty * 0.9); }
     return c * 0.8; }
   void main() {
-    vec2 p = w.xz; float far = length(v), hole = 99.0, open = 0.0; vec2 mid = vec2(0.0), heart = vec2(0.0); float deepL = -99.0, deepD = -99.0; int li = 0, di = 0; for (int i = 0; i < 7; i++) { float l = distance(p, holes[i].xy), fi = float(i); if (grown[i] > 0.01) { float sw = 5.5 * sin(p.x * 0.07 + fi * 2.0) * cos(p.y * 0.06 - fi) + 2.4 * sin(p.x * 0.19 + p.y * 0.13 + fi), e1 = (47.0 + sw) * grown[i] - l, e2 = (30.08 + sw) * grown[i] - l; if (e1 > deepL) { deepL = e1; li = i; } if (e2 > deepD) { deepD = e2; di = i; } } if (l < hole) { hole = l; open = holes[i].z; mid = holes[i].xy; } }
+    vec2 p = w.xz; float far = length(v), hole = 99.0, open = 0.0; vec2 mid = vec2(0.0), heart = vec2(0.0); float deepL = -99.0, deepD = -99.0, dd[7], db[7], d1 = 1e4; int li = 0; vec2 bent = p + vec2(11.0 * sin(p.y * 0.052 + 1.0) + 5.0 * sin(p.y * 0.13 + p.x * 0.04), 11.0 * sin(p.x * 0.047 + 2.0) + 5.0 * sin(p.x * 0.12 - p.y * 0.05)); for (int i = 0; i < 7; i++) { float l = distance(p, holes[i].xy); dd[i] = l; db[i] = distance(bent, holes[i].xy); if (db[i] < d1) { d1 = db[i]; li = i; } if (l < hole) { hole = l; open = holes[i].z; mid = holes[i].xy; } }
     ${rim ? '' : `if (open > 0.02 && hole < ${EDGE.toFixed(1)}) discard;`}
     vec2 q = (p - vec2(${X0.toFixed(2)}, ${Z0.toFixed(2)})) / ${WIDE.toFixed(1)}, dl = texture2D(map, clamp(q, 0.006, 0.994)).rg; float D = dl.r + 60.0 * length(q - clamp(q, 0.0, 1.0));
+    if (grown[li] > 0.01) { float own = d1; for (int i = 0; i < 7; i++) if (i == li) own = dd[i] - swing(p, float(li)); deepL = grown[li] - own; deepD = grown[li] * ${DARK.toFixed(2)} - own; if (deepL > -12.0) { for (int i = 0; i < 7; i++) if (i != li) { float g_ = (db[i] - d1) * 0.5; if (g_ > 12.0) continue; float o_ = dd[i] - swing(p, float(i)); deepL = min(deepL, g_ + 3.0 * max(0.0, grown[i] - o_)); deepD = min(deepD, g_ + 3.0 * max(0.0, grown[i] * ${DARK.toFixed(2)} - o_)); } float cut = D + 60.0 * dl.g; deepL = min(deepL, cut); deepD = min(deepD, cut); } }
     float side = smoothstep(-1.1, 1.1, w.y), wob = fb(p * 0.5 + vec2(t * 0.045, -t * 0.035)) - 0.5, ink = D + wob * 3.4 * smoothstep(-5.0, 0.5, D) + (fb(p * 1.7 - t * 0.02) - 0.5) * 1.2, lit = smoothstep(0.38, 0.62, dl.g + wob * 0.55 * smoothstep(0.0, 0.2, dl.g) * smoothstep(1.0, 0.8, dl.g)), front = dl.g * (1.0 - dl.g) * 4.0;
     vec3 look = v / max(far, 0.001), c = vec3(0.0); vec2 par = look.xz / max(abs(look.y), 0.14); float close = smoothstep(70.0, 18.0, far), noL = deepL + wob * 5.0, noD = deepD + wob * 5.0; // what is hidden under a land, or cannot be seen from here, is not worked out
     vec3 night = vec3(0.03, 0.02, 0.09); if (side < 0.997 ? noD < 3.0 || ink < 0.0 : ink < 0.6 && lit < 0.99 && noL < 3.0) { float cloud = fb(p * 0.09 + par * 0.35 + 4.0), cl2 = fb(p * 0.21 - par * 0.6); night = mix(vec3(0.028, 0.016, 0.085), vec3(0.13, 0.06, 0.32), smoothstep(0.35, 0.8, cloud)) + vec3(0.02, 0.10, 0.17) * smoothstep(0.5, 0.85, cl2); night += vec3(0.8, 0.85, 1.4) * stars(p * 0.55 + par * 1.6, 0.10) * 1.2 + vec3(1.2, 0.9, 1.5) * stars(p * 0.23 + par * 1.1 + 9.0, 0.055) * 1.8; }
@@ -90,15 +100,15 @@ export function ground(U) {
       float g = fb(p * 0.3 + 1.0), petal = step(0.90, hash(floor(p * 2.6))) * smoothstep(0.32, 0.1, length(fract(p * 2.6) - 0.5)) * close; vec3 grass = mix(vec3(0.075, 0.27, 0.05), vec3(0.24, 0.50, 0.085), smoothstep(0.3, 0.7, g)) * (0.78 + 0.45 * blades), sand = mix(vec3(0.42, 0.29, 0.15), vec3(0.58, 0.43, 0.25), fb(p * 1.4)); grass = mix(grass, mix(vec3(0.95, 0.75, 0.25), vec3(0.95, 0.5, 0.65), hash(floor(p * 2.6) + 4.0)), petal * 0.9); grass = mix(grass, sand, 0.85 * smoothstep(-2.3, -3.1, ink + (blades - 0.5) * 1.5) * step(${EDGE.toFixed(1)}, hole + 3.0));
       float gk = smoothstep(0.35, -0.5, ink + (blades - 0.5) * 1.6); vec3 green = mix(paper * mix(vec3(1.0), vec3(1.06, 1.04, 0.86), smoothstep(4.0, 0.0, ink)), grass, gk);
       up_ = mix(inkSide, green, lit) + vec3(1.3, 0.85, 1.9) * front * smoothstep(1.0, -1.0, ink) * 0.16; }
-      { float sh, e = deepL + wob * 5.0 + (fb(p * 1.9) - 0.5) * 1.6; if (e > -1.5) { vec3 L_ = landOf(li, p, holes[li].xy, close, sh), way_ = cw[li] * (0.44 + 0.22 * fb(p * 0.5) + 0.12 * fb(p * 3.4)); L_ = mix(L_, way_, 0.88 * smoothstep(-1.7, -2.5, ink + (blades - 0.5) * 1.5)); L_ += c3[li] * sh * 1.3; L_ *= 1.0 - 0.22 * smoothstep(2.2, 0.2, e); float in2 = smoothstep(-0.25, 0.25, e); up_ = mix(up_ * mix(1.0, 0.8, smoothstep(-1.5, 0.0, e)), L_, in2); float grow_ = grown[li] * (1.0 - grown[li]) * 4.0; up_ += vec3(1.6, 1.2, 0.7) * smoothstep(1.3, 0.0, abs(e)) * grow_; } }
+      { float sh, e = deepL + wob * 5.0 + (fb(p * 1.9) - 0.5) * 1.6; if (e > -1.5) { vec3 L_ = landOf(li, p, holes[li].xy, close, sh), way_ = cw[li] * (0.44 + 0.22 * fb(p * 0.5) + 0.12 * fb(p * 3.4)); L_ = mix(L_, way_, 0.88 * smoothstep(-1.7, -2.5, ink + (blades - 0.5) * 1.5)); L_ += c3[li] * sh * 1.3; L_ *= 1.0 - 0.22 * smoothstep(2.2, 0.2, e); float in2 = smoothstep(-0.25, 0.25, e); up_ = mix(up_ * mix(1.0, 0.8, smoothstep(-1.5, 0.0, e)), L_, in2); float grow_ = fresh; up_ += vec3(1.6, 1.2, 0.7) * smoothstep(1.3, 0.0, abs(e)) * grow_; } }
       c += up_ * side;
     }
     if (side < 0.997) {
       // still black water. One sees nothing there, until light has run in
-      float ln = length(p - me.xz), rip = sin(ln * 3.0 - t * 4.0) * exp(-ln * 0.5); vec3 low = night * 0.26 + vec3(0.05, 0.035, 0.12) * max(rip, 0.0); float strange = smoothstep(18.0, 110.0, D); low = mix(low, low * vec3(1.25, 0.6, 0.8), strange * 0.8);
+      float ln = length(p - me.xz), rip = sin(ln * 3.0 - t * 4.0) * exp(-ln * 0.5); vec3 low = night * 0.26 + vec3(0.05, 0.035, 0.12) * max(rip, 0.0); float strange = smoothstep(18.0, 110.0, D); low = mix(low, low * vec3(1.25, 0.6, 0.8), strange * 0.8); low += vec3(0.16, 0.09, 0.40) * (smoothstep(0.55, 0.0, abs(ink)) + 0.10 * step(ink, 0.0)) * (1.0 - lit) * smoothstep(60.0, 12.0, far);
       float f1 = fb(p * 0.55 + vec2(t * 0.10, t * 0.05)), f2 = fb(p * 0.9 - vec2(t * 0.07, -t * 0.09)), net = pow(max(1.0 - abs(f1 - f2) * 2.2, 0.0), 6.0); vec3 gold = mix(vec3(0.95, 0.58, 0.24), vec3(1.25, 1.0, 0.68), f1); float k = smoothstep(0.25, -1.6, ink) * lit;
       low = mix(low, gold * (0.17 + 0.42 * net), k * 0.86) + gold * (smoothstep(0.30, 0.0, abs(ink)) * 0.75 + 0.16 * exp(-max(ink, 0.0) * 0.45) * step(0.0, ink)) * lit + gold * front * smoothstep(1.0, -1.0, ink) * 0.25; low += gold * 0.5 * exp(-max(hole - ${RING.toFixed(1)}, 0.0) * 0.4) * open;
-      { float sh, e = deepD + wob * 5.0 + (fb(p * 1.9) - 0.5) * 1.6; if (e > -1.5) { vec3 L_ = landOf(di, p, holes[di].xy, close, sh) * vec3(0.30, 0.29, 0.46); L_ += c3[di] * (sh * 1.6 + 0.10 * pow(fb(p * 0.6 + t * 0.03), 2.0)); L_ = mix(L_, low, smoothstep(-1.2, -2.4, ink) * 0.72 * lit); L_ += c3[di] * smoothstep(1.1, 0.0, abs(e)) * 0.28; low = mix(low, L_, smoothstep(-0.25, 0.25, e)); float grow_ = grown[di] * (1.0 - grown[di]) * 4.0; low += vec3(1.6, 1.2, 0.7) * smoothstep(1.3, 0.0, abs(e)) * grow_; } }
+      { float sh, e = deepD + wob * 5.0 + (fb(p * 1.9) - 0.5) * 1.6; if (e > -1.5) { vec3 L_ = landOf(li, p, holes[li].xy, close, sh) * vec3(0.30, 0.29, 0.46); L_ += c3[li] * (sh * 1.6 + 0.10 * pow(fb(p * 0.6 + t * 0.03), 2.0)); L_ = mix(L_, low, smoothstep(-1.2, -2.4, ink) * 0.72 * lit); L_ += c3[li] * smoothstep(1.1, 0.0, abs(e)) * 0.28; low = mix(low, L_, smoothstep(-0.25, 0.25, e)); float grow_ = fresh; low += vec3(1.6, 1.2, 0.7) * smoothstep(1.3, 0.0, abs(e)) * grow_; } }
       c += low * (1.0 - side);
     }
     ${rim ? `float s2 = abs(n.y); c *= 0.62 + 0.38 * s2; c += vec3(1.5, 1.0, 0.5) * smoothstep(0.16, 0.0, abs(w.y + 0.12 * sin(atan(p.y - mid.y, p.x - mid.x + 1e-5) * 9.0 + t))) * 0.9;` : `
