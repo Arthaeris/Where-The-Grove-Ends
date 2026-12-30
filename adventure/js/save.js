@@ -19,8 +19,9 @@ export const FOOD = {
   honey: { name: 'Honey', many: 'Honey', icon: 'drop', color: '#E09A1E', text: 'A wild creature trusts you much more after a taste.' },
   wake: { name: 'Wake Root', many: 'Wake Roots', icon: 'carrot', color: '#5C9A3A', text: 'Wakes a worn out creature, with half its health.' },
 };
+const HUES = { tooth: '#ff8a5a', sting: '#ffd24a', nap: '#9b8cff', eye: '#a68cff', heart: '#ff7da6', fern: '#6fd07a', coat: '#6fb2ff', crown: '#ffd24a', iron: '#b9c6da', whet: '#cfd8e6', shoes: '#5fd6c4', scope: '#e6a860', band: '#ff9f86', book: '#d9a878', fang: '#ff7d68', ring: '#c792ff', moon: '#8f7dff', fuse: '#ff9a4a', echo: '#4fd6b8', boots: '#7fd0ff', dew: '#6fd8ff', horn: '#e6b860', warm: '#ff8a5a', mud: '#c99a6a', breath: '#a8e0ff', prism: '#dd8cff', wild: '#7fd06a' };
 export const isGear = (id) => HOLDABLE.includes(id) || id.startsWith('g_');
-export function gearOf(id) { const c = CHARMS[id]; if (!c) return null; let i = 0; const l = Object.values(c.e); return { id, name: c.name, icon: c.icon, color: '#7A5FC0', text: c.text.replace(/\{\}/g, () => { const v = l[i++] ?? 0; return Math.round(v * 100); }) }; }
+export function gearOf(id) { const c = CHARMS[id]; if (!c) return null; let i = 0; const l = Object.values(c.e); return { id, name: c.name, icon: c.icon, color: HUES[id] ?? '#a68cff', text: c.text.replace(/\{\}/g, () => { const v = l[i++] ?? 0; return Math.round(v * 100); }) }; }
 export const thing = (id) => (FOOD[id] ? { id, ...FOOD[id] } : gearOf(id));
 
 // ---------- NUMBERS OF ONE CREATURE, with what it holds
@@ -38,7 +39,7 @@ export const save = FRESH();
 export async function load(lead = 'Whimlet') {
   await ready(); let x = null; try { x = JSON.parse(localStorage.getItem(KEY)); } catch { /* a private window, or a broken save */ }
   for (const k in save) delete save[k]; const f = FRESH(); Object.assign(save, f, x?.v === 1 ? x : {}); save.bag = { ...f.bag, ...save.bag }; save.set = { ...f.set, ...save.set };
-  const fine = (m) => m && KIND[m.n] && m.lv > 0; for (const k of ['team', 'camp']) save[k] = (Array.isArray(save[k]) ? save[k] : []).filter(fine).map(mend); save.dex = [...new Set(save.dex)].filter((n) => KIND[n]);
+  const fine = (m) => m && KIND[m.n] && m.lv > 0; for (const k of ['team', 'camp']) save[k] = (Array.isArray(save[k]) ? save[k] : []).filter(fine).map(mend); for (const k of ['dex', 'seen']) save[k] = [...new Set(Array.isArray(save[k]) ? save[k] : [])].filter((n) => KIND[n]);
   if (!save.team.length) save.team.push(save.camp.shift() ?? starter(lead, 5)); while (save.team.length > TEAM) save.camp.push(save.team.pop());
   for (const m of [...save.team, ...save.camp]) meet(m.n); return save;
 }
@@ -47,6 +48,8 @@ function mend(m) { m.id ??= tag(); m.b ??= [0, 0, 0]; m.v ??= 8; m.xp ??= 0; m.m
 export const trying = { on: false };
 export function store() { if (trying.on) return true; try { localStorage.setItem(KEY, JSON.stringify(save)); return true; } catch (e) { console.warn('The save could not be stored', e); return false; } }
 export function wipe() { try { localStorage.removeItem(KEY); } catch { /* nothing to do */ } }
+// seen: whoever one has met in a fight, friend or not. first: where that was
+export const spot = (n, where) => { if (!save.seen.includes(n)) save.seen.push(n); (save.first ??= {})[n] ??= where; };
 export const meet = (n) => { if (!save.dex.includes(n)) { save.dex.push(n); return true; } return false; };
 
 // ---------- TEAM AND CAMP

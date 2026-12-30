@@ -87,3 +87,12 @@ White on the picture, no boxes; soft shades at the edges keep it readable. `js/h
 - Big creatures are smaller in the world (`tame()` in `js/being.js`): nothing changes up to 1.2, Umbrarch stands 1.9 instead of 4.75. The switch "Real size" is in the bag, under Settings (`save.set.real`). Bosses keep their real size (`giant`).
 - Shaders: never `atan(0, 0)`, never the root of something below 0. An iPhone turns the result black, the test browser does not show it.
 - Water: `world.water({ ..., level: true, bend })` lies level and ends where the ground comes out of it. The ground must hold it: `POOLS` in `hollow.js` (a bowl with a beach) and in `grove.js` (a rim).
+
+## The pages: light on air
+- `js/screens/screens.js` and `css/screens.css`. White on the darkened world, no boxes. All sizes in `--u` (one part in 393 of the height). Behind the pages lies a small blurred photo of the world (`game.photo()`), and the world rests (`world.still`). Only the valley is live.
+- **Top bar**: the way to the valley or one step back, Team, Valley, Bag, Book, settings, out.
+- **Team**: the leader stands large, with the uses left of its moves. "Feed" and "Wake" are only there when they are of use.
+- **Valley** (`js/screens/map.js`): the real one, seen from afar with `val.peek()`. The whole island with a line to each land, then along the river with a finger, then one land with everybody's name.
+- **Bag**: what is picked stands large. What somebody holds is there too, with a small picture of who has it.
+- **Book**: 176 in a fixed order (`order.js`). A ring for each element, a tap on it shows only that element. In colour: a friend, now or once. Pale: met in a fight. A shadow: not met yet. `save.first` keeps where one met first. The small pictures come from `img/creatures.webp`, taken with the portraits of the game itself.
+- **One kind / one creature**: number, base values (or its own values) as rings against the best there is, and in how many of 100 creatures its best value is better.

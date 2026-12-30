@@ -65,7 +65,7 @@ export class World {
     // steps
     if (m.ground && m.speed > 1.5) { this.stride = (this.stride ?? 0) + m.speed * dt; if (this.stride > 1.25) { this.stride = 0; const k = this.realm.under?.(m.p, m.up) ?? 'grass'; this.sound?.play('step', { rate: 0.94 + Math.random() * 0.12, gain: 0.35, on: k }); if (m.speed > 4.4) this.fx.burst?.('dust', p, m.up, { n: 2, size: 0.6, color: k === 'snow' ? '#ffffff' : k === 'crystal' ? '#b9a8ff' : '#e8dcc0' }); } }
     for (const o of [...this.things]) o.update?.(o, dt);
-    for (const b of this.beings) { if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(m.p); if (far < 1600 || b.always) b.tick(dt); else b.box.visible = false; }
+    for (const b of this.beings) { if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(this.eyeBy && this.focus ? this.focus : m.p); if (far < 1600 || b.always) b.tick(dt); else b.box.visible = false; }
     if (this.eyeBy) { this.eyeBy(dt, this.eye); this.eye.updateMatrixWorld(); } else { this.cam.body = me.high; this.cam.step(dt, m, this.busy ? null : I); if (this.glide) { const g = this.glide; g.t += dt / 0.8; const k = step(0, 1, g.t); this.eye.position.lerpVectors(g.p, this.eye.position.clone(), k); this.eye.quaternion.slerpQuaternions(g.q, this.eye.quaternion.clone(), k); this.eye.updateMatrixWorld(); if (g.t >= 1) this.glide = null; } }
     // a world far away is drawn roughly; the shadows reach as far as one has zoomed out
     for (const x of this.meshes) if (x.rough) { const far = x.position.distanceTo(this.eye.position) > x.wide + 26; x.visible = !far; x.rough.visible = far; }
