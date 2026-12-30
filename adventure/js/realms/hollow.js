@@ -3,11 +3,12 @@ import { home } from './grove.js';
 import { V, join, meet, noise, step, clamp, mix } from '../world/field.js';
 const { sin, cos, PI, hypot, abs, min, max, acos, sqrt } = Math;
 export const at = (la, lo, r = 1) => V(cos(la) * sin(lo) * r, sin(la) * r, cos(la) * cos(lo) * r);
-export const R = 17, IN = 12.2, MID = 14.6, HALF = 2.4;
+// everything lies at angles, so the whole world grows with these. BIG: how much wider hills and waters are than in the first version
+const BIG = 1.05; export const R = 17.85, IN = 12.8, MID = 15.33, HALF = 2.5;
 // ---------- THE SHAPE
-export const HOLES = [[0.2, 1.62], [-0.72, -0.75], [-0.42, 2.95]].map(q => ({ d: at(...q), r: 2.9 }));
+export const HOLES = [[0.2, 1.62], [-0.72, -0.75], [-0.42, 2.95]].map(q => ({ d: at(...q), r: 3.1 }));
 // what rises and sinks. d: where, r: how wide in units, h: how high (below 0: a basin), s: how steep the edge is (0 a dome, 1 a cliff)
-const lift = (la, lo, r, h, s = 0.8) => ({ d: at(la, lo), r, h, s });
+const lift = (la, lo, r, h, s = 0.8) => ({ d: at(la, lo), r: r * BIG, h: h * BIG, s });
 export const OUT = [
   lift(0.52, 0.62, 3.9, 2.7, 0.86), lift(0.74, 0.86, 2.0, 1.35, 0.8),                     // the plateau of the golden tiles, and the step up to it
   lift(0.12, -2.45, 7.6, 2.2, 0.35), lift(0.12, -2.45, 4.6, 2.3, 0.8), lift(0.12, -2.45, 2.3, 2.2, 0.8), lift(0.3, -2.1, 1.9, 1.6, 0.8), // the snow mountain in three steps
@@ -20,7 +21,7 @@ export const INNER = [
   lift(-0.55, 0.9, 1.7, 2.6, 0.9), lift(-0.3, 0.45, 1.3, 1.5, 0.85), lift(-0.1, 2.35, 2.0, 2.2, 0.85), lift(0.25, 2.9, 1.5, 3.0, 0.9), lift(-1.1, 2.0, 2.4, 1.2, 0.8), lift(0.1, -2.6, 1.6, 2.4, 0.9),
 ];
 // waters. d: where, r: how far the shore is from the middle, high: how high the water stands over the ground level, deep: how deep it gets. The ground around is shaped to hold them
-const pool = (la, lo, r, high, deep) => ({ d: at(la, lo), r, high, deep });
+const pool = (la, lo, r, high, deep) => ({ d: at(la, lo), r: r * BIG, high, deep });
 export const POOLS = { lake: pool(0.72, -1.0, 4.3, 0.1, 1.15), oasis: pool(-0.02, 2.42, 2.6, 0.1, 0.8), pool: pool(-0.35, -1.55, 3.0, 0.1, 0.95) };
 export const shoreFar = (q, x, y, z, r) => { const c = q.d.x * x + q.d.y * y + q.d.z * z; return c < 0.7 ? 99 : sqrt(max(0, 2 - 2 * c)) * r - q.r + noise(x * 5 + 3, y * 5, z * 5) * 0.55; };
 // a bowl, a flat shore a little above the water, and then softly over into the land as it is
@@ -30,7 +31,7 @@ const inHole = (x, y, z) => { let k = -9; for (const h of HOLES) { const c = x *
 const shell = (x, y, z, up, down, l) => { const d = max(l - (R + up), (IN - down) - l); return d; };
 const cut = (d, x, y, z) => { const h = inHole(x, y, z); return h < -4 ? d : meet(d, h, 2.6); };
 const planet = {
-  at: V(0, 0, 0), reach: 24, cell: 0.36, wide: 0.9, stretch: 1.15,
+  at: V(0, 0, 0), reach: 25.2, cell: 0.36, wide: 0.9, stretch: 1.15,
   pull(x, y, z) { const l = hypot(x, y, z); return cut(max(l - R, IN - l), x, y, z); },
   far(x, y, z) {
     const l = hypot(x, y, z) || 1e-6, u = x / l, v = y / l, w = z / l; if (l > R + 7) return l - R - 6.6; if (l < 5.5) return IN - 4.2 - l;

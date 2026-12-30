@@ -67,7 +67,7 @@ The rules (elements, moves, damage, levels, evolution) come from `../game/js/rul
 
 ## The interface: light on air (chosen 2026-12-29)
 White on the picture, no boxes; soft shades at the edges keep it readable. `js/hud.js`, `css/main.css`, `css/battle.css`.
-- Exploring: life is a ring around the portrait, the level stands below. Tap a small ring to swap. Coins, zoom and sound fade out while one runs (`H.still`). The backpack opens the pages.
+- Exploring: life is a ring around the portrait, the level stands below. Tap a small ring to swap. Hums, zoom and sound fade out while one runs (`H.still`). The backpack opens the pages.
 - Talks: `game.chat(q, { say, ask: [[question, lines]], bye })`. The picture narrows (`H.film('talk')`), the eye moves beside the two (`js/film.js`, `between`), one chooses what to ask. While answers stand there, a tap elsewhere does nothing.
 - Scenes: `H.film('scene', onSkip)`, `below()` looks up at someone great. Holding a finger anywhere for 0.75 s skips.
 - Fights: life, level and element on both sides; up to four moves in one row, each in a ring that empties with its uses, and 12/20 beside it.
@@ -113,3 +113,9 @@ Shared code in `game/creatures/src/creatures`: rig, motion, acts, style, fit (se
 A pixel without a value (0/0, `pow` of something below zero) is black, and the glow spreads it into a black box. `picture.js` tests for such pixels by their bits (`whole`) and fills them from their neighbours. In shaders still write `pow(max(x, 0.0), y)`, and never `normalize` what may be zero.
 `World.warm` draws everything once behind the loading screen, so that a phone does not stop to prepare shapes and shaders in play. New effects for fights: add them to `PIECES`, then `samples()` prepares them too. What belongs to a far place gets `userData.later`.
 Creatures out of sight work out their pose every fourth picture, those far away every second (`world.update`, `Being.idle`). The ground is cut into pieces, and only plants whose shadow may be seen go into the shadow picture (`mesh.near` in flora.js). `pace` lowers the resolution only while that really makes it faster.
+
+## Hums, the great hollow world, and an eye for odd angles (since 2026-12-30)
+- **Hums** are what one collects: small curled shells, each with a piece of the song that the world sang before it tore. A row of them sings a melody (`SONG` in `things.js`). `Hums`, `humShape()`; the drawing in `hud.js` follows the same curve. In the save they are still called `coins`.
+- **The hollow world** is 5 % larger (`R, IN, MID, BIG` in `hollow.js`; everything else lies at angles and grows with it). `hollow-grand.js`: `halo` (a broken ring, each lantern wakes a third of its signs), `gate` (stones around the holes; they sink during a fight), `horns` (inside, towards the sun), `reveal` (the first sight, once, `save.realm.hollow.grand`). After a change of the shape take `img/start-hollow.webp` and `ball-hollow.webp` anew: the still picture melts into the live planet.
+- **The eye in a fight** (`Camera` in `battle/stage.js`): a shot is described with `cam.make({ who, turn, high, fov, region, base, solo, others })`. Before it begins, `seek()` tries sides, heights, lenses and what is up in the picture, and takes the one from where everybody can be seen, from the side, with nothing in between. If rock lies on the way, it cuts instead of flying. Whoever is alone in the picture has the own feet down.
+- **Where a fight stands** (`findPlace`): firm ground for both. If an edge lies between them, both go to the side where one of them stands already, and run round the edge. One goes on from there afterwards. Solids with `yields: true` step aside in fights.

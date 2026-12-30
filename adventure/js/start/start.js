@@ -14,7 +14,7 @@ const el = (cls, html = '') => { const d = document.createElement('div'); d.clas
 export const NAME = 'Where the<br>Grove Ends', PLACES = { grove: 'The grove', hollow: 'The hollow world', valley: 'The Long Valley' };
 // how far everything is, 0 to 1
 export const tell = (text, k) => { const b = root?.querySelector('.st-ld b'); if (b && text) b.textContent = text; if (k !== undefined) { root.style.setProperty('--k', k); const s = root.querySelector('.st-ld small'); if (s) s.textContent = Math.round(k * 100) + ' of 100'; } };
-const AZ = Math.atan2(START.ahead.x, START.ahead.z) + Math.PI, BODY = { grove: { at: HOME, r: GR, az: AZ, el: 0.16, up: 6 }, hollow: { at: V(0, 0, 0), r: 17, az: Math.atan2(38, 44), el: 0.42, up: 1 } };
+const AZ = Math.atan2(START.ahead.x, START.ahead.z) + Math.PI, BODY = { grove: { at: HOME, r: GR, az: AZ, el: 0.16, up: 6 }, hollow: { at: V(0, 0, 0), r: 17.85, az: Math.atan2(38, 44), el: 0.42, up: 1 } };
 // where the eye is after t seconds of circling
 export function orbit(e, where, t) { const b = BODY[where] ?? BODY.grove, k = b.r / 19, a = b.az + t * 0.028, d = 88 * k; A.set(sin(a) * cos(b.el), sin(b.el), cos(a) * cos(b.el)); e.position.copy(b.at).addScaledVector(A, d); C.set(cos(a), 0, -sin(a)); B.copy(b.at).addScaledVector(Y, b.up * k).addScaledVector(C, -19 * k); e.up.copy(Y); e.lookAt(B); e.fov = 46; e.updateProjectionMatrix(); return b; }
 // where the game's own eye would be right now

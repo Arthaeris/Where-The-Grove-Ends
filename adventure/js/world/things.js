@@ -1,4 +1,4 @@
-// WHAT ONE FINDS IN A WORLD: glimmers, launch blossoms, golden tiles, a ball to roll, singing crystals, lanterns, chests, and creatures that wander
+// WHAT ONE FINDS IN A WORLD: hums, launch blossoms, golden tiles, a ball to roll, singing crystals, lanterns, chests, and creatures that wander
 import * as THREE from 'three';
 import { V, clamp, step } from './field.js';
 import { basis } from '../being.js';
@@ -15,21 +15,30 @@ const soft = (w, h, d, r) => { const g = new THREE.BoxGeometry(w, h, d, 6, 4, 6)
 export const put = (o, p, up, ahead) => { o.position.copy(p); basis(up, ahead ?? A.set(up.y + 0.2, up.z, up.x), o.quaternion); return o; };
 const near = (w, p) => A.copy(w.m.p).addScaledVector(w.m.up, -w.m.r).distanceTo(p);
 
-// ---------- GLIMMERS: little seeds of light. One mesh for all of them
-export class Glimmers {
+// ---------- HUMS: when the world tore, its song fell to pieces. Each piece curled up in a small shell and hums on. One mesh for all of them
+// the shell: a tube that winds outwards and grows, with a pearl of light in its mouth. The colour of each comes from the instance
+export function humShape(size = 0.3) {
+  const N = 30, K = 7, turns = 1.85, P = [], C = [], I = [], a0 = 0.9, at = k => { const w = a0 + k * turns * 2 * PI, r = 0.1 + 0.62 * k ** 1.35; return [cos(w) * r, sin(w) * r, w]; }, thick = k => 0.05 + 0.31 * k ** 1.25;
+  for (let i = 0; i <= N; i++) { const k = i / N, [x, y, w] = at(k), t = thick(k) * (i === N ? 0.9 : 1); for (let j = 0; j < K; j++) { const b = j / K * 2 * PI, out = cos(b) * t; P.push(x + cos(w) * out, y + sin(w) * out, sin(b) * t * 0.95); const s = 0.62 + 0.38 * k + (i % 4 === 0 ? 0.3 : 0) + 0.12 * cos(b); C.push(s, s, s); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const a = i * K + j, b = i * K + (j + 1) % K; I.push(a, a + K, b, b, a + K, b + K); }
+  const [ex, ey, ew] = at(1), px = ex - sin(ew) * 0.1, py = ey + cos(ew) * 0.1, q = new THREE.SphereGeometry(0.3, 10, 7).translate(px, py, 0), n0 = P.length / 3; P.push(...q.attributes.position.array); for (let i = 0; i < q.attributes.position.count; i++) C.push(2.4, 2.4, 2.4); for (const i of q.index.array) I.push(n0 + i);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g.translate(-0.05, 0.05, 0).scale(size, size, size);
+}
+const SONG = [0, 4, 7, 9, 7, 12, 11, 7, 9, 14, 12, 16, 14, 19, 24]; // what a row of them sings, one note each
+export class Hums {
   constructor(world, most = 260) {
-    this.w = world; this.list = []; const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI + PI / 2, r = i % 2 ? 0.52 : 1; s[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelSize: 0.2, bevelThickness: 0.24, bevelSegments: 4 }).translate(0, 0, -0.11).scale(0.17, 0.17, 0.17);
-    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0.35 }), most); this.mesh.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * (0.55 + 0.9 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.0));'); }; this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; world.scene.add(this.mesh); this.chain = 0; this.last = 0; world.thing({ update: (o, dt) => this.update(dt) });
+    this.w = world; this.list = []; const g = humShape();
+    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0.35, side: THREE.DoubleSide }), most); this.mesh.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * (0.1 + 0.5 * pow(max(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 0.0), 2.0));'); }; this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; world.scene.add(this.mesh); this.chain = 0; this.last = 0; world.thing({ update: (o, dt) => this.update(dt) });
   }
-  add(p, up, { color = '#ffd84a', id, high = 0.62 } = {}) { this.list.push({ p: p.clone().addScaledVector(up, high), up: up.clone(), c: new THREE.Color(color), id, a: random() * 6, s: 1 }); }
+  add(p, up, { color = '#ff8560', id, high = 0.62 } = {}) { this.list.push({ p: p.clone().addScaledVector(up, high), up: up.clone(), c: new THREE.Color(color), id, a: random() * 6, s: 1 }); }
   // a row along the ground from a to b
   row(a, b, n, o = {}) { for (let i = 0; i < n; i++) { const d = this.w.field.drop(A.copy(a).lerp(b, n < 2 ? 0 : i / (n - 1)).clone()); this.add(d.p, d.up, { ...o, id: o.id && o.id + i, high: 0.62 + (o.arc ? sin(i / (n - 1) * PI) * o.arc : 0) }); } }
   ring(p, r, n, o = {}) { const d = this.w.field.drop(p), x = B.set(d.up.y, d.up.z, d.up.x).addScaledVector(d.up, -(d.up.y * d.up.x + d.up.z * d.up.y + d.up.x * d.up.z)).normalize().clone(), z = V().crossVectors(d.up, x); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, q = this.w.field.drop(d.p.clone().addScaledVector(x, cos(a) * r).addScaledVector(z, sin(a) * r)); this.add(q.p, q.up, { ...o, id: o.id && o.id + i }); } }
   // thrown into the air, for a chest or a won puzzle
-  shower(p, up, n, color) { for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = V(cos(a), sin(a * 2.3) * 0.4, sin(a)); x.addScaledVector(up, -x.dot(up)).normalize(); this.list.push({ p: p.clone().addScaledVector(up, 0.6), up: up.clone(), v: x.multiplyScalar(2 + random() * 1.5).addScaledVector(up, 5 + random() * 2.5), c: new THREE.Color(color ?? ['#ffd84a', '#ff9ccb', '#8fe0ff', '#b6f08a'][i % 4]), a: random() * 6, s: 1, t: 0 }); } }
+  shower(p, up, n, color) { for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = V(cos(a), sin(a * 2.3) * 0.4, sin(a)); x.addScaledVector(up, -x.dot(up)).normalize(); this.list.push({ p: p.clone().addScaledVector(up, 0.6), up: up.clone(), v: x.multiplyScalar(2 + random() * 1.5).addScaledVector(up, 5 + random() * 2.5), c: new THREE.Color(color ?? ['#ff8560', '#ff9ccb', '#8fe0ff', '#b6f08a'][i % 4]), a: random() * 6, s: 1, t: 0 }); } }
   update(dt) {
     const w = this.w, m = w.m, me = this.mesh; let n = 0; this.last += dt; if (this.last > 1.6) this.chain = 0; for (let i = this.list.length - 1; i >= 0; i--) { const g = this.list[i]; if (g.v) { g.t += dt; g.v.addScaledVector(g.up, -13 * dt); g.p.addScaledVector(g.v, dt); const f = w.field.far(g.p); if (f < 0.55) { w.field.normal(g.p, A); g.p.addScaledVector(A, 0.55 - f); const s = g.v.dot(A); g.v.addScaledVector(A, -s * 1.5).multiplyScalar(0.8); if (g.t > 1.4) { g.v = null; } } if (g.t < 0.5) continue; }
-      const d = g.p.distanceTo(m.p); if (d < 2.1 && !w.flying) g.pull = true; if (g.pull) { g.p.lerp(m.p, 1 - Math.exp(-dt * (6 + 9 * (g.pt = (g.pt ?? 0) + dt)))); g.s = clamp(d / 1.2, 0.35, 1); } if (d < 0.62) { this.list.splice(i, 1); this.chain = min(14, this.chain + 1); this.last = 0; w.sound?.play('collect', { rate: 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33][this.chain] / 12), gain: 0.5 }); w.fx.burst?.('sparkle', g.p, g.up, { color: '#' + g.c.getHexString(), n: 5, size: 0.7 }); w.onGlimmer?.(g); } }
+      const d = g.p.distanceTo(m.p); if (d < 2.1 && !w.flying) g.pull = true; if (g.pull) { g.p.lerp(m.p, 1 - Math.exp(-dt * (6 + 9 * (g.pt = (g.pt ?? 0) + dt)))); g.s = clamp(d / 1.2, 0.35, 1); } if (d < 0.62) { this.list.splice(i, 1); this.chain = min(14, this.chain + 1); this.last = 0; w.sound?.play('collect', { rate: 2 ** (SONG[this.chain] / 12), gain: 0.5 }); w.fx.burst?.('sparkle', g.p, g.up, { color: '#' + g.c.getHexString(), n: 5, size: 0.7 }); w.onGlimmer?.(g); } }
     for (const g of this.list) { if (g.p.distanceToSquared(m.p) > 2300 || n >= me.instanceMatrix.count) continue; const a = w.t * 2.4 + g.a; basis(g.up, B.set(cos(a), 0.3, sin(a)), Q); A.copy(g.p).addScaledVector(g.up, g.v || g.pull ? 0 : 0.09 * sin(w.t * 2.6 + g.a)); me.setMatrixAt(n, T1.compose(A, Q, B.setScalar(g.s))); me.setColorAt(n, g.c); n++; } me.count = n; me.instanceMatrix.needsUpdate = true; if (me.instanceColor) me.instanceColor.needsUpdate = true;
   }
 }

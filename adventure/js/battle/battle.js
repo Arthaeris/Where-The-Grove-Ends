@@ -10,7 +10,7 @@ import { ShowFx } from './show-fx.js';
 import { Show, TONE } from './show.js';
 import { Hud } from './hud.js';
 import { makeRun, arm, notes, clean, odds, mood, grow, rest, sideOfFoe, sideOfMine } from './rules.js';
-const pick = (l) => l[Math.floor(Math.random() * l.length)], SIDE = 0.82, HIGH = 0.3;
+const pick = (l) => l[Math.floor(Math.random() * l.length)], SIDE = 0.82;
 const ANGER = [['is getting serious!', 'gives up on being polite!', 'stands taller than before!'], ['will not fall today!', 'holds nothing back now!', 'shakes the ground!']];
 let going = false; export const fighting = () => going;
 
@@ -25,14 +25,15 @@ async function play(world, o) {
   // who is who. The leader of the team may be worn out: then the next one steps in
   const pals = [...(o.pals ?? [])], beings = new Map([[save.team[0], o.me]]); for (const m of save.team.slice(1)) { const i = pals.findIndex((b) => b.m === m || b.name === m.n); if (i >= 0) beings.set(m, pals.splice(i, 1)[0]); } R.beings = beings; for (const b of [o.me, ...(o.pals ?? [])]) if (!b.home0) b.shown = 1;
   const F = (R.enemy = new Actor(o.foeBeing, world)), sizes = Math.max(0.6, o.me.wide ?? 0.5) + Math.max(0.6, F.w), long = Math.min(9, 2 + sizes * 1.0), mid = o.place ? (o.place.p ?? o.place) : V().copy(o.me.box.position).lerp(o.foeBeing.box.position, 0.5);
-  const P = (R.place = findPlace(world, mid, o.me.box.position, o.foeBeing.box.position, long, SIDE)); cam.set(P);
+  const ball0 = (g, h, w) => ({ p: V().copy(g.p).addScaledVector(g.up, h * 0.52), r: w * 0.95, rh: h * 0.58, up: g.up }), judge = (x) => { cam.set(x); const l = [ball0(x.me, o.me.high ?? 1, (o.me.wide ?? 0.6) * 0.72), ball0(x.foe, F.h, F.w)]; return cam.seek(cam.make({ who: () => l, turn: () => SIDE, high: () => 0.2, fov: 46 })); };
+  const P = (R.place = findPlace(world, mid, o.me.box.position, o.foeBeing.box.position, long, SIDE, judge)); cam.set(P); world.focus = P.mid; // light and shadow are those of the place where they stand
   R.seats = save.team.map((_, i) => world.drop(V().copy(P.me.p).addScaledVector(P.F, -0.1 - i * 0.55).addScaledVector(cam.R, -1.7 - i * 0.75), P.up));
   const A = (R.actor = (m) => { let a = R.own.get(m); if (!a) { a = new Actor(beings.get(m), world); R.own.set(m, a); } return a; }); for (const m of beings.keys()) A(m);
   await bring(R, run.team[0]); const M = A(run.team[0]); show.set(M, F, P); shots(R);
   const undo = world.clearing?.(P.mid, P.up, long / 2 + 1.8 + Math.max(0, Math.max(o.foeBeing.high ?? 1, ...save.team.map((m) => (R.world.me.kit && o.me.size < o.me.span * 0.999 ? 2.1 : KIND[m.n].legend ? 5.5 : [0, 1.1, 2.4, 3.4][KIND[m.n].stage]))) - 1.4) * 1.7);
   world.takeEye((dt) => { const s = clock.tick(dt); for (const a of new Set([...R.own.values(), F])) a.tick(s); veil(R, s); show.tick(s); cam.tick(s, dt); fx.update(s, world.eye); hud.tick(dt); });
   let end; try { end = await story(R); } finally {
-    CREATURE_UNIFORMS.uLift.value = 0; for (const a of new Set([...R.own.values(), F])) a.free(); for (const b of R.shy.keys()) b.shown = 1; for (const b of R.extra) world.removeBeing(b); if (typeof undo === 'function') undo(); const lead = o.me, seat = R.actor(run.team[0]); lead.set(seat.home.p, seat.home.up, P.F); lead.shown = 1; fx.dispose(); hud.dispose(); clock.finish(); clean(foe); foe.mv = foe.mv.filter((id) => !id.startsWith('big_')); foe.u = foe.mv.map((id) => moveOf(id).u); for (const m of save.team) clean(m); world.eye.fov = cam.fov0; world.eye.updateProjectionMatrix(); world.giveEye(); world.hush?.(false); store();
+    CREATURE_UNIFORMS.uLift.value = 0; for (const a of new Set([...R.own.values(), F])) a.free(); for (const b of R.shy.keys()) b.shown = 1; for (const b of R.extra) world.removeBeing(b); if (typeof undo === 'function') undo(); cam.room?.(); world.focus = null; const lead = o.me, seat = R.actor(run.team[0]); lead.set(seat.home.p, seat.home.up, P.F); lead.shown = 1; fx.dispose(); hud.dispose(); clock.finish(); clean(foe); foe.mv = foe.mv.filter((id) => !id.startsWith('big_')); foe.u = foe.mv.map((id) => moveOf(id).u); for (const m of save.team) clean(m); world.eye.fov = cam.fov0; world.eye.updateProjectionMatrix(); world.giveEye(); world.hush?.(false); store();
   }
   return { ...end, foe, being: o.foeBeing, place: { p: o.me.box.position.clone(), up: o.me.up.clone(), ahead: P.F.clone() } };
 }
@@ -46,20 +47,23 @@ function meetKits(foe) { requestKit(foe.n.toLowerCase()); for (const m of save.t
 async function bring(R, m) { if (R.beings.get(m)) return R.actor(m); const s = R.seats[save.team.indexOf(m)] ?? R.seats[0], b = await R.world.addBeing(m.n, s.p, s.up, R.place.F, R.o.me.span); R.extra.push(b); R.beings.set(m, b); const a = R.actor(m); a.hidden = 1; a.stand(s.p, s.up, R.place.foe.p); return a; }
 
 function shots(R) {
-  const { cam, hud } = R, ball = (a) => ({ p: a.chest(), r: a.w * 0.95, rh: a.h * 0.56 }), low = parseFloat(getComputedStyle(hud.low).bottom) || 10, top = parseFloat(getComputedStyle(hud.top).top) || 10;
+  const { cam, hud } = R, ball = (a) => a.seat ? home(a) : ({ p: a.chest(), r: a.w * 0.95, rh: a.h * 0.56, up: a.up }), low = parseFloat(getComputedStyle(hud.low).bottom) || 10, top = parseFloat(getComputedStyle(hud.top).top) || 10;
   // the part of the picture that is free: between the plate of the foe and the buttons
   // while one chooses, the buttons take the lower third. While something happens, only the line of text
   const room = (px) => ({ x0: R.boss ? -0.62 : -0.5, x1: R.boss ? 0.46 : 0.5, y0: Math.min(0, -1 + (2 * (low + px)) / view.h), y1: 1 - (2 * (top + (R.boss ? 48 : 30))) / view.h }); Object.defineProperty(cam, 'region', { get: () => room(52), configurable: true });
-  const still = (p, q2) => ({ p: p.clone(), ...q2 }), home = (a) => ({ p: V().copy(a.home.p).addScaledVector(a.home.up, a.h * 0.52), r: a.w * 0.95, rh: a.h * 0.58 }); void still;
-  cam.around = (list, turn, high, { fill = 1, fov = 46, region = cam.region } = {}) => { const c = { x: (region.x0 + region.x1) / 2, y: (region.y0 + region.y1) / 2 }, w = ((region.x1 - region.x0) / 2) * fill, h = ((region.y1 - region.y0) / 2) * fill; return cam.frame(list.map(ball), turn, high, { fov, region: { x0: c.x - w, x1: c.x + w, y0: c.y - h, y1: c.y + h } }); };
-  const front = (a) => (a === R.show.foe ? 0 : Math.PI), solo = (a, f) => { f.solo = a; return f; };
+  const home = (a) => { const g = a.seat ?? a.home; return { p: V().copy(g.p).addScaledVector(g.up, a.h * 0.52), r: a.w * 0.95, rh: a.h * 0.58, up: g.up }; };
+  // the middle part of the free region, for one alone
+  const part = (fill) => { const g = cam.region, x = (g.x0 + g.x1) / 2, y = (g.y0 + g.y1) / 2, w = ((g.x1 - g.x0) / 2) * fill, h = ((g.y1 - g.y0) / 2) * fill; return { x0: x - w, x1: x + w, y0: y - h, y1: y + h }; };
+  // one alone is seen from the front, from the side where the other one is, and with its own feet down
+  const front = (a) => (a === R.show.foe ? 0 : Math.PI), at = (a) => (a.seat ?? a.home).p, to = (a) => () => V().copy(at(a === R.show.foe ? a : R.show.foe)).sub(at(a === R.show.foe ? R.show.me : a)), rival = (a) => () => { const o = a === R.show.foe ? R.show.me : R.show.foe; return o.hidden > 0.5 || o === a ? [] : [home(o)]; }, alone = (a, k, fov, turn, high) => cam.make({ who: () => [ball(a)], turn, high: () => high, fov, region: () => part(a.h > 2.4 ? Math.max(k, 0.9) : k), base: to(a), solo: a, others: rival(a) });
+  const two = { base: () => V().copy(at(R.show.foe)).sub(at(R.show.me)) };
   cam.shots = {
-    base: (t) => cam.frame([home(R.show.me), home(R.show.foe)], SIDE + Math.sin(t * 0.23) * 0.05, HIGH + Math.sin(t * 0.31) * 0.025, { fov: 46, region: room(84) }),
+    base: cam.make({ ...two, who: () => [home(R.show.me), home(R.show.foe)], turn: (t) => SIDE + Math.sin(t * 0.23) * 0.05, high: (t) => (R.boss ? 0.15 : 0.24) + Math.sin(t * 0.31) * 0.025, fov: 46, region: () => room(84) }),
     // for the great moves: further round, so that one sees the way between the two
-    show: (a, b, kind) => (t) => { const up = ['rain', 'bolt', 'coil', 'eclipse', 'pillar', 'eruption', 'slam'].includes(kind), L = [home(a), home(b)]; if (up) L.push({ p: V().copy(b.home.p).addScaledVector(b.home.up, b.h + 0.9), r: 0.3, rh: 0.3 }); return cam.frame(L, (a === R.show.me ? 0.6 : 0.3) + Math.sin(t * 0.4) * 0.05, up ? 0.2 : 0.3, { fov: 50 }); },
+    show: (a, b, kind) => { const up = ['rain', 'bolt', 'coil', 'eclipse', 'pillar', 'eruption', 'slam'].includes(kind); return cam.make({ ...two, who: () => { const L = [home(a), home(b)]; if (up) L.push({ p: V().copy(b.home.p).addScaledVector(b.home.up, b.h + 0.9), r: 0.3, rh: 0.3, free: true }); return L; }, turn: (t) => (a === R.show.me ? 0.6 : 0.3) + Math.sin(t * 0.4) * 0.05, high: () => (up ? 0.2 : 0.3), fov: 50 }); },
     // the face of one, from the front and a little from the side
-    face: (a, k = 0.62) => solo(a, (t) => cam.around([a], front(a) - 0.42 + Math.sin(t * 0.5) * 0.06, 0.12, { fill: k, fov: 40 })),
-    orbit: (a) => { const t0 = cam.t; return solo(a, (t) => cam.around([a], front(a) - 0.75 + Math.min(1.3, (t - t0) * 0.13), 0.16, { fill: 0.62, fov: 42 })); },
+    face: (a, k = 0.62) => alone(a, k, 40, (t) => front(a) - 0.42 + Math.sin(t * 0.5) * 0.06, 0.12),
+    orbit: (a) => { const t0 = cam.t; return alone(a, 0.62, 42, (t) => front(a) - 0.75 + Math.min(1.3, (t - t0) * 0.13), 0.16); },
   };
 }
 
@@ -68,8 +72,9 @@ async function story(R) {
   const { world, clock, hud, cam, show, run, foe, boss, place: P, o } = R, F = R.enemy, N = foe.n;
   world.sound?.music?.(boss ? 'boss' : 'battle'); show.sfx('fight'); hud.flash('#ffffff', 0.55); cam.now.pos.copy(world.eye.position); cam.now.quat.copy(world.eye.quaternion); cam.now.fov = world.eye.fov;
   // everybody hops to their places, while the eye swings in
-  const M = R.actor(run.team[0]), come = cam.go(boss ? cam.shots.face(F, 0.7) : cam.shots.base, boss ? 1.5 : 1.35); await Promise.all([show.hop(M, P.me.p, P.me.up, P.foe.p, 0.55), show.hop(F, P.foe.p, P.foe.up, P.me.p, 0.6, 0.8), ...save.team.filter((m) => m !== run.team[0] && R.beings.get(m) && !R.extra.includes(R.beings.get(m))).map((m, i) => clock.wait(0.08 * (i + 1)).then(() => { const s = R.seats[save.team.indexOf(m)]; return show.hop(R.actor(m), s.p, s.up, P.foe.p, 0.5); }))]);
-  if (M.b.shown === 0 || M.hidden) await show.appear(M);
+  const M = R.actor(run.team[0]); M.seat = P.me; F.seat = P.foe; // the eye already knows where they will land
+  const come = cam.go(boss ? cam.shots.face(F, 0.7) : cam.shots.base, boss ? 1.5 : 1.35); await Promise.all([show.hop(M, P.me.p, P.me.up, P.foe.p, 0.55), show.hop(F, P.foe.p, P.foe.up, P.me.p, 0.6, 0.8), ...save.team.filter((m) => m !== run.team[0] && R.beings.get(m) && !R.extra.includes(R.beings.get(m))).map((m, i) => clock.wait(0.08 * (i + 1)).then(() => { const s = R.seats[save.team.indexOf(m)]; return show.hop(R.actor(m), s.p, s.up, P.foe.p, 0.5); }))]);
+  M.seat = F.seat = null; if (M.b.shown === 0 || M.hidden) await show.appear(M);
   const mine = () => sideOfMine(run.team[0]);
   if (boss) {
     await come; const tone = TONE[elOf(foe)], gone = hud.title(N, boss.title ?? D.legendTraits[N]?.name ?? 'Boss creature'); F.pose('growl'); F.squash = 1.08; show.sfx('roar', 0.75); cam.shake = 1; hud.dim(0.5); for (let i = 0; i < 3; i++) show.at(i * 0.18, () => { R.fx.ring(F.p, F.up, tone.c, 3.4 + F.w, 0.7); cam.shake = 0.7; }); R.fx.burst(F.chest(), [...tone.bits, 'streak'], [tone.c, tone.c2], 40, { speed: 6, up: 2, size: 0.42, life: 1 }); await clock.wait(1.5); F.pose(''); hud.dim(0); gone();
@@ -155,11 +160,11 @@ async function won(R) {
     const wins = boss.wins + 1, last = wins >= boss.need; save.boss[boss.id] = { ...save.boss[boss.id], wins }; F.rage = null; await clock.wait(0.3); F.down = false; F.st = ''; F.pose('no'); F.squash = 0.85; cam.go(cam.shots.face(F, 0.6), 0.9); await clock.wait(0.8); F.pose(''); await learn(R, false);
     cam.go(cam.shots.face(F, 0.6), 0.9); if (last) { await hud.say(foe.n + ' looks at you for a long time.', 0.7); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['heart', 'star'], ['#ff6f9e', '#ffe27a', '#ffffff'], 36, { speed: 3.4, up: 3, fall: 1.6, size: 0.46, life: 1.4, spin: 1 }); await hud.say('It bows its head. It wants to go with you!', 0.8); const e = await welcomeIn(R); return { ...e, boss: { id: boss.id, wins, last } }; }
     const line = Array.isArray(boss.line) ? boss.line[Math.min(boss.wins, boss.line.length - 1)] : boss.line; await hud.say(line ?? pick(['Not bad, little one. Come back when you are stronger.', 'We will meet again.']), 1.1, 'boss');
-    F.pose('wind'); await clock.wait(0.35); F.pose(''); show.sfx('jump'); show.dust(F.p, 14); cam.shake = 0.5; await clock.during(0.9, (k) => { F.air = 11 * k * k + 2 * k; F.hidden = ease((k - 0.6) / 0.4); }); F.hidden = 1; await hud.say(foe.n + ' is gone, for now. ' + (boss.need - wins) + ' more ' + (boss.need - wins === 1 ? 'win' : 'wins') + '.', 0.5); rest(); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); return { end: 'won', left: true, loot, boss: { id: boss.id, wins, last } };
+    F.pose('wind'); await clock.wait(0.35); F.pose(''); show.sfx('jump'); show.dust(F.p, 14); cam.shake = 0.5; await clock.during(0.9, (k) => { F.air = 11 * k * k + 2 * k; F.hidden = ease((k - 0.6) / 0.4); }); F.hidden = 1; cam.go(cam.shots.orbit(M), 1); await hud.say(foe.n + ' is gone, for now. ' + (boss.need - wins) + ' more ' + (boss.need - wins === 1 ? 'win' : 'wins') + '.', 0.5); rest(); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); return { end: 'won', left: true, loot, boss: { id: boss.id, wins, last } };
   }
-  meet; await clock.wait(0.1); await learn(R, false); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); rest(); void run; void M; return { end: 'won', loot };
+  meet; await clock.wait(0.1); await learn(R, false); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); rest(); void run; return { end: 'won', loot };
 }
-function spoils(R) { const { foe, boss } = R, coins = Math.round((boss ? 12 : 2) + foe.lv * (boss ? 1.5 : 0.5)), berry = boss ? 2 : Math.random() < 0.4 ? 1 : 0, honey = boss ? 1 : Math.random() < 0.08 ? 1 : 0; save.coins += coins; if (berry) give('berry', berry); if (honey) give('honey', honey); const l = [berry && (berry > 1 ? berry + ' berries' : 'a berry'), honey && 'some honey', coins + ' coins'].filter(Boolean); return { coins, berry, honey, text: 'You find ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l.at(-1) + '.' }; }
+function spoils(R) { const { foe, boss } = R, coins = Math.round((boss ? 12 : 2) + foe.lv * (boss ? 1.5 : 0.5)), berry = boss ? 2 : Math.random() < 0.4 ? 1 : 0, honey = boss ? 1 : Math.random() < 0.08 ? 1 : 0; save.coins += coins; if (berry) give('berry', berry); if (honey) give('honey', honey); const l = [berry && (berry > 1 ? berry + ' berries' : 'a berry'), honey && 'some honey', coins + (coins === 1 ? ' hum' : ' hums')].filter(Boolean); return { coins, berry, honey, text: 'You find ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l.at(-1) + '.' }; }
 // experience, levels, moves and new forms, for the leader in full and for the others in short
 async function learn(R, asFriend) {
   const { run, foe, show, hud, cam, clock, boss } = R, list = grow(run, foe, { boss: !!boss, friend: asFriend, el: R.o.el }), lead = list.find((x) => x.m === run.team[0]), rest_ = list.filter((x) => x !== lead), M = show.me;
