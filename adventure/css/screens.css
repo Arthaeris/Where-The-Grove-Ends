@@ -52,3 +52,4 @@
 @media (prefers-reduced-motion: reduce) { .scr, .scr * { animation: none !important; } .s-hint { transform: translateX(-50%); } }
 .t-move .s-wheel { width: calc(38*var(--u)) !important; height: calc(38*var(--u)) !important; } .t-move { gap: calc(6*var(--u)); } .t-move b { font-size: calc(13.5*var(--u)); } .t-one { padding-bottom: 0; } .o-name { display: flex; align-items: center; flex-wrap: wrap; gap: calc(4*var(--u)) calc(16*var(--u)); font-size: calc(16*var(--u)); } .o-stat .s-wheel b { font-size: calc(20*var(--u)); } [data-mode=near] .v-heads .spr { width: calc(38*var(--u)); } [data-mode=near] .v-count { position: relative; z-index: 1; } .t-first .s-care { margin-top: calc(1*var(--u)); }
 .b-row .s-empty { grid-column: 1 / -1; } .t-one.free { justify-content: flex-start; padding-top: calc(24*var(--u)); } .t-gap { font-size: calc(34*var(--u)); font-weight: 500; line-height: 1; }
+.o-line .o-grow{flex:1;min-width:0}

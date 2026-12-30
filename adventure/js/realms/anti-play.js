@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { V, step, clamp, mix, random, noise } from '../world/field.js';
 import { AT, THICK, RING, EDGE, HOLES, WAYS, LAND, REACH, DARK, landAt, cellAt, wildAt, body, map, survey, off, bright, nearest, ground, rimShape, inAnti, NOISE } from './anti.js';
 import { Flora, KINDS } from '../art/flora.js';
+import { asOld } from '../evolve.js';
 import { theVoid } from './void.js';
 import { maxHp } from '../save.js';
 import { LOOK } from '../world/picture.js';
@@ -88,15 +89,15 @@ export function antiGrove(w, save, game, H) {
   const herd = []; let making = 0; const beyond = p => max(0, min(off(p.x, p.z), -landAt(p.x, p.z, p.y > AT.y ? 1 : -1).e)); me.beyond = beyond;
   // the strength goes by the place alone (wildAt). What changes with every freed realm is how much of it is safe ground: there nobody runs at one, and nothing wears one down
   me.danger = (x, z, s) => { const d = max(0, min(off(x, z), -landAt(x, z, s).e)); return { d, lv: clamp(round(wildAt(x, z, s)), 5, 95), bold: d < 3 ? 0 : clamp(0.4 + d / 50, 0, 0.96), keen: clamp((d - 3) / 60) }; };
-  // whoever lives in a land grows up as well
-  const grownUp = (n, lv) => { for (const at of [22, 40]) if (lv >= at) { const l = (KIND[n]?.next ?? []).filter(game.known); if (l.length) n = l[floor(Math.random() * l.length)]; } return n; };
+  // the element of the free land one stands in, or null: there Whimlet finds its form
+  me.land = () => { const p = w.m.p, G = landAt(p.x, p.z, p.y > AT.y ? 1 : -1); return G.e > 0 ? LAND[G.i].el : null; };
   const hollow = me.void = theVoid(w, save, game, H, { out: beyond, state: st, maxHp }); me.voided = () => me.here && hollow.on();
   // the nearest spot where one can stand safely: on the way, or in a land
   me.safe = () => { const p = w.m.p, s = p.y > AT.y ? 1 : -1, q = nearest(p.x, p.z); let best = on(q.x, q.z, s), far = hypot(q.x - p.x, q.z - p.z); for (const h of HOLES) { if (h.r < 1) continue; const l = hypot(p.x - h.x, p.z - h.z) || 1; for (let d = 2; d < min(far, l); d += 2) { const x = p.x + (h.x - p.x) / l * d, z = p.z + (h.z - p.z) / l * d; if (landAt(x, z, s).e > 2) { best = on(x, z, s); far = d; break; } } } return best; };
   const stray = async () => {
     const p = w.m.p, s = p.y > AT.y ? 1 : -1; for (const T of [...herd]) if (!T.busy && (T.gone || T.b.box.position.distanceTo(p) > SEEN)) { herd.splice(herd.indexOf(T), 1); w.wilds = w.wilds.filter(q => q !== T); if (!T.gone) { w.drops(T); w.removeBeing(T.b); } }
     const here = beyond(p), want = here < 4 ? 4 : 7; if (herd.length + making >= want || w.busy || w.inFight || w.flying) return; for (let i = 0; i < 8; i++) { const a = Math.random() * 2 * PI, r = 24 + Math.random() * 20, x = p.x + cos(a) * r, z = p.z + sin(a) * r; if (HOLES.some(h => hypot(x - h.x, z - h.z) < EDGE + 5) || herd.some(T => hypot(T.b.box.position.x - x, T.b.box.position.z - z) < 9)) continue;
-      const D = me.danger(x, z, s), lv = max(3, D.lv + round(Math.random() * 3 - 1.5)), tier = lv < 16 ? 0 : lv < 32 ? 1 : 2, G = landAt(x, z, s), l = (G.e > 0 ? LAND[G.i].who.map(n => grownUp(n, lv)) : POOL[s][tier]).filter(game.known), cell = abs(floor(x / 55) * 7 + floor(z / 55) * 13), name = l[(cell + (Math.random() < 0.35 ? 1 + floor(Math.random() * 3) : 0)) % l.length], mood = Math.random() < D.bold ? 'bold' : Math.random() < 0.4 ? 'shy' : 'calm';
+      const D = me.danger(x, z, s), lv = max(3, D.lv + round(Math.random() * 3 - 1.5)), tier = lv < 16 ? 0 : lv < 32 ? 1 : 2, G = landAt(x, z, s), l = (G.e > 0 ? LAND[G.i].who.map(n => asOld(n, lv, true)) : POOL[s][tier].map(n => asOld(n, lv))).filter(n => game.known(n) && n !== 'Whimlet'), cell = abs(floor(x / 55) * 7 + floor(z / 55) * 13), name = l[(cell + (Math.random() < 0.35 ? 1 + floor(Math.random() * 3) : 0)) % l.length], mood = Math.random() < D.bold ? 'bold' : Math.random() < 0.4 ? 'shy' : 'calm';
       making++; try { const T = await wild(w, { name, lv, p: on(x, z, s, 0.3), mood, keen: D.keen, roam: 7, met: q => game.fight(q) }); T.src = { once: true }; T.stray = true; if (!me.here) { w.drops(T); w.removeBeing(T.b); } else { herd.push(T); w.wilds.push(T); T.pop(); } } finally { making--; } return; }
   };
   // ---------- WHO STANDS THERE: the guardians of the closed holes, and the same creatures once they are free. And somebody who knows the place

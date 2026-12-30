@@ -21,6 +21,7 @@ export const ready = () => (loading ??= (async () => {
   for (const [file, has] of SCRIPTS) if (has() === 'undefined') await new Promise((done, no) => { const e = document.createElement('script'); e.src = at('../../game/js/' + file); e.async = false; e.onload = done; e.onerror = () => no(new Error('could not load ' + file)); document.head.append(e); });
   const json = (f) => fetch(at('../../game/data/' + f)).then((r) => r.json());
   const [d, t] = await Promise.all([D ? null : json('game-data.json'), json('creature-texts.json').catch(() => ({}))]); if (d) use(d); TALES = t;
+  RULE.evolveAt = [Infinity, Infinity]; // the adventure has its own way to grow up: js/evolve.js, called by battle/rules.js
   return true;
 })());
 

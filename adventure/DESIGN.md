@@ -139,3 +139,10 @@ The overworld for all further progress: an endless flat plane with two sides, an
 - **From above**: the zoom button, once more after the farthest step.
 - Plants of the void repeat in a tile around the player (`wide`), those of the lands are made when the realm is freed (`colour`). The way is kept in a picture of one metre per dot (`survey`).
 - Still open: the realms themselves behind the holes, and the secrets far from the way.
+
+## Growing up (since 2026-12-31). `js/evolve.js`
+- Every evolution has its own level, chosen by the owner on the page "Grove Ends evolutions". It happens at a level-up after a fight, one form at a time. The roguelike keeps its two levels (9 and 13).
+- Day (6 to 20) and night go by the clock of the phone, as the adventure has no time of day yet. Whimlet needs a free land of the Anti-Grove (`LAND[].el`: nature, echo, earth, frost, water, spark so far). Withorn needs the Void.
+- Stand-ins (`STANDIN`) until there are items, trust and being let down: Magmaram 24, Monsoad 22, Garnetail and Sapphirrel 25, Sunspine and Eclipsine 24. Queensomnia (20) should also know a certain move, which one is open. Withorn got the level of its sibling, 33.
+- Three pairs both say "by night", so chance decides and by day nothing happens: Glaciathan and Auroradrake, Ossuhowl and Amberhound, Falcohm and Peavolt.
+- Wild ones in the Anti-Grove have the form that fits their level (`asOld`). Guardians are exceptions: the dark made them grow too early. Whoever has already evolved stays so.

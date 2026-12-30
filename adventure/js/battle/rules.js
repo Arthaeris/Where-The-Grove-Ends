@@ -1,6 +1,7 @@
 // BETWEEN THE RULES OF THE FIRST GAME AND THIS ONE. The rules (../../../game/js/rules) want a "run" of the old game. Here a stand-in is made that has
 // only what a single fight needs, and what a win brings is told in notes that battle.js can show
 import { save, alone, values, meet, has } from '../save.js';
+import { nextForm } from '../evolve.js';
 const side = (m, run) => ({ n: m.n, v: m.v, hp: m.hp, max: stats(m, run).hp, st: m.st, g: { ...m.g }, lv: m.lv, xp: m.xp });
 globalThis.sideOf ??= side;   // the rules ask for it. In the first game it stood in show.js
 export const sideOfFoe = (m) => side(m, null), sideOfMine = (m) => side(m, alone(m));
@@ -27,12 +28,14 @@ export const clean = (m) => { for (const k of ['g', 'ch', 'tired', 'sh']) delete
 export const odds = (run, treat) => { const foe = foeOf(run); return Math.min(0.96, befriendOdds(run) + (treat === 'honey' ? 0.35 : 0.08) - Math.max(0, foe.lv - run.team[0].lv) * 0.03); };
 export const mood = (run) => { const x = odds(run, has('berry') ? 'berry' : 'honey'); return x > 0.68 ? 3 : x > 0.42 ? 2 : 1; };
 
+// a new form, one at a time. at (js/evolve.js): where and when that is. Whimlet goes on knowing what it knew
+function become(m, own, n) { if (!n) return; const old = known(m); if (m.n === 'Whimlet') m.kn = [...new Set([...(m.kn ?? []), ...old])]; m.n = n; known(m).filter((id) => !old.includes(id)).slice(0, Math.max(0, 4 - m.mv.length)).forEach((id) => m.mv.push(id)); if (m.hp > 0) m.hp = stats(m, own).hp; }
 // ---------- WHAT A FIGHT TEACHES. In the order of the team: {m, was, now, got, lines, learns, wants}
-export function grow(run, foe, { boss = false, friend = false, el = null } = {}) {
+export function grow(run, foe, { boss = false, friend = false, el = null, at = {} } = {}) {
   const out = []; for (const m of save.team) {
     const own = alone(m); own.el = el && el !== 'wonder' ? el : elOf(foe) !== 'wonder' ? elOf(foe) : 'nature'; const fought = run.used?.has(m) || m === run.team[0], B = RULE, hurt = m.hp <= 0; if (hurt) m.hp = 0;
     const got = (foe.lv + Math.max(0, foe.lv - m.lv) * B.catchUp) * (boss ? 2 : 1) * (friend ? 0.8 : 1) * (1 + boon(m, own, 'xp')) * (fought ? 1 : B.benchXp) * (hurt ? B.faintXp : 1), was = side(m, own), old = known(m), had = [...m.mv];
-    gainXp(save, own, m, got); news = []; const now = side(m, own); if (now.n !== was.n) meet(now.n); const fresh = known(m).filter((id) => !old.includes(id)); m.u = m.mv.map((id, i) => m.u[i] ?? moveOf(id).u);
+    const lv = m.lv; gainXp(save, own, m, got); news = []; if (m.lv > lv) become(m, own, nextForm(m.n, m.lv, at)); const now = side(m, own); if (now.n !== was.n) meet(now.n); const fresh = known(m).filter((id) => !old.includes(id)); m.u = m.mv.map((id, i) => m.u[i] ?? moveOf(id).u);
     out.push({ m, was, now, got: Math.round(got), learns: m.mv.filter((id) => !had.includes(id)), wants: fresh.filter((id) => !m.mv.includes(id)) });
   } return out;
 }
