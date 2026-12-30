@@ -12,6 +12,7 @@ import { BOOK, ELEMENTS, numberOf } from './order.js';
 import { valleyMap } from './map.js';
 import { LANDS } from '../realms/valley.js';
 import { stage, box, view } from '../view.js';
+import { options, codePage } from '../start/options.js';
 let root = null, stack = [], done = null, before = '', hint = null, map = null, photo = null, pick = 'berry', only = '';
 const big1 = (s) => s[0].toUpperCase() + s.slice(1), state = () => JSON.stringify([save.team, save.camp, save.bag]), G = () => globalThis.game;
 const TABS = [['team', 'paw-print', 'Team'], ['camp', 'mountains', 'Valley'], ['bag', 'backpack', 'Bag'], ['book', 'book-open', 'Book']], PAGES = { team: teamPage, camp: campPage, bag: bagPage, book: bookPage, creature: creaturePage, kind: kindPage };
@@ -138,10 +139,8 @@ function creaturePage(ctx) {
 function otherMove(m, i) { const now = moveOf(m.mv[i]); sheet('Instead of ' + now.name, ...knows(m).filter((id) => !m.mv.includes(id)).map((id) => { const mv = moveOf(id); return line(badge(mv.el, 40), mv.name, mv.text, mv.p > 1 ? String(mv.p) : '', () => { teach(m, id, i); again(); tell(m.n + ' uses ' + mv.name + ' now.'); }); }), bye('Keep ' + now.name)); }
 function pickGear(m) { const l = Object.keys(save.bag).filter((id) => isGear(id) && has(id) > 0 && thing(id)); sheet('What should ' + m.n + ' hold?', ...l.map((id) => { const t = thing(id); return line(orb(t, 'sm'), t.name, t.text, 'x' + has(id), () => { hold(m, id); again(); tell(m.n + ' holds the ' + t.name + '.'); }); }), l.length ? null : el('p', '', 'There is nothing to hold in your bag yet. Look out for shiny things.'), m.it ? button('s-big plain', 'Take it away', () => { hold(m, null); again(); }, 'Take the ' + thing(m.it).name + ' away') : null, bye('Back')); }
 // ---------- SETTINGS
-function settings() {
-  const sw = (ic, name, text, on, f) => { const b = line(orb({ icon: ic, color: '#8fc4ff' }, 'sm'), name, text, on ? 'On' : 'Off', () => { f(); settings(); }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); b.classList.toggle('yes', on); return b; }, real = !!save.set?.real, loud = save.set?.sound !== false;
-  sheet('Settings', sw('speaker-high', 'Sound', 'Music and noises.', loud, () => G()?.mute?.(loud)), sw('arrows-out', 'Real size', real ? 'Everyone is as big as in nature. Giants need a lot of room.' : 'Big creatures are a little smaller, so they are easier to play.', real, () => { if (G()?.realSize?.(!real) === false) tell('Not enough room above you here.'); }), bye('Back'));
-}
+// the same rows as in the start menu (js/start/options.js)
+function settings() { const g = G(); g.sorry = tell; sheet('Settings', options({ game: g, sound: g.sound, again: settings, code: () => sheet('Save code', codePage({ back: settings })) }), bye('Back')); }
 // ---------- A NEW FRIEND, AND A FULL TEAM
 export async function welcome(m) {
   await ready(); css('battle.css'); css('screens.css'); return new Promise((r) => {

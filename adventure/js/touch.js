@@ -4,9 +4,9 @@ import { spot, box, stage, view } from './view.js';
 const downs = new Map(); let mine = null, dot = null;
 const seen = b => { if (b.disabled) return false; const c = getComputedStyle(b); return c.pointerEvents !== 'none' && c.visibility !== 'hidden' && c.display !== 'none'; }, inside = (r, x, y, m = 0) => r.width > 0 && x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m;
 // only what lies on top counts: a sheet over a page over a fight over the world
-const layer = () => { const g = stage(), on = g.querySelector('.j-sheet') ?? [...g.querySelectorAll('.scr:not(.gone)')].pop() ?? g.querySelector('.fight:not(.gone)'); return on ? on.querySelector('.s-sheet, .f-sheet') ?? on : g; };
+const layer = () => { const g = stage(), st = g.querySelector('#load:not(.gone)'); if (st) return st; const on = g.querySelector('.j-sheet') ?? [...g.querySelectorAll('.scr:not(.gone)')].pop() ?? g.querySelector('.fight:not(.gone)'); return on ? on.querySelector('.s-sheet, .f-sheet') ?? on : g; };
 export function buttonAt(x, y) {
-  const l = layer(); if (l === stage() && document.getElementById('load') && !document.getElementById('load').classList.contains('gone')) return null; let best = null, near = 1e9;
+  const l = layer(); let best = null, near = 1e9;
   for (const b of l.querySelectorAll('button')) { const r = box(b); if (!inside(r, x, y, 5) || !seen(b)) continue; const s = b.closest('.s-main, .s-pane, .f-card, .s-meadow'); if (s && !inside(box(s), x, y)) continue; const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) - (inside(r, x, y) ? 1000 : 0); if (d < near) { near = d; best = b; } }
   return best;
 }

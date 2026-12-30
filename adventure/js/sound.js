@@ -48,22 +48,29 @@ export class Sound {
     if (name === 'collect' && rate === 1) { this.chain = t - this.chainAt < 1.4 ? Math.min(14, this.chain + 1) : 0; this.chainAt = t; rate = 2 ** (CLIMB[this.chain] / 12); } else if (VARY.has(name)) rate *= 0.93 + Math.random() * 0.14;
     const n = x.createBufferSource(), g = x.createGain(); n.buffer = s; n.playbackRate.value = rate; g.gain.value = NOISES[name][1] * gain * 1.5; n.connect(g); if (pan && x.createStereoPanner) { const p = x.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(this.fx); } else g.connect(this.fx); n.start(t);
   }
-  music(name, fade = 1.4) { if (name && !TUNES[name]) return; this.want = name ?? null; this.fade = fade; this.turn(); }
+  // from: where in the tune to begin, in seconds, asked at the very moment it starts (the film goes on while its music is still being worked out)
+  music(name, fade = 1.4, from = null) { if (name && !TUNES[name]) return; this.want = name ?? null; this.fade = fade; this.from = from; this.turn(); }
+  // how far the tune that plays now has come
+  time(name) { return this.now?.name === name && this.ctx.state === 'running' ? this.ctx.currentTime - this.now.at : null; }
+  // how loud. x: { music, sound }, 0 to 1
+  loud(x) { Object.assign(this.volume, x); if (!this.ctx) return; this.fx.gain.setTargetAtTime(this.volume.sound, this.ctx.currentTime, 0.04); this.low.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.04); }
   // the tune that is wanted: work it out if need be, then fade over
   async turn() {
     if (!this.ctx || this.busy || !this.set) return; const name = this.want; if ((this.now?.name ?? null) === name) return; if (!name) return this.stop(this.fade);
     let T = this.tunes.get(name); if (!T) { T = await this.make(name); if (!this.ctx) return; if (!T) { this.want = null; return this.turn(); } if (this.want !== name) return this.turn(); }
-    this.stop(this.fade); const x = this.ctx, n = x.createBufferSource(), g = x.createGain(), t = x.currentTime + 0.03; n.buffer = T.buffer; n.loop = true; n.loopStart = T.from; n.loopEnd = T.to; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'win' ? 0.02 : this.fade * 0.8)); n.connect(g); g.connect(this.low); n.start(t); this.now = { name, n, g }; this.ahead();
+    this.stop(this.fade); const x = this.ctx, n = x.createBufferSource(), g = x.createGain(), t = x.currentTime + 0.03; n.buffer = T.buffer; n.loop = !TUNES[name].once; n.loopStart = T.from; n.loopEnd = T.to; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'win' ? 0.02 : this.fade * 0.8)); n.connect(g); g.connect(this.low); const o = Math.max(0, this.from?.() ?? 0); this.from = null; if (n.loop || o < T.to) n.start(t, n.loop ? o % T.to : o); this.now = { name, n, g, at: t - o }; this.ahead();
   }
   async make(name) { this.busy = name; let T = null; try { T = await tune(name); this.tunes.set(name, T); if (this.tunes.size > 4) for (const k of this.tunes.keys()) if (k !== name && k !== this.want) { this.tunes.delete(k); break; } } catch (e) { console.warn('Music', e); } this.busy = null; return T; }
   // only the tune that plays stays in memory
   spare() { for (const k of [...this.tunes.keys()]) if (k !== this.now?.name) this.tunes.delete(k); }
   ready(name) { if (TUNES[name] && !this.tunes.has(name) && !this.next.includes(name)) this.next.push(name); this.ahead(); }
-  async ahead() { if (!this.ctx || !this.set || this.busy) return; const n = this.next.shift(); if (!n) return; if (!this.tunes.has(n)) await this.make(n); if (this.ctx) { await this.turn(); this.ahead(); } }
-  stop(fade = 1) { const o = this.now; this.now = null; if (!o) return; const t = this.ctx.currentTime, p = o.g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + fade); o.n.stop(t + fade + 0.05); }
+  // works before the first touch, too: working out a tune needs no permission, only playing it does
+  async ahead() { if (this.busy || this.ctx && !this.set) return; const n = this.next.shift(); if (!n) return; if (!this.tunes.has(n)) await this.make(n); if (this.ctx) await this.turn(); this.ahead(); }
+  stop(fade = 1) { const o = this.now; this.now = null; if (!o) return; const t = this.ctx.currentTime, p = o.g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + fade); try { o.n.stop(t + fade + 0.05); } catch { /* it never began */ } }
   duck(on = true, to = 0.35) { this.soft = on ? to : 1; this.low?.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.2); }
   pause(on = true) { this.rest = on; this.low?.gain.setTargetAtTime(this.level(), this.ctx.currentTime, 0.12); }
   mute(on = true) { this.off = on; this.master?.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.05); }
+  forget(name) { if (this.now?.name !== name) this.tunes.delete(name); }
   dispose() { if (this.seen) document.removeEventListener('visibilitychange', this.seen); this.ctx?.close?.(); this.ctx = null; this.tunes.clear(); this.where.clear(); }
 }
 const CLIMB = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24], VARY = new Set(['grass', 'stone', 'glass', 'sand', 'snow', 'wade', 'hit', 'heavy', 'blip', 'land', 'jump', 'miss', 'whoosh']);

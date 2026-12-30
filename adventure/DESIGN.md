@@ -96,3 +96,11 @@ White on the picture, no boxes; soft shades at the edges keep it readable. `js/h
 - **Bag**: what is picked stands large. What somebody holds is there too, with a small picture of who has it.
 - **Book**: 176 in a fixed order (`order.js`). A ring for each element, a tap on it shows only that element. In colour: a friend, now or once. Pale: met in a fight. A shadow: not met yet. `save.first` keeps where one met first. The small pictures come from `img/creatures.webp`, taken with the portraits of the game itself.
 - **One kind / one creature**: number, base values (or its own values) as rings against the best there is, and in how many of 100 creatures its best value is better.
+
+## The start: one flight, and the opening film (chosen 2026-12-30)
+- `js/start/start.js`: a still night picture with a ring (`img/start-*.webp`, taken by `orbit()` at t = 0, so that it melts into the live planet), dawn, title, menu, journeys, settings, and `down()`, the flight to the spot where one stopped. Everything lies on the real world; there is no cut. Black edges only while flying and in the film (`H.film('fly')`).
+- `js/start/opening.js`: the film, 73 seconds, moved by one clock. Bars of 10/3 s; every cut falls on a bar of `opening` in `js/art/tunes.js`. The clock follows the music; if the music is not worked out yet, it joins in where the film is. Lines are in `LINES`, and each speaks of what is seen at that moment.
+- `js/start/whole.js`: the old world of fourteen lands that tears. `js/start/strange.js`: the three pieces that grow into a cube, a ring, a ribbon.
+- The story must fit Mossling's first words: the player slept through it, nobody knows who did it. No golden threads in the film.
+- Three journeys: `grove.adventure` (the old save) is number 1, `.2` and `.3` follow; `grove-slot` says which one is on. Another journey loads the page again.
+- `?film=1` is still the test mode without the start screen. To see one moment of the film in a test, set `theFilm.t`.
