@@ -158,12 +158,14 @@ async function won(R) {
   const { show, hud, cam, clock, foe, boss, run } = R, M = show.me, F = R.enemy; hud.plates.foe?.box.classList.add('out'); R.world.sound?.music?.('win'); show.sfx('win');
   if (boss) {
     const wins = boss.wins + 1, last = wins >= boss.need; save.boss[boss.id] = { ...save.boss[boss.id], wins }; F.rage = null; await clock.wait(0.3); F.down = false; F.st = ''; F.pose('no'); F.squash = 0.85; cam.go(cam.shots.face(F, 0.6), 0.9); await clock.wait(0.8); F.pose(''); await learn(R, false);
-    cam.go(cam.shots.face(F, 0.6), 0.9); if (last) { await hud.say(foe.n + ' looks at you for a long time.', 0.7); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['heart', 'star'], ['#ff6f9e', '#ffe27a', '#ffffff'], 36, { speed: 3.4, up: 3, fall: 1.6, size: 0.46, life: 1.4, spin: 1 }); await hud.say('It bows its head. It wants to go with you!', 0.8); const e = await welcomeIn(R); return { ...e, boss: { id: boss.id, wins, last } }; }
+    cam.go(cam.shots.face(F, 0.6), 0.9); if (last && boss.stays) { F.hidden = 0; await hud.say(line_(boss) ?? 'The darkness lets go of ' + foe.n + '.', 0.9, 'boss'); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['star', 'spark'], ['#ffe27a', '#ffffff', '#ffd2a0'], 44, { speed: 4, up: 3.4, fall: 0.6, size: 0.42, life: 1.5, spin: 1 }); await clock.wait(0.7); rest(); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); return { end: 'won', loot, boss: { id: boss.id, wins, last } }; }
+    if (last) { await hud.say(foe.n + ' looks at you for a long time.', 0.7); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['heart', 'star'], ['#ff6f9e', '#ffe27a', '#ffffff'], 36, { speed: 3.4, up: 3, fall: 1.6, size: 0.46, life: 1.4, spin: 1 }); await hud.say('It bows its head. It wants to go with you!', 0.8); const e = await welcomeIn(R); return { ...e, boss: { id: boss.id, wins, last } }; }
     const line = Array.isArray(boss.line) ? boss.line[Math.min(boss.wins, boss.line.length - 1)] : boss.line; await hud.say(line ?? pick(['Not bad, little one. Come back when you are stronger.', 'We will meet again.']), 1.1, 'boss');
     F.pose('wind'); await clock.wait(0.35); F.pose(''); show.sfx('jump'); show.dust(F.p, 14); cam.shake = 0.5; await clock.during(0.9, (k) => { F.air = 11 * k * k + 2 * k; F.hidden = ease((k - 0.6) / 0.4); }); F.hidden = 1; cam.go(cam.shots.orbit(M), 1); await hud.say(foe.n + ' is gone, for now. ' + (boss.need - wins) + ' more ' + (boss.need - wins === 1 ? 'win' : 'wins') + '.', 0.5); rest(); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); return { end: 'won', left: true, loot, boss: { id: boss.id, wins, last } };
   }
   meet; await clock.wait(0.1); await learn(R, false); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); rest(); void run; return { end: 'won', loot };
 }
+const line_ = (b) => (Array.isArray(b.line) ? b.line.at(-1) : b.line);
 function spoils(R) { const { foe, boss } = R, coins = Math.round((boss ? 12 : 2) + foe.lv * (boss ? 1.5 : 0.5)), berry = boss ? 2 : Math.random() < 0.4 ? 1 : 0, honey = boss ? 1 : Math.random() < 0.08 ? 1 : 0; save.coins += coins; if (berry) give('berry', berry); if (honey) give('honey', honey); const l = [berry && (berry > 1 ? berry + ' berries' : 'a berry'), honey && 'some honey', coins + (coins === 1 ? ' hum' : ' hums')].filter(Boolean); return { coins, berry, honey, text: 'You find ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l.at(-1) + '.' }; }
 // experience, levels, moves and new forms, for the leader in full and for the others in short
 async function learn(R, asFriend) {
@@ -189,7 +191,7 @@ fight(world, {
   foeBeing,   // its Being in the world
   me,         // the Being of the leader, save.team[0]
   pals,       // Beings of the others in the team, as far as they are there (matched by name). Who has none is made for the time of the fight
-  boss,       // { id: 'umbrarch', need: 3, line: 'text' or ['after win 1', 'after win 2'], title: 'Night Terror' }. The wins are kept in save.boss[id].wins
+  boss,       // stays: true: beaten once and for all it is free and stays where it is, instead of coming along. { id: 'umbrarch', need: 3, line: 'text' or ['after win 1', 'after win 2'], title: 'Night Terror' }. The wins are kept in save.boss[id].wins
   place,      // where: a Vector3 or { p }. Without it: in the middle between the two
   el,         // the element of the land. Decides what Whimlet becomes
 }) gives { end: 'won' | 'friend' | 'lost' | 'fled', foe, being, place: { p, up, ahead } where the leader stands now,

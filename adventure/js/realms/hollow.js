@@ -31,7 +31,7 @@ const rise = (l, x, y, z, r) => { let h = 0; for (const q of l) { const c = q.d.
 const pad = (la, lo, r, soft = 1, pit = 0) => ({ d: at(la, lo), r, soft, pit });
 export const PADS = {
   out: [pad(0.52, 0.62, 3.35, 0.9), pad(0.02, 0.32, 1.7), pad(1.02, 0.3, 1.2), pad(1.12, -0.7, 1.3), pad(0.62, -2.45, 1.3), pad(0.42, -1.62, 1.2), pad(0.3, -1.5, 0.9), pad(0.12, -2.45, 1.25, 0.6), pad(-0.3, 2.3, 0.95, 0.5)],
-  in: [pad(0.62, 0.25, 3.2), pad(0.85, -1.9, 2.1), pad(-0.95, 0.35, 2.0, 1.2, 0.62), pad(-1.1, 0.1, 0.8), pad(0.8, 0.42, 0.8), pad(-0.1, 1.95, 1.2), pad(0.3, -0.9, 1.2), pad(0.25, 2.9, 1.0, 0.5)],
+  in: [pad(0.62, 0.25, 3.2), pad(0.85, -1.9, 2.1), pad(-0.95, 0.35, 2.0, 1.2, 0.62), pad(-1.1, 0.1, 0.8), pad(0.8, 0.42, 0.8), pad(-0.1, 1.95, 1.2), pad(0.3, -0.9, 1.2), pad(0.25, 2.9, 1.0, 0.5), pad(0.36, -2.28, 2.5)],
 };
 const level = (list, base, h, x, y, z, r) => { for (const q of list) { const c = q.d.x * x + q.d.y * y + q.d.z * z; if (c < 0.92) continue; const e = sqrt(max(0, 2 - 2 * c)) * r; if (e > q.r + q.soft) continue; if (q.h === undefined) { const a = V(q.d.y, q.d.z, q.d.x).cross(q.d).normalize(), b = a.clone().cross(q.d); let n = 0; for (let i = 0; i < 7; i++) { const w = i * 1.047, s = i ? (q.r * 0.45) / r : 0, u = q.d.clone().addScaledVector(a, cos(w) * s).addScaledVector(b, sin(w) * s).normalize(); n += base(u.x, u.y, u.z); } q.h = n / 7; } h = mix(h, q.h, 1 - step(q.r, q.r + q.soft, e)); if (q.pit && e < 1.5) h -= q.pit * (1 - step(0.45, 1.3, e)); } return h; };
 // the way of the ball: a shallow run in the ground that leads it to the hole and on to its bowl. Nobody explains it, but one can feel it
@@ -61,7 +61,7 @@ export const S = {
 export const IS = { tune: [0.62, 0.25], seat: [0.85, -1.9], pool: [-0.35, -1.55], socket: [-0.95, 0.35], h0: [0.2, 1.62], h1: [-0.72, -0.75], h2: [-0.42, 2.95], mid: [-0.15, 1.55] };
 // ways: lines from place to place along the ground
 const WAYS = [[[0.98, 0.1], [0.78, 0.5], [0.74, 0.86]], [[0.98, 0.1], [0.98, -0.55], [0.62, -0.55], [0.3, -0.25], [-0.02, 0.2]], [[0.74, 0.86], [0.55, 1.25], [0.42, 1.55]], [[0.62, -0.55], [0.35, -1.15], [0.3, -1.75], [0.3, -2.1]], [[-0.02, 0.2], [-0.35, -0.1], [-0.52, -0.45]], [[-0.02, 0.2], [0.02, 0.9], [0.1, 1.4]], [[0.02, 1.8], [-0.2, 2.05], [-0.42, 2.25], [-0.38, 2.65]]],
-  INWAYS = [[[0.42, 1.5], [0.6, 0.95], [0.62, 0.55]], [[0.0, 1.75], [-0.2, 1.4], [-0.6, 1.3], [-0.95, 0.9], [-0.95, 0.35]], [[-0.95, 0.35], [-0.9, -0.3], [-0.8, -0.45]], [[0.62, 0.0], [0.5, -0.6], [0.35, -1.15], [0.55, -1.55]], [[-0.5, -0.95], [-0.05, -1.05], [0.35, -1.15]], [[-0.35, 2.7], [-0.15, 2.0], [0.0, 1.85]]];
+  INWAYS = [[[0.42, 1.5], [0.6, 0.95], [0.62, 0.55]], [[0.0, 1.75], [-0.2, 1.4], [-0.6, 1.3], [-0.95, 0.9], [-0.95, 0.35]], [[-0.95, 0.35], [-0.9, -0.3], [-0.8, -0.45]], [[0.62, 0.0], [0.5, -0.6], [0.35, -1.15], [0.55, -1.55]], [[-0.5, -0.95], [-0.05, -1.05], [0.35, -1.15]], [[-0.35, 2.7], [-0.15, 2.0], [0.0, 1.85]], [[0.35, -1.15], [0.36, -1.7], [0.36, -2.28]]];
 const segs = l => l.flatMap(w => w.slice(1).map((q, i) => [at(...w[i]), at(...q)])), SO = segs(WAYS), SI = segs(INWAYS), T = V(), T2 = V();
 const wayFar = (l, u, r) => { let best = 9; for (const [a, b] of l) { T.copy(b).sub(a); const k = clamp(T2.copy(u).sub(a).dot(T) / T.lengthSq()); const d = hypot(a.x + T.x * k - u.x, a.y + T.y * k - u.y, a.z + T.z * k - u.z) * r; if (d < best) best = d; } return best; };
 export const nearWay = (p, inside) => wayFar(inside ? SI : SO, p.clone().normalize(), inside ? IN : R);

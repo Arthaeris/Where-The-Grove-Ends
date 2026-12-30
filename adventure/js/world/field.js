@@ -23,7 +23,7 @@ export class Field {
   far(p, b = this.body(p)) { return b.far(p.x - b.at.x, p.y - b.at.y, p.z - b.at.z); }
   slope(p, out, f, b, e = E) { const x = p.x - b.at.x, y = p.y - b.at.y, z = p.z - b.at.z, a = f(x + e, y - e, z - e), c = f(x - e, y - e, z + e), d = f(x - e, y + e, z - e), g = f(x + e, y + e, z + e); out.set(a - c - d + g, -a - c + d + g, -a + c - d + g); const l = out.length(); return l > 1e-9 ? out.multiplyScalar(1 / l) : out.set(0, 1, 0); }
   // what is up at p. The calm shape is asked over a wide span, so that it turns gently over edges
-  up(p, out = V(), b = this.body(p)) { return this.slope(p, out, b.pull ?? b.far, b, b.wide ?? 0.5); }
+  up(p, out = V(), b = this.body(p)) { if (b.lean) return b.lean(p.x - b.at.x, p.y - b.at.y, p.z - b.at.z, out); return this.slope(p, out, b.pull ?? b.far, b, b.wide ?? 0.5); }
   normal(p, out = V(), b = this.body(p)) { return this.slope(p, out, b.far, b); }
   // the ground nearest to p: { p, up, n }
   drop(p, o = V()) { const b = this.body(p), n = V(); o.copy(p); for (let i = 0; i < 30; i++) { const d = this.far(o, b); if (abs(d) < 0.004) break; this.slope(o, n, b.far, b); o.addScaledVector(n, -d * 0.9); } return { p: o, up: this.up(o, V(), b), n: this.normal(o, V(), b) }; }
