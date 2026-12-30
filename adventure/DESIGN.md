@@ -104,3 +104,7 @@ White on the picture, no boxes; soft shades at the edges keep it readable. `js/h
 - The story must fit Mossling's first words: the player slept through it, nobody knows who did it. No golden threads in the film.
 - Three journeys: `grove.adventure` (the old save) is number 1, `.2` and `.3` follow; `grove-slot` says which one is on. Another journey loads the page again.
 - `?film=1` is still the test mode without the start screen. To see one moment of the film in a test, set `theFilm.t`.
+
+## How creatures move (since 2026-12-30)
+Shared code in `game/creatures/src/creatures`: rig, motion, acts, style, fit (see the README there). In a scene, on a Being: `play(act, sec)` (yes no nod shake sit lie bow cheer laugh sad cry gasp look point sneak shiver dance angry love carry sleep growl buff guard heal ...), `do(habit)` for one of its small habits, `watch` = a point to look at, `look` = a turn of the head, `sleep` = 1 or 0 (`undefined`: somebody else decides). Without `watch` and `look` it looks about by itself. Moving `box` is enough to make it walk, run or gallop; `flies` says that it is off the ground, `soles` lets each foot find uneven ground. Blows land 0.22 s after `lunge` or `claw` begins, `bite` after 0.33 s. Far away (`far`) the springs rest.
+`world.lastly` is what a scene does at the end of a frame. (It was called `late` until it clashed with the jump button.)

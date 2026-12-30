@@ -64,6 +64,6 @@ export function startScreen({ w, game, H, sound, val, was, isNew, begin }) {
   // ---------- the first touch: from here on there is sound
   const first = async e => { if (page !== 'title' || busy || e.type === 'keydown' && e.repeat) return; busy = true; setTimeout(() => { if (page === 'menu') busy = false; }, 350); removeEventListener('keydown', first); root.removeEventListener('pointerup', first); sound.wake(); busy = false; if (goal === 'go' && !isNew) { sound.music('meadow'); return down(); } if (goal === 'new' && isNew) return film(true); sound.music('meadow'); menu(); busy = true; };
   return { get page() { return page; }, set t(x) { t = x; }, set dawn(x) { dawn = x; }, down, film, menu, saves, settings, orbit: circle,
-    async open() { circle(); tell('', 1); title(); body.classList.add('wait'); await wait(0.5); root.classList.add('live'); up = 1; await wait(0.9); body.classList.remove('wait'); root.addEventListener('pointerup', first); addEventListener('keydown', first); } };
+    async open() { circle(); tell('', 1); title(); let eager = null; const early = e => { eager = e; }; root.addEventListener('pointerup', early); body.classList.add('wait'); await wait(0.5); root.classList.add('live'); up = 1; await wait(0.9); body.classList.remove('wait'); root.removeEventListener('pointerup', early); root.addEventListener('pointerup', first); addEventListener('keydown', first); if (eager) first(eager); } };
 }
 function sessionStorage_(k) { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v; } catch { return null; } }

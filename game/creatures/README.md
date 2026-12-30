@@ -6,7 +6,12 @@ There are no model files: each creature is described as soft shapes (`src/creatu
 
 | File | What it does |
 |---|---|
-| `src/creatures/species.js` | `FORMS`: every creature with its element, stage, size and colors. `animate`: walking, breathing, looking, sleeping, wings, tails. `pose`: `wind lunge hit roll cast down yes no play snack sing wait` |
+| `src/creatures/species.js` | `FORMS`: every creature with its element, stage, size and colors. `pose`: blends from one act to the next |
+| `src/creatures/rig.js` | adds joints by itself when a creature is built: knees, ankles, elbows, chest and hips, bending wings, tails, ears and capes |
+| `src/creatures/motion.js` | `animate`: feels how fast the body really moves and steps to that, so feet do not slide. Gaits, legs that reach for uneven ground (`st.ground`), breathing, looking about (`st.gaze`), springs for all that hangs |
+| `src/creatures/acts.js` | attacks, spells, growls, falls, acts for battles and scenes (`ACTS`), small habits (`FIDGETS`) |
+| `src/creatures/style.js` | one line for each of the 176: which attack, spell, growl, fall and habits are its own, and how it moves |
+| `src/creatures/fit.js` | measured: how high each one lies, sits and sleeps |
 | `src/creatures/forms/` | The creatures themselves |
 | `src/creatures/sculpt.js`, `parts.js`, `pieces.js` | How shapes become one smooth body, the eyes and faces, and the material (fur, scales, stone, stars, glow) |
 | `src/creatures/kit.js`, `sculpt-worker.js` | `requestKit(name)` sculpts in the background, `makeCreature(name, colors, kit)` gives one to place in a scene. `colors` makes variants |

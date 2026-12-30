@@ -39,10 +39,10 @@ export class Actor {
       this.ahead.copy(a);
     }
     const B = this.b; d.copy(this.ahead).addScaledVector(this.up, -this.ahead.dot(this.up)).normalize(); if (this.turn || this.spin) d.applyAxisAngle(this.up, this.turn + this.spin); B.set(this.p, this.up, d);
-    B.offset.set(this.shake > 0 ? Math.sin(this.t * 70) * 0.07 * this.shake / 0.35 : 0, this.air, 0); B.tilt = this.tilt; B.lean = this.lean; B.squash = this.squash; B.shown = Math.max(0, this.scale * (1 - this.hidden) * (1 - this.veil)); B.act = this.down ? 'down' : this.act || (this.st === 'asleep' ? 'sing' : '');
+    B.offset.set(this.shake > 0 ? Math.sin(this.t * 70) * 0.07 * this.shake / 0.35 : 0, this.air, 0); B.tilt = this.tilt; B.lean = this.lean; B.squash = this.squash; B.shown = Math.max(0, this.scale * (1 - this.hidden) * (1 - this.veil)); B.act = this.down ? 'down' : this.act; B.sleep = this.st === 'asleep' && !this.down && !this.act ? 1 : 0;
   }
   // back to how the world had it
-  free() { const B = this.b; B.offset.set(0, 0, 0); B.tilt = B.lean = 0; B.squash = 1; B.act = ''; B.move = 0; B.shown = this.hidden > 0.5 ? 0 : 1; }
+  free() { const B = this.b; B.offset.set(0, 0, 0); B.tilt = B.lean = 0; B.squash = 1; B.act = ''; B.move = 0; B.sleep = 0; B.shown = this.hidden > 0.5 ? 0 : 1; }
 }
 
 // ---------- WHERE TO STAND: a line on the ground that is as flat and free as possible, near the way in which they met

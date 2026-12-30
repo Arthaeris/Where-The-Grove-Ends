@@ -22,9 +22,19 @@ export class Being {
   set(p, up, ahead) { this.box.position.copy(p); this.up.copy(up); if (ahead) this.ahead.copy(ahead); basis(up, this.ahead, this.box.quaternion); }
   tick(dt) {
     if (!this.c) return; const s = this.c.st, m = Math.min(1, this.move); s.t += dt; s.moving = m; s.phase += dt * 10 * this.move; this.blink -= dt; if (this.blink < -0.12) this.blink = 1.6 + Math.random() * 4; s.blink = this.blink < 0 ? 1 : 0;
-    s.lookYaw = this.look ?? Math.sin(s.t * 0.43 + this.seed) * 0.22; s.happy *= Math.exp(-dt * 1.2); pose(s, this.act ?? '', dt, 9); this.box.visible = this.shown > 0.02; if (!this.box.visible) return;
+    this.gaze(s, dt); s.air = this.flies ?? this.offset.y > 0.05 * this.high; s.lite = this.far; s.ground = this.level; if (this.sleep !== undefined) s.sleep = Math.abs(this.sleep - s.sleep) < 0.004 ? this.sleep : s.sleep + (this.sleep - s.sleep) * (1 - Math.exp(-dt * 5));
+    s.happy *= Math.exp(-dt * 1.2); pose(s, this.act ?? '', dt, 11); this.box.visible = this.shown > 0.02; if (!this.box.visible) return;
     const k = this.size * this.shown, q = this.squash; this.body.scale.set(k / Math.sqrt(q), k * q, k / Math.sqrt(q)); this.body.position.copy(this.offset); this.body.rotation.set(this.tilt, 0, this.lean); this.c.animate();
   }
+  // ---------- FOR SCENES. Where it looks: watch (a point in the world that may move), look (a turn of the head), or nothing: then it looks about by itself
+  gaze(s, dt) {
+    s.gaze = this.look === undefined; let yaw = this.look ?? 0, pitch = 0; if (this.watch) { X.copy(this.watch).sub(this.box.position).addScaledVector(this.up, -this.high * 0.7).applyQuaternion(Q.copy(this.box.quaternion).invert()); yaw = Math.atan2(X.x, X.z); yaw = Math.abs(yaw) > 2.3 ? 0 : Math.max(-1.15, Math.min(1.15, yaw)); pitch = Math.max(-0.5, Math.min(0.5, -Math.atan2(X.y, Math.hypot(X.x, X.z)))); if (!yaw) yaw = 0.001; }
+    if (this.watch || this.peer) { const k = 1 - Math.exp(-dt * 8); this.peer = this.watch || Math.abs(s.lookPitch) > 0.01; s.lookPitch += (pitch - s.lookPitch) * k; } s.lookYaw = yaw;
+  }
+  // plays an act (see ACTS in acts.js: yes no nod shake sit lie bow cheer laugh sad cry gasp look point sneak shiver dance angry love carry sleep growl ...) and, if sec is given, only that long
+  play(act, sec) { this.act = act; const s = this.c?.st; if (s) { s.pt = 0; s.posing = null; } this.turnNo = (this.turnNo ?? 0) + 1; const n = this.turnNo; if (sec) return new Promise(r => setTimeout(() => { if (this.turnNo === n) this.act = ''; r(); }, sec * 1000)); }
+  // one of its own small habits at once (see FIDGETS in acts.js: scratch stretch yawn pounce loop ...)
+  do(habit) { if (this.c) this.c.st.do = habit; }
   // is the player nearly touching it?
   free() { this.box.removeFromParent(); this.c?.free?.(); this.c = null; }
 }

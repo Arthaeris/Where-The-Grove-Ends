@@ -89,6 +89,6 @@ export function makeCreature(name, colors = null, kit = null) {
   return {
     name, form, root, mesh: inst.mesh, bones: inst.bones, st, kit: hi, colors,
     free() { fig.leave(); if (hi.live > 0) hi.live--; hi.used = performance.now(); if (inst.mesh.skeleton) inst.mesh.skeleton.dispose(); },   // call it when the creature leaves
-    animate() { animate(form, inst.bones, st); },
+    animate() { animate(form, inst.bones, st, name); },
   };
 }

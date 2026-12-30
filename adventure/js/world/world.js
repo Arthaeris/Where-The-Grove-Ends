@@ -22,11 +22,11 @@ export class World {
   }
   drop(p) { return this.field.drop(p); }
   // a creature with a body in the world
-  async addBeing(name, p, up, ahead, size = 1) { const b = new Being(name, size); await b.load(); b.set(p, up, ahead ?? V(up.y, up.z, up.x)); this.scene.add(b.box); this.beings.push(b); return b; }
+  async addBeing(name, p, up, ahead, size = 1) { const b = new Being(name, size); await b.load(); b.set(p, up, ahead ?? V(up.y, up.z, up.x)); this.scene.add(b.box); this.beings.push(b); this.soles(b); return b; }
   removeBeing(b) { this.beings = this.beings.filter(x => x !== b); b.free(); }
   // a being that waits out of sight, and one that steps in at once
   bench(b) { const i = this.beings.indexOf(b); if (i >= 0) this.beings.splice(i, 1); b.box.removeFromParent(); }
-  stepIn(b) { const old = this.me, m = this.m; if (!this.beings.includes(b)) this.beings.push(b); this.scene.add(b.box); b.box.position.copy(old.box.position); b.box.quaternion.copy(old.box.quaternion); b.up.copy(old.up); b.ahead.copy(old.ahead); b.tilt = old.tilt; b.move = old.move; b.shown = 1; b.held = false; b.act = ''; b.squash = 1.35; b.box.visible = true; this.me = b; this.bench(old); return old; }
+  stepIn(b) { const old = this.me, m = this.m; if (!this.beings.includes(b)) this.beings.push(b); this.scene.add(b.box); if (!b.level) this.soles(b); old.flies = undefined; b.box.position.copy(old.box.position); b.box.quaternion.copy(old.box.quaternion); b.up.copy(old.up); b.ahead.copy(old.ahead); b.tilt = old.tilt; b.move = old.move; b.shown = 1; b.held = false; b.act = ''; b.squash = 1.35; b.box.visible = true; this.me = b; this.bench(old); return old; }
   // trunks so thick that the eye goes round them
   wall(p, up, r, high) { this.cam.walls.push({ p: p.clone(), up: up.clone(), r, high }); }
   plant(kind, p, up, o = {}) { const feet = { arch: 1.45, rootarch: 1.6 }[kind]; if (feet) o = { size: 1, turn: 0, ...o }; this.flora.add(kind, p, up, o); if (feet) for (const s of [-1, 1]) { A.set(s * feet * o.size, 0, 0).applyAxisAngle(B.set(0, 1, 0), o.turn).applyQuaternion(Q1.setFromUnitVectors(B, up)).add(p); this.solids.push({ p: A.clone(), up: up.clone(), r: 0.42 * o.size, high: 2.2 * o.size, top: false }); } const k = KINDS[kind]; if (k?.radius > 0) this.solids.push({ p: p.clone(), up: up.clone(), r: k.radius * (o.size ?? 1), high: (k.top ?? k.high ?? 2) * (o.size ?? 1), top: k.stand ?? k.high < 2.2 }); }
@@ -36,6 +36,8 @@ export class World {
   water(o) { // level: the water lies like a mirror and ends where the ground comes out of it
     if (o.level) o = { ...o, uneven: 0, lift: 0, fine: 2, depth: q => this.field.far(q) * 1.9 }; const w = new Water(this.scene, o); this.waters.push({ ...o, w }); return w; }
   async start(name, spot, ahead) { this.m = new Mover(this.field, spot); if (ahead) this.m.ahead.copy(ahead).addScaledVector(this.m.up, -ahead.dot(this.m.up)).normalize(); this.me = await this.addBeing(name, this.m.feet(), this.m.up, this.m.ahead, 1); this.cam.look(this.m.ahead, this.m.up); }
+  // the ground under a foot of a creature, measured from where it stands. On a rock or a roof: flat, as the field knows nothing of those
+  soles(b) { const P = V(); return b.level = (x, z) => { P.set(x * b.size, 0, z * b.size).applyQuaternion(b.box.quaternion).add(b.box.position); if (b.base === undefined || (b.beat = ((b.beat ?? 0) + 1) % 5) === 0) b.base = Math.abs(this.field.far(b.box.position)); return b.base > 0.14 ? 0 : -this.field.far(P) / b.size; }; }
   // to another place at once
   put(p, ahead) { const d = this.field.drop(p), m = this.m; m.p.copy(d.p).addScaledVector(d.n, m.r); m.up.copy(d.up); m.normal.copy(d.n); m.v.set(0, 0, 0); m.ahead.copy(ahead ?? m.ahead).addScaledVector(d.up, -(ahead ?? m.ahead).dot(d.up)).normalize(); m.ground = true; this.trail.length = 0; this.cam.look(m.ahead, d.up); }
   clearing(p, up, r) { return this.flora.clearing(p, r); }
@@ -60,12 +62,12 @@ export class World {
       if (m.tall !== me.high) m.grow(me.girth ?? 0.42, me.high); m.step(dt, A, { run: this.run * (this.wet ? 0.7 : 1), solids: this.near }); if (m.landed > 2.5) this.land(clamp(m.landed / (feel.max * 0.62)) * feel.hit);
     }
     // the body: leans into turns, stretches in the air
-    const p = m.feet(B); basis(m.ground ? m.normal : m.up, m.ahead, Q1); if (!this.meSet) { me.box.quaternion.copy(Q1); this.meSet = true; } me.box.quaternion.slerp(Q1, 1 - Math.exp(-dt * 15)); if (!this.held) me.box.position.copy(p); me.up.copy(m.up); me.ahead.copy(m.ahead); me.move = m.ground ? Math.min(1.7, m.speed / 3.7 / Math.sqrt(Math.max(0.7, me.high))) : 0.35; this.whirl = Math.max(0, (this.whirl ?? 0) - dt); if (this.whirl > 0) me.body.rotation.y = -(1 - this.whirl / 0.42) * Math.PI * 2; else me.body.rotation.y = 0;
-    const air = m.v.dot(m.up), sq = m.ground ? 1 : clamp(1 + air * 0.018, 0.86, 1.18); me.squash += (sq - me.squash) * (1 - Math.exp(-dt * 11)); if (!this.flying) me.tilt += ((m.ground ? m.speed * 0.012 : clamp(-air * 0.03, -0.3, 0.35)) - me.tilt) * (1 - Math.exp(-dt * 9));
+    const p = m.feet(B); basis(m.ground ? m.normal : m.up, m.ahead, Q1); if (!this.meSet) { me.box.quaternion.copy(Q1); this.meSet = true; } me.box.quaternion.slerp(Q1, 1 - Math.exp(-dt * 15)); if (!this.held) me.box.position.copy(p); me.up.copy(m.up); me.ahead.copy(m.ahead); me.flies = !this.held && !m.ground; me.move = m.ground ? Math.min(1.7, m.speed / 3.7 / Math.sqrt(Math.max(0.7, me.high))) : 0.35; this.whirl = Math.max(0, (this.whirl ?? 0) - dt); if (this.whirl > 0) me.body.rotation.y = -(1 - this.whirl / 0.42) * Math.PI * 2; else me.body.rotation.y = 0;
+    const air = m.v.dot(m.up), sq = m.ground ? 1 : clamp(1 + air * 0.018, 0.86, 1.18); me.squash += (sq - me.squash) * (1 - Math.exp(-dt * 11)); if (!this.flying) me.tilt += ((m.ground ? m.speed * 0.004 : clamp(-air * 0.014, -0.14, 0.16)) - me.tilt) * (1 - Math.exp(-dt * 9));
     // steps
     if (m.ground && m.speed > 1.5) { this.stride = (this.stride ?? 0) + m.speed * dt; if (this.stride > 1.25) { this.stride = 0; const k = this.realm.under?.(m.p, m.up) ?? 'grass'; this.sound?.play('step', { rate: 0.94 + Math.random() * 0.12, gain: 0.35, on: k }); if (m.speed > 4.4) this.fx.burst?.('dust', p, m.up, { n: 2, size: 0.6, color: k === 'snow' ? '#ffffff' : k === 'crystal' ? '#b9a8ff' : '#e8dcc0' }); } }
     for (const o of [...this.things]) o.update?.(o, dt);
-    for (const b of this.beings) { if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(this.eyeBy && this.focus ? this.focus : m.p); if (far < 1600 || b.always) b.tick(dt); else b.box.visible = false; }
+    for (const b of this.beings) { if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(this.eyeBy && this.focus ? this.focus : m.p); b.far = far > 520; if (far < 1600 || b.always) b.tick(dt); else b.box.visible = false; }
     if (this.eyeBy) { this.eyeBy(dt, this.eye); this.eye.updateMatrixWorld(); } else { this.cam.body = me.high; this.cam.step(dt, m, this.busy ? null : I); if (this.glide) { const g = this.glide; g.t += dt / 0.8; const k = step(0, 1, g.t); this.eye.position.lerpVectors(g.p, this.eye.position.clone(), k); this.eye.quaternion.slerpQuaternions(g.q, this.eye.quaternion.clone(), k); this.eye.updateMatrixWorld(); if (g.t >= 1) this.glide = null; } }
     // a world far away is drawn roughly; the shadows reach as far as one has zoomed out
     for (const x of this.meshes) if (x.rough) { const far = x.position.distanceTo(this.eye.position) > x.wide + 26; x.visible = !far; x.rough.visible = far; }

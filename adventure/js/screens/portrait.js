@@ -31,7 +31,7 @@ export function step(dt, all = false) {
 function draw(p) {
   const dt = Math.min(0.2, p.t); if (!p.body) { const key = p.name.toLowerCase(), kit = requestKit(key); if (!kit) return; p.body = makeCreature(key, null, kit); p.body.root.visible = false; scene.add(p.body.root); p.age = 0; }
   const { body } = p, s = body.st, k = body.kit; p.t = 0; p.age += dt; s.t += dt; if (p.hold) { p.hold -= dt; if (p.hold <= 0) { p.hold = 0; p.act = p.rest ?? ''; } } p.blink -= dt; if (p.blink < -0.12) p.blink = 1.6 + Math.random() * 4;
-  s.blink = p.blink < 0 ? 1 : 0; s.lookYaw = Math.sin(s.t * 0.43 + p.seed) * 0.2; s.lookPitch = Math.sin(s.t * 0.31) * 0.05; s.moving = 0; pose(s, p.act, dt, 9); body.animate(); if (Math.abs(p.spin) > 0.01) { p.yaw += p.spin * dt; p.spin *= Math.exp(-dt * 4); }
+  s.blink = p.blink < 0 ? 1 : 0; s.gaze = true; s.calm = !p.big; s.air = false; s.moving = 0; pose(s, p.act, dt, 9); body.animate(); if (Math.abs(p.spin) > 0.01) { p.yaw += p.spin * dt; p.spin *= Math.exp(-dt * 4); }
   // the world may have given this body a coarse shape, as it is far from its own eye
   body.mesh.geometry = (!p.big && k.geo.userData.levels?.[1]?.geo) || k.geo; const px = p.c.width, high = k.height, span = Math.max(high * 1.12, k.radius * 1.92), pop = Math.min(1, p.age / 0.25), z = 0.6 + 0.4 * (1 - (1 - pop) ** 3);
   body.root.rotation.y = p.yaw; body.root.scale.setScalar(z / span); body.root.visible = true; eye.position.set(0, 0.62, 2.62); eye.lookAt(0, Math.min(0.46, (high / span) * 0.5), 0);

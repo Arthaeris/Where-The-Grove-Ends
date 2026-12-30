@@ -13,6 +13,7 @@
 
    Glowing parts (a tail flame, wing spots, antennae) carry an "emit" value: they light themselves and
    shine through the bloom, more so at night. */
+import { enrich } from './rig.js';
 import * as THREE from '../../lib/three.min.js?v=0.186.0';   // a path, not the import map name: this file also runs in a worker
 
 import { addPiece, matOf } from './pieces.js';
@@ -594,6 +595,7 @@ export function sculpt(spec, lod = 0) {
   const layout = [{ name: 'root', p: [0, 0, 0], parent: null }];
   for (const [name, b] of Object.entries(spec.bones)) layout.push({ name, p: b.p, parent: b.parent || 'root', mo: b.mo });
   for (const b of dec.extraBones) layout.push({ name: b.name, p: b.p, parent: b.parent, rest: b.rest });
+  if (!lod) { enrich({ pos: geo.attributes.position.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, layout }); }
   // how far it reaches from its middle, wings and tail included
   const pa = geo.attributes.position; let reach2 = 0; for (let i = 0; i < pa.count; i++) reach2 = Math.max(reach2, pa.getX(i) ** 2 + pa.getZ(i) ** 2);
   return { geo, layout, ms: performance.now() - t0, tris: I.length / 3, height: max[1] - step * 2, radius: Math.sqrt(reach2) };
@@ -606,11 +608,12 @@ export function instance(kit) {
     const b = new THREE.Bone(); b.name = L.name;
     const par = L.parent ? kit.layout.find((q) => q.name === L.parent) : null;
     b.position.set(L.p[0] - (par ? par.p[0] : 0), L.p[1] - (par ? par.p[1] : 0), L.p[2] - (par ? par.p[2] : 0));
-    b.userData.rest = b.position.clone();
+    b.userData.rest = b.position.clone(); b.userData.at = new THREE.Vector3(...L.p);
     b.userData.restScale = L.rest ?? 1; b.userData.mo = L.mo;
     bones[L.name] = b; list.push(b);
-    if (L.parent) bones[L.parent].add(b);
   }
+  for (const L of kit.layout) if (L.parent) bones[L.parent].add(bones[L.name]);   // (joints that were added later come last in the list, but have children of their own)
+  bones.root.userData.rig = kit.layout[0].rig;
   const mesh = new THREE.SkinnedMesh(kit.geo, creatureMaterial());
   mesh.add(bones.root);
   mesh.updateMatrixWorld(true);
