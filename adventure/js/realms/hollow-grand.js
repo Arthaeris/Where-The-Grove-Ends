@@ -1,7 +1,7 @@
 // WHAT MAKES THE HOLLOW WORLD GREAT: a broken halo around it, a circle of stones at each hole, horns that reach for the sun inside, and the first sight of it all
 import * as THREE from 'three';
 import { V, step, mix, clamp } from '../world/field.js';
-import { R, IN, MID, HOLES, isIn, nearWay } from './hollow.js';
+import { R, IN, MID, HOLES, isIn, nearWay, runFar } from './hollow.js';
 import { shape, M, soft, ball } from '../world/things.js';
 const { sin, cos, PI, sqrt } = Math, Y = V(0, 1, 0), A = V(), B = V(), Q = new THREE.Quaternion();
 const lit = (st) => (st.lamps?.length ?? 0) / 3, rnd = (() => { let s = 41; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
@@ -27,14 +27,14 @@ export function halo(w, st) {
 export function gate(w, h, L) {
   const x = V(h.d.y, h.d.z, h.d.x).addScaledVector(h.d, -(h.d.y * h.d.x + h.d.z * h.d.y + h.d.x * h.d.z)).normalize(), z = V().crossVectors(h.d, x), n = 13, list = [];
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * 2 * PI + 0.2, r = h.r + 2.35, side = V().addScaledVector(x, cos(a)).addScaledVector(z, sin(a)), d = L(side.clone().multiplyScalar(r).addScaledVector(h.d, sqrt((R + 4) ** 2 - r * r))); if (isIn(d.p) || d.n.dot(d.up) < 0.75 || nearWay(d.p, false) < 1.5 || w.waters.some((q) => q.p.distanceTo(d.p) < q.radius + 0.3)) continue;
+    const a = (i / n) * 2 * PI + 0.2, r = h.r + 2.35, side = V().addScaledVector(x, cos(a)).addScaledVector(z, sin(a)), d = L(side.clone().multiplyScalar(r).addScaledVector(h.d, sqrt((R + 4) ** 2 - r * r))); if (isIn(d.p) || d.n.dot(d.up) < 0.75 || nearWay(d.p, false) < 1.5 || w.gap(d.p, d.up, 0.4) > 0.35 || runFar('out', ...d.p.clone().normalize().toArray(), R) < 3.6 || w.waters.some((q) => q.p.distanceTo(d.p) < q.radius + 0.3)) continue;
     const great = i % 3 === 0, tall = great ? 1.45 : 0.85 + 0.3 * rnd(), up = d.up.clone().addScaledVector(side, 0.2).normalize(), ahead = side.clone().addScaledVector(up, -side.dot(up)).normalize();
-    list.push({ great, tall, p: d.p, up, k: 1, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, ahead), up, ahead)), s: w.solid({ p: d.p, up: d.up, r: 0.36, high: tall, top: false, yields: true }) });
+    list.push({ great, tall, p: d.p, up, k: 1, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, ahead), up, ahead)), s: w.solid({ p: d.p, up: d.up, r: 0.36, high: tall, top: false, yields: true, ball: false }) });
   }
   if (!list.length) return; const m4 = new THREE.Matrix4(), stone = shape([[soft(0.56, 1.5, 0.36, 0.14), '#8d7fa8', M(0, 0.3, 0), '#e8dcec'], [soft(0.63, 0.13, 0.43, 0.05), '#e2a63c', M(0, 0.62, 0), '#ffdf8a'], [soft(0.86, 0.3, 0.62, 0.1), '#7d7096', M(0, 0, 0), '#b9accb']], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })), a = new THREE.InstancedMesh(stone.geometry, stone.material, list.length), b = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: '#b79bff' }), list.length), c = new THREE.Color('#a98bff'), d = new THREE.Color('#e6d8ff');
   a.castShadow = a.receiveShadow = true; const lay = () => { let g = 0; list.forEach((s, i) => { const y = 1 - step(0, 1, s.k); a.setMatrixAt(i, m4.compose(A.copy(s.p).addScaledVector(s.up, -2.2 * y), s.q, B.set(1, s.tall, 1))); if (s.great) b.setMatrixAt(g++, m4.compose(A.copy(s.p).addScaledVector(s.up, 1.05 * s.tall + 0.36 - 2.6 * y), s.q, B.set(0.17, 0.27, 0.17))); }); b.count = g; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; }; lay(); a.computeBoundingSphere(); b.computeBoundingSphere(); a.boundingSphere.radius += 3; b.boundingSphere.radius += 3; w.scene.add(a, b);
   // when there is a fight they sink into the ground, like everything else that would stand in the way
-  w.thing({ update(t, dt) { b.material.color.lerpColors(c, d, 0.5 + 0.5 * sin(w.t * 1.1)).multiplyScalar(1.25); let moved = false; const l = w.flora.clears ?? []; for (const s of list) { const to = l.some((q) => q.to && q.p.distanceTo(s.p) < q.r + 0.8) ? 0 : 1; if (s.k !== to) { s.k = to > s.k ? Math.min(1, s.k + dt * 1.4) : Math.max(0, s.k - dt * 2.4); moved = true; } } if (moved) lay(); } });
+  w.thing({ update(t, dt) { b.material.color.lerpColors(c, d, 0.5 + 0.5 * sin(w.t * 1.1)).multiplyScalar(1.25); let moved = false; const l = w.flora.clears ?? []; for (const s of list) { const to = l.some((q) => q.to && q.p.distanceTo(s.p) < q.r + 0.8) || w.roll && !w.roll.solved && w.roll.p.distanceTo(s.p) < 3 ? 0 : 1; if (s.k !== to) { s.k = to > s.k ? Math.min(1, s.k + dt * 1.4) : Math.max(0, s.k - dt * 2.4); s.s.off = s.k < 0.6; moved = true; } } if (moved) lay(); } });
 }
 
 // ---------- THE HORNS: they grow from the inner ground towards the sun, and their tips catch its light

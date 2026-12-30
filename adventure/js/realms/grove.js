@@ -39,7 +39,7 @@ export const home = {
   at: HOME, reach: 27, cell: 0.35, wide: 0.9, stretch: 1.15,
   pull: (x, y, z) => hypot(x, y, z) - GR,
   far(x, y, z) {
-    const l = hypot(x, y, z) || 1e-6; if (l > GR + 8.5) return l - GR - 8; if (l < GR - 8) return l - GR + 7; const u = x / l, v = y / l, w = z / l;
+    const l = hypot(x, y, z) || 1e-6; if (l > GR + 12) return l - GR - 9.2; if (l < GR - 8) return l - GR + 7; const u = x / l, v = y / l, w = z / l;
     const calm = 1 - 0.75 * step(0.93, 0.985, v), h = rim(rise(u, v, w) + rootAt(u, v, w) + (noise(u * 2.6 + 4, v * 2.6, w * 2.6) * 0.95 + noise(u * 7.5, v * 7.5 + 3, w * 7.5) * 0.26) * calm, u, v, w);
     let d = (l - GR - h) * 0.78; const b = bow(x, y, z); if (b < 3) d = join(d, b, 0.9); const t = tunnel(x, y, z); if (t < 4) d = meet(d, 1.95 + 0.16 * noise(x * 0.8, y * 0.8, z * 0.8) - t, 0.7); if (v < -0.75) d = min(d, isles(x, y, z, l)); return d;
   },
