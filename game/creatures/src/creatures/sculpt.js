@@ -477,10 +477,10 @@ export function creatureMaterial() {
       vec2 cworl(vec3 x) { vec3 i = floor(x), f = fract(x); float a = 9.0, b = 9.0; for (int k = -1; k < 2; k++) for (int j = -1; j < 2; j++) for (int l = -1; l < 2; l++) { vec3 g = vec3(float(l), float(j), float(k)), o = g + 0.5 + 0.32 * (vec3(ch3(i + g), ch3(i + g + 7.0), ch3(i + g + 13.0)) - 0.5) * 2.0 - f; float d = dot(o, o); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(vec2(a, b)); }
       ` + s.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec3 vN0 = normal;
+      { vec3 k = vNormal; if (dot(k, k) < 1e-8) normal = normalize(vViewPosition + vec3(1e-5)); } vec3 vN0 = normal;   // (where two sides cancel each other there is no direction)
       { vec3 bx = dFdx(-vViewPosition), by = dFdy(-vViewPosition), r1 = cross(by, normal), r2 = cross(normal, bx); float bd = dot(bx, r1), bk = 1.0 - smoothstep(7.0, 15.0, length(vViewPosition));   // relief: scales bulge, stone is rough, fur lies in strands
-        vec3 bg = sign(bd) * (dFdx(cBump) * r1 + dFdy(cBump) * r2) * bk; if (abs(bd) > 1e-12) normal = normalize(abs(bd) * normal - bg); }
-      { float fl = max(vSA.z * 0.75, vSB.x * 0.35); if (fl > 0.02) { vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); normal = normalize(mix(normal, fn * sign(dot(fn, normal) + 1e-5), fl * 0.55)); } }`)
+        vec3 bg = sign(bd) * (dFdx(cBump) * r1 + dFdy(cBump) * r2) * bk; if (abs(bd) > 1e-12) { vec3 bn = abs(bd) * normal - bg; float bl = dot(bn, bn); if (bl > 1e-24) normal = bn / sqrt(bl); } }
+      { float fl = max(vSA.z * 0.75, vSB.x * 0.35); if (fl > 0.02) { vec3 fn = cross(dFdx(vViewPosition), dFdy(vViewPosition)); float ln = dot(fn, fn); if (ln > 1e-24) { fn /= sqrt(ln); normal = normalize(mix(normal, fn * sign(dot(fn, normal) + 1e-5), fl * 0.55)); } } }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 cBase = diffuseColor.rgb; float cBump = 0.0; float aoK = vAO; float cDist = length(vViewPosition), cNear = 1.0 - smoothstep(9.0, 26.0, cDist);
       if (cNear > 0.01) {
@@ -504,11 +504,12 @@ export function creatureMaterial() {
       if (vSB.y > 0.02) { vec3 q = vRest * 16.0, ci = floor(q); vec3 co = fract(q) - 0.5 - (vec3(ch3(ci), ch3(ci + 3.0), ch3(ci + 9.0)) - 0.5) * 0.6; float on = step(0.72, ch3(ci + 21.0)), tw = 0.6 + 0.4 * sin(uCT * 2.0 + ch3(ci) * 40.0);
         float st = on * smoothstep(0.16, 0.0, length(co)) * tw; float nb = cn3(vRest * 3.2 + vec3(0.0, uCT * 0.05, 0.0)); vec3 ne = mix(vec3(0.24, 0.12, 0.62), vec3(0.1, 0.42, 0.75), cn3(vRest * 2.1 + 5.0));
         outgoingLight += vSB.y * (vec3(0.95, 0.93, 1.0) * st * 1.5 + ne * smoothstep(0.45, 0.85, nb) * 0.45 + ne * fres * 0.5); }
+      { uvec3 cb = floatBitsToUint(outgoingLight) & 0x7f800000u; if (cb.x == 0x7f800000u || cb.y == 0x7f800000u || cb.z == 0x7f800000u) outgoingLight = diffuseColor.rgb * 0.7; }
       outgoingLight = min(outgoingLight, vec3(0.98));
       outgoingLight += cBase * (vEmit * uGlow + uLift * (0.55 + 0.45 * vAO));
       #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => 'creature3';
+  material.customProgramCacheKey = () => 'creature4';
   return material;
 }
 

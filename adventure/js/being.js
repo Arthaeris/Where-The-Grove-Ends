@@ -10,6 +10,7 @@ export const sizes = { real: false }, tame = h => (h <= 1.2 ? h : 1.2 + 0.9 * (1
 export class Being {
   constructor(name, size = 1) {
     this.name = name; this.span = size; this.box = new THREE.Group(); this.body = new THREE.Group(); this.box.add(this.body); this.shown = 1; this.move = 0; this.act = ''; this.squash = 1; this.offset = V(); this.lean = 0; this.tilt = 0; this.high = size; this.up = UP.clone(); this.ahead = V(0, 0, 1);
+    const place = this.box.updateMatrixWorld; this.box.updateMatrixWorld = f => { if (!this.idle) place.call(this.box, f); }; // out of sight: its bones rest
     this.blink = 1 + Math.random() * 3; this.seed = Math.random() * 100;
   }
   async load() {

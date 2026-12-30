@@ -29,7 +29,7 @@ export class Flora {
   finish() {
     for (const l of this.lists.values()) {
       const n = l.m.length / 16, K = ALL[l.kind], g = own(shapeOf(l.kind, l.v), n), mesh = new THREE.InstancedMesh(g, this.paint.m, n); mesh.instanceMatrix.array.set(l.m); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.c), 3); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-      mesh.castShadow = K.shadow !== false; mesh.receiveShadow = true; mesh.customDepthMaterial = this.paint.d; mesh.frustumCulled = false; mesh.name = l.kind + l.v; this.box.add(mesh);
+      mesh.castShadow = K.shadow !== false; mesh.receiveShadow = true; mesh.customDepthMaterial = this.paint.d; mesh.frustumCulled = false; mesh.onBeforeShadow = () => { mesh.all = mesh.count; mesh.count = Math.min(mesh.count, mesh.near ?? mesh.count); }; mesh.onAfterShadow = () => { mesh.count = mesh.all; }; mesh.name = l.kind + l.v; this.box.add(mesh);
       const s = g.boundingSphere; const mid = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i < n; i++) mid.add(q.fromArray(l.m, i * 16 + 12)); mid.multiplyScalar(1 / n); let wide = 0; for (let i = 0; i < n; i++) wide = Math.max(wide, q.fromArray(l.m, i * 16 + 12).distanceTo(mid)); const huge = l.kind === 'ancient' || l.kind === 'arch' || l.kind === 'rootarch'; if (huge) g.attributes.aGone.array.fill(-1);
       this.sets.push({ mesh, n, mid0: mid, wide, huge, fades: !huge && K.high > 0.85 ? new Float32Array(n) : null, gone: g.attributes.aGone, all: new Float32Array(l.m), col: new Float32Array(l.c), up: new Float32Array(l.up), r: s.radius, mid: s.center.y, high: K.high, far: K.far ?? 1e9, tris: g.index.count / 3 });
     }
@@ -46,21 +46,23 @@ export class Flora {
   clearing(p, r) { const c = { p: p.clone(), r, k: 0, to: 1 }; (this.clears ??= []).push(c); return () => { c.to = 0; }; }
   ease(dt) { if (!this.clears?.length) return; for (const c of this.clears) { if (c.k === c.to) continue; c.k = c.to > c.k ? Math.min(1, c.k + dt * 2.6) : Math.max(0, c.k - dt * 1.8); this.at.x = 1e9; } this.clears = this.clears.filter(c => c.to || c.k > 0); }
   sift(eye) {
-    m1.copy(eye.matrixWorld).invert().premultiply(eye.projectionMatrix); frustum.setFromProjectionMatrix(m1); const e = this.at, now = performance.now(), dt = Math.min(0.05, Math.max(0.008, (now - (this.sifted ?? now)) / 1000)); this.sifted = now; this.fading = false; const w = this.who, wx = w ? w.x - e.x : 0, wy = w ? w.y - e.y : 0, wz = w ? w.z - e.z : 0, L = Math.hypot(wx, wy, wz) || 1;
+    m1.copy(eye.matrixWorld).invert().premultiply(eye.projectionMatrix); frustum.setFromProjectionMatrix(m1); const e = this.at, now = performance.now(), dt = Math.min(0.05, Math.max(0.008, (now - (this.sifted ?? now)) / 1000)); this.sifted = now; this.fading = false; const sun = this.sun, tx = sun?.target.position.x ?? 0, ty = sun?.target.position.y ?? 0, tz = sun?.target.position.z ?? 0, lx = sun ? sun.position.x - tx : 0, ly = sun ? sun.position.y - ty : 1, lz = sun ? sun.position.z - tz : 0, ll = lx * lx + ly * ly + lz * lz || 1, reach = sun ? sun.shadow.camera.right * 1.42 + 2.5 : 1e9; const w = this.who, wx = w ? w.x - e.x : 0, wy = w ? w.y - e.y : 0, wz = w ? w.z - e.z : 0, L = Math.hypot(wx, wy, wz) || 1;
     for (const s of this.sets) {
-      const A = s.all, B = s.mesh.instanceMatrix.array, C = s.col, D = s.mesh.instanceColor.array, up = s.up, margin = s.mesh.castShadow ? 2.4 : 1; let k = 0; if (s.mid0.distanceTo(e) - s.wide > Math.min(s.far, s.r * 60)) { s.mesh.count = 0; s.mesh.visible = false; continue; } const F = s.fades, Z = s.gone.array;
+      const A = s.all, B = s.mesh.instanceMatrix.array, C = s.col, D = s.mesh.instanceColor.array, up = s.up, margin = s.mesh.castShadow ? 2.4 : 1; let k = 0, n1 = 0; if (s.mid0.distanceTo(e) - s.wide > Math.min(s.far, s.r * 60)) { s.mesh.count = 0; s.mesh.visible = false; continue; } const F = s.fades, Z = s.gone.array;
       for (let i = 0; i < s.n; i++) {
         const o = i * 16, x = A[o + 12], y = A[o + 13], z = A[o + 14], u = i * 3, dx = e.x - x, dy = e.y - y, dz = e.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > s.far) continue;
         const size = Math.hypot(A[o + 4], A[o + 5], A[o + 6]); if (s.r * size < d * 0.012) continue; const h = s.high * size; if (dx * up[u] + dy * up[u + 1] + dz * up[u + 2] < -d * (h < 1.1 ? 0.04 + h * 0.3 : 0.34 + h * 0.06)) continue; // the ground hides it
        
         ball.center.set(x + up[u] * s.mid * size, y + up[u + 1] * s.mid * size, z + up[u + 2] * s.mid * size); ball.radius = s.r * size + margin; if (!frustum.intersectsSphere(ball)) continue;
         let small = 1; for (const c of this.clears ?? []) if (h > 0.75) { const l = Math.hypot(c.p.x - x, c.p.y - y, c.p.z - z); if (l < c.r + s.r * size * 0.55) small = Math.min(small, 1 - c.k); } if (small < 0.03) continue;
-        const p = k * 16; for (let j = 0; j < 16; j++) B[p + j] = A[o + j]; if (small < 1) for (let j = 0; j < 11; j++) B[p + j] *= small; if (F) { // what stands in the way of the eye goes, softly and as a whole
+        // those whose shadow may be seen come first in the list
+        let at = k; { const X = x - tx, Y2 = y - ty, Z2 = z - tz, q = (X * lx + Y2 * ly + Z2 * lz) / ll, a = X - lx * q, b = Y2 - ly * q, c = Z2 - lz * q, r = reach + s.r * size; if (s.huge || a * a + b * b + c * c < r * r) { if (n1 < k) { for (let j = 0; j < 16; j++) B[k * 16 + j] = B[n1 * 16 + j]; for (let j = 0; j < 3; j++) D[k * 3 + j] = D[n1 * 3 + j]; Z[k] = Z[n1]; at = n1; } n1++; } }
+        const p = at * 16; for (let j = 0; j < 16; j++) B[p + j] = A[o + j]; if (small < 1) for (let j = 0; j < 11; j++) B[p + j] *= small; if (F) { // what stands in the way of the eye goes, softly and as a whole
           let to = 0; if (w && d < L + 6 && size > 0.05) { const cy = Math.max(s.mid, h * 0.55) * size / size, x1 = x + up[u] * h * 0.62 - e.x, y1 = y + up[u + 1] * h * 0.62 - e.y, z1 = z + up[u + 2] * h * 0.62 - e.z, a = Math.max(0, Math.min(L - 0.9, (x1 * wx + y1 * wy + z1 * wz) / L)), r = Math.hypot(x1 - wx / L * a, y1 - wy / L * a, z1 - wz / L * a), R = Math.min(s.r * size, h * 0.55) * 0.82; if (r < R + 0.2 + (F[i] > 0.02 ? 0.35 : 0) && (a > 0.01 || r < R + 0.9) && (x1 * wx + y1 * wy + z1 * wz) / L < L - 0.2) to = 1; else if (h < 1.6 && d < 2.6) to = 1; void cy; }
-          if (F[i] !== to) { F[i] += Math.sign(to - F[i]) * Math.min(Math.abs(to - F[i]), dt * (to ? 5.5 : 3.2)); this.fading = true; } Z[k] = F[i]; }
-        const q = k * 3; D[q] = C[u]; D[q + 1] = C[u + 1]; D[q + 2] = C[u + 2]; k++;
+          if (F[i] !== to) { F[i] += Math.sign(to - F[i]) * Math.min(Math.abs(to - F[i]), dt * (to ? 5.5 : 3.2)); this.fading = true; } Z[at] = F[i]; }
+        const q = at * 3; D[q] = C[u]; D[q + 1] = C[u + 1]; D[q + 2] = C[u + 2]; k++;
       }
-      s.mesh.count = k; s.mesh.visible = k > 0; if (k) { const a = s.mesh.instanceMatrix, b = s.mesh.instanceColor; a.clearUpdateRanges(); a.addUpdateRange(0, k * 16); a.needsUpdate = true; b.clearUpdateRanges(); b.addUpdateRange(0, k * 3); b.needsUpdate = true; if (F) { s.gone.clearUpdateRanges(); s.gone.addUpdateRange(0, k); s.gone.needsUpdate = true; } }
+      s.mesh.count = k; s.mesh.near = n1; s.mesh.visible = k > 0; if (k) { const a = s.mesh.instanceMatrix, b = s.mesh.instanceColor; a.clearUpdateRanges(); a.addUpdateRange(0, k * 16); a.needsUpdate = true; b.clearUpdateRanges(); b.addUpdateRange(0, k * 3); b.needsUpdate = true; if (F) { s.gone.clearUpdateRanges(); s.gone.addUpdateRange(0, k); s.gone.needsUpdate = true; } }
     }
   }
   // the light at the edges: '#cfe8ff' by day, violet at night

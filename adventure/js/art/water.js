@@ -17,7 +17,7 @@ const FS = `uniform sampler2D uH; uniform float uT, uR, uShell, uDeepK; uniform 
     // foam: a solid edge, and rings that run to the shore and fade
     float e = d + wob * 0.24, edge = 1.0 - smoothstep(0.07, 0.1, e), wave = fract(e * 1.6 + uT * 0.22), ring = smoothstep(0.0, 0.04, wave) * (1.0 - smoothstep(0.06, 0.16, wave)) * (1.0 - smoothstep(0.25, 1.0, e)) * smoothstep(0.35, 0.55, a.g + 0.12);
     float foam = clamp(edge + ring * 0.75, 0.0, 1.0);
-    vec3 m = normalize(n + (vec3(a.r, b.g, a.g) - 0.5) * 0.42); float f = pow(1.0 - max(dot(n, v), 0.0), 3.0), spec = pow(max(dot(reflect(-uSunW, m), v), 0.0), 70.0); vec3 q = floor(vL * 5.0); float tw = fract(sin(dot(q, vec3(12.9, 78.2, 37.7))) * 43758.5), spark = step(0.965, tw) * pow(max(0.0, sin(uT * 2.2 + tw * 900.0)), 12.0); vec3 fl = fract(vL * 5.0) - 0.5; if (uShell < 0.5) fl.y = 0.0; spark *= smoothstep(0.24, 0.0, abs(fl.x) + abs(fl.y) + abs(fl.z)) ;
+    vec3 m = normalize(n + (vec3(a.r, b.g, a.g) - 0.5) * 0.42); float f = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0), spec = pow(max(dot(reflect(-uSunW, m), v), 0.0), 70.0); vec3 q = floor(vL * 5.0); float tw = fract(sin(dot(q, vec3(12.9, 78.2, 37.7))) * 43758.5), spark = step(0.965, tw) * pow(max(0.0, sin(uT * 2.2 + tw * 900.0)), 12.0); vec3 fl = fract(vL * 5.0) - 0.5; if (uShell < 0.5) fl.y = 0.0; spark *= smoothstep(0.24, 0.0, abs(fl.x) + abs(fl.y) + abs(fl.z)) ;
     c = mix(c, uFoam, f * 0.5); c += uSunC * (spec * 0.9 + spark * 1.3) * back; c = mix(c, uFoam, foam);
     float al = mix(0.6, 0.9, deep); al = max(al, foam * 0.96); al = mix(al, 1.0, f * 0.4); al *= smoothstep(-0.02, 0.03, d + 0.02 + (1.0 - uShell) * 0.0);
     gl_FragColor = vec4(c, al);

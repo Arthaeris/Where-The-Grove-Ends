@@ -11,13 +11,18 @@ import { Flora, KINDS } from '../art/flora.js';
 import { Sky } from '../art/sky.js';
 import { Fx } from '../art/fx.js';
 import { Water } from '../art/water.js';
-const A = V(), B = V(), C = V(), D = V(), ZERO = V();
+const A = V(), B = V(), C = V(), D = V(), ZERO = V(), SEE = new THREE.Frustum(), SM = new THREE.Matrix4(), BALL = new THREE.Sphere();
+// a large ground in pieces that share their points: what is out of sight, or out of reach of the shadows, is not drawn
+function pieces(g, paint, reach) {
+  const m = new THREE.Group(), P = g.attributes.position.array, I = g.index.array, s = reach * 0.62, cells = new Map(); for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, k = [0, 1, 2].map(i => Math.floor(P[a + i] / s + 0.5)).join(); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(I[t], I[t + 1], I[t + 2]); }
+  for (const c of cells.values()) { const h = new THREE.BufferGeometry(), b = new THREE.Box3(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(new Uint32Array(c), 1)); for (const i of c) b.expandByPoint(A.fromArray(P, i * 3)); h.boundingBox = b; h.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); m.add(new THREE.Mesh(h, paint)); } return m;
+}
 export class World {
   constructor(realm, { input, hud, sound }) {
     this.realm = realm; this.I = input; this.hud = hud; this.sound = sound; this.scene = new THREE.Scene(); this.field = new Field(realm.BODIES); this.t = 0; this.beings = []; this.solids = []; this.things = []; this.waters = []; this.trail = []; this.busy = 0; this.pals = []; this.run = RUN; this.inside = 0; this.sunk = 0;
-    this.ground = groundMaterial(realm.colors); this.meshes = realm.BODIES.map(b => { const m = new THREE.Mesh(mesh(b), this.ground); m.position.copy(b.at); m.receiveShadow = true; m.castShadow = b.shade !== false; this.scene.add(m); if (b.reach > 15) { m.rough = new THREE.Mesh(mesh({ ...b, cell: 0.95 }), this.ground); m.rough.position.copy(b.at); this.scene.add(m.rough); m.wide = b.reach; } return m; });
+    this.ground = groundMaterial(realm.colors); this.meshes = realm.BODIES.map(b => { const g = mesh(b), m = g.index.count > 6e4 ? pieces(g, this.ground, b.reach) : new THREE.Mesh(g, this.ground); m.position.copy(b.at); for (const x of m.children.length ? m.children : [m]) { x.receiveShadow = true; x.castShadow = b.shade !== false; } this.scene.add(m); if (b.reach > 15) { m.rough = new THREE.Mesh(mesh({ ...b, cell: 0.95 }), this.ground); m.rough.position.copy(b.at); this.scene.add(m.rough); m.wide = b.reach; } return m; });
     this.sky = new Sky(this.scene, realm.sky ?? 'day'); this.flora = new Flora(this.scene); this.fx = new Fx(this.scene);
-    const sun = this.sun = new THREE.DirectionalLight('#fff1da', 2.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3; const c = sun.shadow.camera; c.left = c.bottom = -13; c.right = c.top = 13; c.near = 1; c.far = 60; this.hemi = new THREE.HemisphereLight('#d3e9ff', '#a08fc0', 1.45); this.scene.add(sun, sun.target, this.hemi); this.scene.fog = new THREE.Fog('#a9dcf6', 34, 150);
+    const sun = this.sun = new THREE.DirectionalLight('#fff1da', 2.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3; const c = sun.shadow.camera; c.left = c.bottom = -13; c.right = c.top = 13; c.near = 1; c.far = 60; this.hemi = new THREE.HemisphereLight('#d3e9ff', '#a08fc0', 1.45); this.scene.add(sun, sun.target, this.hemi); this.flora.sun = sun; this.scene.fog = new THREE.Fog('#a9dcf6', 34, 150);
     this.cam = new Eye(this.field); this.eye = this.cam.eye; this.fogA = new THREE.Color('#a9dcf6'); this.fogB = new THREE.Color('#3a2f86');
   }
   drop(p) { return this.field.drop(p); }
@@ -66,8 +71,10 @@ export class World {
     const air = m.v.dot(m.up), sq = m.ground ? 1 : clamp(1 + air * 0.018, 0.86, 1.18); me.squash += (sq - me.squash) * (1 - Math.exp(-dt * 11)); if (!this.flying) me.tilt += ((m.ground ? m.speed * 0.004 : clamp(-air * 0.014, -0.14, 0.16)) - me.tilt) * (1 - Math.exp(-dt * 9));
     // steps
     if (m.ground && m.speed > 1.5) { this.stride = (this.stride ?? 0) + m.speed * dt; if (this.stride > 1.25) { this.stride = 0; const k = this.realm.under?.(m.p, m.up) ?? 'grass'; this.sound?.play('step', { rate: 0.94 + Math.random() * 0.12, gain: 0.35, on: k }); if (m.speed > 4.4) this.fx.burst?.('dust', p, m.up, { n: 2, size: 0.6, color: k === 'snow' ? '#ffffff' : k === 'crystal' ? '#b9a8ff' : '#e8dcc0' }); } }
-    for (const o of [...this.things]) o.update?.(o, dt);
-    for (const b of this.beings) { if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(this.eyeBy && this.focus ? this.focus : m.p); b.far = far > 520; if (far < 1600 || b.always) b.tick(dt); else b.box.visible = false; }
+    const all = this.all ??= []; all.length = 0; for (const o of this.things) all.push(o); for (const o of all) o.update?.(o, dt);
+    // Whoever is out of sight moves too, but one works out the pose only every fourth picture (every second one for those far away)
+    const free = !this.eyeBy && !this.inFight && !this.glide; if (free) SEE.setFromProjectionMatrix(SM.multiplyMatrices(this.eye.projectionMatrix, this.eye.matrixWorldInverse)); let no = this.tick;
+    for (const b of this.beings) { no++; if (b.squash !== 1 && b !== me) b.squash += (1 - b.squash) * (1 - Math.exp(-dt * 9)); const far = b.box.position.distanceToSquared(this.eyeBy && this.focus ? this.focus : m.p); b.far = far > 520; if (far < 1600 || b.always) { let every = 1; if (free && b !== me && !b.always && far > 9) { BALL.center.copy(b.box.position); BALL.radius = Math.max(b.high, b.wide ?? 1) * 1.4 + 3; every = !SEE.intersectsSphere(BALL) ? 4 : b.far ? 2 : 1; } b.owed = Math.min(0.1, (b.owed ?? 0) + dt); const due = no % every === 0; b.idle = every === 4 && !due; if (due) { b.tick(b.owed); b.owed = 0; } } else { b.box.visible = false; b.idle = true; } }
     if (this.eyeBy) { this.eyeBy(dt, this.eye); this.eye.updateMatrixWorld(); } else { this.cam.body = me.high; this.cam.step(dt, m, this.busy ? null : I); if (this.glide) { const g = this.glide; g.t += dt / 0.8; const k = step(0, 1, g.t); this.eye.position.lerpVectors(g.p, this.eye.position.clone(), k); this.eye.quaternion.slerpQuaternions(g.q, this.eye.quaternion.clone(), k); this.eye.updateMatrixWorld(); if (g.t >= 1) this.glide = null; } }
     // a world far away is drawn roughly; the shadows reach as far as one has zoomed out
     for (const x of this.meshes) if (x.rough) { const far = x.position.distanceTo(this.eye.position) > x.wide + 26; x.visible = !far; x.rough.visible = far; }
@@ -77,6 +84,13 @@ export class World {
     this.sky.update(this.t, this.eye, this.skyUp ?? this.cam.up); this.flora.ease(dt); this.flora.update(this.t, p, this.eye); this.fx.update(dt, this.eye); for (const w of this.waters) w.w.update(this.t); this.ground.userData.u.t.value = this.t; this.ground.userData.u.feet.value.copy(p);
     // under water one wades
     this.wet = false; for (const w of this.waters) if (!w.w.off) { let h = A.copy(p).sub(w.p).dot(w.up); const l2 = A.addScaledVector(w.up, -h).length(); if (w.bend && l2 < w.radius && h < 3) h = (A.copy(w.p).addScaledVector(w.up, -w.bend).distanceTo(p) - Math.abs(w.bend)) * Math.sign(w.bend); if (h < -0.15 && h > -3 && l2 < w.radius) { this.wet = true; if (h < -0.62) { m.p.addScaledVector(w.up, (-0.62 - h) * (1 - Math.exp(-dt * 7))); const s = m.v.dot(w.up); if (s < 0) m.v.addScaledVector(w.up, -s * 0.7); m.ground = m.ground || m.v.dot(w.up) < 0.5; m.air = 0; m.jumps = 0; } if (!this.wasWet && !m.ground) { this.fx.burst?.('splash', p, m.up, { n: 14 }); this.sound?.play('splash'); } } } this.wasWet = this.wet;
+  }
+  // Everything that may be seen later is drawn once behind the loading screen, tiny and unseen: a phone prepares shapes and shaders the first time it draws them, and the game would stop for a moment each time.
+  // extra: more things to prepare (the stuff of the fights). They are kept, so that the shaders stay
+  warm(extra, near = p => p.y < 400) {
+    const back = [], far = this.eye.far, box = new THREE.Group(), set = (o, k, v) => { const old = o[k]; if (old === v) return; back.push(() => { o[k] = old; }); o[k] = v; }; this.eye.updateMatrixWorld(); box.position.copy(this.eye.position).addScaledVector(this.eye.getWorldDirection(A), 3); box.scale.setScalar(0.001); if (extra) box.add(extra); this.scene.add(box); this.kept = extra;
+    for (const b of this.beings) b.idle = false; const at = new THREE.Vector3(), go = o => { if (o.userData.later || o.isLight || o === this.ground) return; o.getWorldPosition(at); if (o.parent === this.scene && !near(at)) return; set(o, 'visible', true); if (o.isMesh || o.isSprite || o.isPoints) { set(o, 'frustumCulled', false); if (o.isInstancedMesh) set(o, 'count', Math.max(1, Math.min(o.count, 1))); } for (const c of o.children) go(c); };
+    for (const o of this.scene.children) go(o); try { draw(this.scene, this.eye, 64, 32, this.t); } catch (e) { console.warn(e); } for (const f of back.reverse()) f(); box.removeFromParent(); this.eye.far = far;
   }
   draw(w, h) { draw(this.scene, this.eye, w, h, this.t); }
 }

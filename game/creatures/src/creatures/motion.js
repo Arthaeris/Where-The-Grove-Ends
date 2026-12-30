@@ -42,7 +42,8 @@ function setup(form, name, B, st, root) {
 }
 // the sheet on which all wishes are written. Lengths are in body heights, turns in radians
 const sheet = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 0, wide: 0, long: 0, cx: 0, cy: 0, cz: 0, hx: 0, hy: 0, hz: 0, headx: 0, heady: 0, headz: 0, push: 0, rise: 0, nx: 0, ny: 0, nz: 0, jaw: 0, lids: 0, ears: 0, earz: 0, earL: 0, earR: 0, tx: 0, ty: 0, tz: 0, wag: 0, curl: 0, crouch: 0, armx: 0, army: 0, armz: 0, elbow: 0, hand: 0, aL: null, aR: null, wingz: 0, wingy: 0, wingx: 0, flap: 0, beat: 0, fold: 0, puff: 0, glow: 0, wave: 0, spread: 0, legs: {}, loose: 0, big: 0, still: 0, settle: 0, tent: 0 });
-const wipe = (c) => { for (const k in c) if (typeof c[k] === 'number') c[k] = 0; c.aL = c.aR = null; for (const k in c.legs) { const l = c.legs[k]; l.x = l.y = l.z = l.free = l.p = 0; } return c; };
+const NUM = Object.entries(sheet()).filter((e) => typeof e[1] === 'number').map((e) => e[0]);
+const wipe = (c) => { for (let i = 0; i < NUM.length; i++) c[NUM[i]] = 0; c.aL = c.aR = null; for (const k in c.legs) { const l = c.legs[k]; l.x = l.y = l.z = l.free = l.p = 0; } return c; };
 
 export function animate(form, B, st, name) {
   const root = B.root.parent?.parent; const m = st.m ?? (st.m = setup(form, name ?? form.id, B, st, B.root)), { S, rig, legs, feet } = m, ch = wipe(m.ch), plan = form.plan, h = m.h, t = st.t; let dt = t - m.t; m.t = t; if (!(dt > 0) || dt > 0.25) dt = dt > 0.25 ? 0.05 : 0.0001; const sl = max(st.sleep || 0, st.pose?.sleep || 0), hp = min(1.2, st.happy || 0);
