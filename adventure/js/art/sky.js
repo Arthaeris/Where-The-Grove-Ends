@@ -13,10 +13,10 @@ export const THEMES = {
   snow: { top: '#4d8fe0', mid: '#a5d3f7', low: '#fbfdff', deep: '#b8d8f2', lit: '#ffffff', dim: '#b4cdee', cover: 0.62, sun: '#fffbe8', size: 0.8, star: 0, neb: 0, nebA: '#7fe0d0', nebB: '#a0a0ff', at: [-0.45, 0.42, -0.79], light: { sun: '#fff3e0', sky: '#e6f1ff', ground: '#a9c0e8', fog: '#e3f0fb' } },
   desert: { top: '#2f8fd0', mid: '#8fd0e0', low: '#fff0c4', deep: '#e8b888', lit: '#fff6e0', dim: '#e6b48f', cover: 0.3, sun: '#fff0b8', size: 1.3, star: 0, neb: 0, nebA: '#ffb060', nebB: '#ff80a0', at: [0.3, 0.7, -0.65], light: { sun: '#ffe9bd', sky: '#fdf0dc', ground: '#d29a68', fog: '#f9e3bd' } },
 };
-// inside a hollow planet one sees the day through the holes: the same sky, a little deeper; only the light is another
-THEMES.inside = { ...THEMES.day, top: '#1660cc', mid: '#3f9fea', low: '#a9dcf6', deep: '#4f9fdc', light: { sun: '#c8f4ff', sky: '#9a8af0', ground: '#4f3f98', fog: '#35246f' } };
 // the Grove: clean and bright, warm towards the horizon, few thin clouds and many heaped ones
 THEMES.grove = { ...THEMES.day, top: '#2673e6', mid: '#62bdf8', low: '#e6f5ff', deep: '#63b4f0', lit: '#ffffff', dim: '#b2c6fa', cover: 0.2, sun: '#fff0c0', size: 1.5, at: [0.5, 0.5, -0.7], light: { sun: '#fff0cf', sky: '#dcefff', ground: '#c8c0a8', fog: '#d6ecfa' } };
+// inside a hollow planet one sees the day through the holes: the same sky, a little deeper; only the light is another
+THEMES.inside = { ...THEMES.grove, light: { sun: '#c8f4ff', sky: '#9a8af0', ground: '#4f3f98', fog: '#35246f' } };
 // the Anti-Grove: a pale sky over the light side, nothing but night under the dark one
 THEMES.anti = { ...THEMES.day, top: '#6f6cbc', mid: '#b3a0d0', low: '#d8c4cc', deep: '#c4b0c4', lit: '#fff8f2', dim: '#c9bcd8', cover: 0.4, sun: '#ffffff', size: 0, at: [-0.35, 0.42, -0.8], light: { sun: '#fff3e2', sky: '#f6efff', ground: '#c9bcd8', fog: '#eadcd6' } };
 THEMES.antinight = { ...THEMES.night, top: '#07061a', mid: '#0d0a2a', low: '#171040', deep: '#0a0820', lit: '#2a2560', dim: '#151238', cover: 0.22, size: 0, star: 1, neb: 0.5, light: { sun: '#c9b8ff', sky: '#6a5ac0', ground: '#2a1f5a', fog: '#171040' } };

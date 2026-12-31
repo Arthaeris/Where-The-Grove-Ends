@@ -14,7 +14,7 @@ const el = (cls, html = '') => { const d = document.createElement('div'); d.clas
 export const NAME = 'Where the<br>Grove Ends', PLACES = { grove: 'The grove', hollow: 'The hollow world', valley: 'The Long Valley', anti: 'The Anti-Grove', ribbon: 'The Endless Ribbon', ring: 'The Rolling Ring' };
 // how far everything is, 0 to 1
 export const tell = (text, k) => { const b = root?.querySelector('.st-ld b'); if (b && text) b.textContent = text; if (k !== undefined) { root.style.setProperty('--k', k); const s = root.querySelector('.st-ld small'); if (s) s.textContent = Math.round(k * 100) + ' of 100'; } };
-const AZ = Math.atan2(START.ahead.x, START.ahead.z), BODY = { grove: { at: HOME, r: GR, az: AZ, el: 0.16, up: 6 }, hollow: { at: V(0, 0, 0), r: 17.85, az: Math.atan2(38, 44), el: 0.42, up: 1 } };
+const AZ = Math.atan2(START.ahead.x, START.ahead.z), BODY = { grove: { at: HOME, r: GR, az: AZ, el: 0.16, up: 6 }, hollow: { at: V(0, 0, 0), r: 23, az: Math.atan2(38, 44), el: 0.42, up: 1 } };
 // where the eye is after t seconds of circling
 export function orbit(e, where, t) { const b = BODY[where] ?? BODY.grove, k = b.r / 19, a = b.az + t * 0.028, d = 88 * k; A.set(sin(a) * cos(b.el), sin(b.el), cos(a) * cos(b.el)); e.position.copy(b.at).addScaledVector(A, d); C.set(cos(a), 0, -sin(a)); B.copy(b.at).addScaledVector(Y, b.up * k).addScaledVector(C, -19 * k); e.up.copy(Y); e.lookAt(B); e.fov = 46; e.updateProjectionMatrix(); return b; }
 // where the game's own eye would be right now
@@ -22,7 +22,7 @@ const pose = w => { w.cam.fresh = true; w.cam.body = w.me?.high ?? 1; w.cam.step
 
 // x: { w, game, H, sound, val, was, isNew, tune, spot }. begin(kind) is called when the game starts: 'new', 'back' or 'first'
 export function startScreen({ w, game, H, sound, val, anti, rib, fir, was, isNew, begin }) {
-  const inV = was === 'valley', inA = was === 'anti', inR = was === 'ribbon', inF = was === 'ring'; if (inV) val.leave(); if (inA) anti.leave(); if (inR) rib.leave(); if (inF) fir.leave(); const hud = $('#hud'), day = w.fogA.clone(), where = was === 'hollow' || was === 'inside' || inA || inR || inF ? 'hollow' : 'grove', goal = sessionStorage_('grove-go'), DAY = where === 'grove' ? 'grove' : 'day'; let t = 0, dawn = 0, up = 0, page = 'load', busy = false, eyeOn = null;
+  const inV = was === 'valley', inA = was === 'anti', inR = was === 'ribbon', inF = was === 'ring'; if (inV) val.leave(); if (inA) anti.leave(); if (inR) rib.leave(); if (inF) fir.leave(); const hud = $('#hud'), day = w.fogA.clone(), where = was === 'hollow' || was === 'inside' || inA || inR || inF ? 'hollow' : 'grove', goal = sessionStorage_('grove-go'), DAY = 'grove'; let t = 0, dawn = 0, up = 0, page = 'load', busy = false, eyeOn = null;
   const shade = root.querySelector('.st-shade') ?? root.appendChild(el('st-shade')), body = root.appendChild(el('st-page'));
   const circle = () => { w.skyUp = Y; w.sky.first = true; w.scene.fog.near = 90; w.scene.fog.far = 420; w.me.shown = 1; w.takeEye(eyeOn = (dt, e) => { if (up) dawn = Math.min(1, dawn + dt / 5.5); t += dt; const b = orbit(e, where, t), n = 1 - step(0.1, 0.75, dawn), pink = step(0.12, 0.45, dawn) * (1 - step(0.5, 1, dawn)); w.focus = b.at; if (dawn < 0.5) sky(w, 'night', 'sunset', step(0.05, 0.5, dawn)); else sky(w, 'sunset', DAY, step(0.5, 1, dawn)); w.lastly = () => light(w, day, n, pink); }); };
   const free = () => { w.lastly = null; w.skyUp = null; w.focus = null; w.fogA.copy(day); w.scene.fog.near = 34; w.scene.fog.far = 150; w.sky.set('day'); w.blended = undefined; };
