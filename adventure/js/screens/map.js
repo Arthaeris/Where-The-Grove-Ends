@@ -1,11 +1,11 @@
 // THE VALLEY, SEEN FROM AFAR: the real one, not a picture. The eye stands off the near bank: the spring is at the left, and the river runs to the right.
 //   all: the whole island, each land with a line to its label.  near(z): along the river, everybody on their own land.  land(i): right in front of one land
 import { V, clamp } from '../world/field.js';
-import { VAL, V_, bed, high, placeOf } from '../realms/valley.js';
+import { VAL, V_, middle } from '../realms/valley.js';
 import { view, spot } from '../view.js';
 const { tan, max, min, exp, abs, PI } = Math, NS = 'http://www.w3.org/2000/svg';
 export function valleyMap(w, val, layer, o) {
-  const end = val.peek(), cur = { p: V(), l: V(), f: 46 }, to = { p: V(), l: V(), f: 46 }, A = V(), n = () => V_.lands.length, mid = i => { const q = placeOf(i), z = (q.z0 + q.z1) / 2, x = bed(z) + q.side * 8.6; return { x, z, y: high(x, z), side: q.side }; };
+  const end = val.peek(), cur = { p: V(), l: V(), f: 46 }, to = { p: V(), l: V(), f: 46 }, A = V(), n = () => V_.lands.length, mid = middle;
   const svg = document.createElementNS(NS, 'svg'), lines = [], labels = V_.lands.map((e, i) => { const l = o.label(e, i); layer.append(l); const k = document.createElementNS(NS, 'path'); svg.append(k); lines.push(k); return l; }); svg.setAttribute('class', 'v-lines'); layer.prepend(svg);
   let mode = '', z = 14, land = 0, settled = false, fresh = true, run = 0, tags = new Map(); const M = {}, low = 8, far = () => max(low, V_.len - 9);
   const set = (a, b, f) => { to.p.set(...a).add(VAL); to.l.set(...b).add(VAL); to.f = f; if (fresh) { cur.p.copy(to.p); cur.l.copy(to.l); cur.f = f; fresh = false; } };
