@@ -53,7 +53,7 @@ export class Flora {
         const o = i * 16, x = A[o + 12], y = A[o + 13], z = A[o + 14], u = i * 3, dx = e.x - x, dy = e.y - y, dz = e.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > s.far) continue;
         const size = Math.hypot(A[o + 4], A[o + 5], A[o + 6]); if (s.r * size < d * 0.012) continue; const h = s.high * size; if (dx * up[u] + dy * up[u + 1] + dz * up[u + 2] < -d * (h < 1.1 ? 0.04 + h * 0.3 : 0.34 + h * 0.06)) continue; // the ground hides it
        
-        ball.center.set(x + up[u] * s.mid * size, y + up[u + 1] * s.mid * size, z + up[u + 2] * s.mid * size); ball.radius = s.r * size + margin; if (!frustum.intersectsSphere(ball)) continue;
+        ball.center.set(x + up[u] * s.mid * size, y + up[u + 1] * s.mid * size, z + up[u + 2] * s.mid * size); ball.radius = s.r * size + margin; if (!frustum.intersectsSphere(ball)) continue; if (this.hid?.(s, i, e, h)) continue;
         let small = 1; for (const c of this.clears ?? []) if (h > 0.75) { const l = Math.hypot(c.p.x - x, c.p.y - y, c.p.z - z); if (l < c.r + s.r * size * 0.55) small = Math.min(small, 1 - c.k); } if (small < 0.03) continue;
         // those whose shadow may be seen come first in the list
         let at = k; { const X = x - tx, Y2 = y - ty, Z2 = z - tz, q = (X * lx + Y2 * ly + Z2 * lz) / ll, a = X - lx * q, b = Y2 - ly * q, c = Z2 - lz * q, r = reach + s.r * size; if (s.huge || a * a + b * b + c * c < r * r) { if (n1 < k) { for (let j = 0; j < 16; j++) B[k * 16 + j] = B[n1 * 16 + j]; for (let j = 0; j < 3; j++) D[k * 3 + j] = D[n1 * 3 + j]; Z[k] = Z[n1]; at = n1; } n1++; } }

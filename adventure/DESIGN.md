@@ -130,7 +130,7 @@ The overworld for all further progress: an endless flat plane with two sides, an
 - **How one gets there.** Dark bands hold the sun inside the hollow world (`hold`). Once Umbrarch has joined and one is inside, it lets go (`untie`), and a rift opens near its seat. The blossom at the first hole leads up again.
 - **Two sides, one way on both.** On the light side darkness has leaked out of the holes and drawn the way. On the dark side nothing can be seen, until realms are free. One may walk anywhere on both sides.
 - **A freed realm** pushes the darkness back through its hole and grows into the land it stands for, on both sides (`LAND`: blocks, pink waves, dunes in rings, snow, reef, storm). Light runs along the way on the dark side. The void fills up with colourful lands.
-- **Guardians** (`HOLES`): the cube 16 and the ribbon 20 on the light side, the ring 24 dark, the snow 28 light, the reef 32 and the storm 37 dark. A closed hole cannot be passed, so one has to go down at an open one and walk along the light. Beaten once, a guardian is free and stays there to talk (`boss.stays`).
+- **Guardians** (`HOLES`): the ribbon 16 (a world of its own, see below) and the cube 20 on the light side (they changed places on 2026-12-31, old saves are moved once: `st.v2`), the ring 24 dark, the snow 28 light, the reef 32 and the storm 37 dark. A closed hole cannot be passed, so one has to go down at an open one and walk along the light. Beaten once, a guardian is free and stays there to talk (`boss.stays`).
 - **The gradient** (`wildAt`): every hole has a `base` level (9 to 25). Between two holes it goes evenly along the way, and rises 0.25 a metre away from it, for ever. On the dark side times 1.5. It depends on the place alone and never changes. A guardian is about base + 3 in the light, base x 1.5 in the dark.
 - **Safe ground** is what changes: the way (always, also where it is still dark) and the free lands. A land starts at 24 m (`FIRST`) and grows 14 m (`GROWS`) with every realm freed after it, on the dark side 0.7 of that (`DARK`). The order is that of `st.free`. So the first land reaches the farthest and meets creatures as strong as those right by the last realms. A land never covers what a closed realm holds (`owner`).
 - **The Void** (`js/realms/void.js`): everywhere else the leader loses 1.5 % of its health a second and 0.05 more a metre, the others 0.4 of it. Worn out: the next one steps in. All worn out: one wakes in the Long Valley. The heart works out there, but leads back only to the nearest safe ground. In a fight (`o.void`) it takes 1/16 after each round, beside any other status, and nobody recovers after the fight.
@@ -138,7 +138,19 @@ The overworld for all further progress: an endless flat plane with two sides, an
 - The idea behind it: the Anti-Grove is endless matter with nothing in it. The Grove is the small rest that holds the roots of everything.
 - **From above**: the zoom button, once more after the farthest step.
 - Plants of the void repeat in a tile around the player (`wide`), those of the lands are made when the realm is freed (`colour`). The way is kept in a picture of one metre per dot (`survey`).
-- Still open: the realms themselves behind the holes, and the secrets far from the way.
+- A hole with `realm: true` has no guardian next to it but a blossom that leads up into the realm. Freed up there, it grows down here as soon as one is back.
+- Still open: the realms behind the other holes, and the secrets far from the way.
+
+## The Endless Ribbon (since 2026-12-31), the second realm
+A real Moebius ribbon that one walks on: one side, one edge. `js/realms/ribbon.js` the shape and the ground, `ribbon-grand.js` the harp, the edge, the silence and the films, `ribbon-play.js` what happens there. About 11,800 square metres, the hollow world has 6,700.
+- **Places** are given as `[t, u]`: t goes 0 to 4 (spring, summer, autumn, winter), u is metres from the middle. t and t + 2 lie back to back, with u turned round. `place`, `whereIs` and `wayAt` do the rest. Three holes lead through to the other face.
+- **The story**: the song that never ended has lost its three voices. Where a voice is missing its season is pale. Every voice brings back the colours of one season in a wave (`voice`), and a string of the harp in the middle.
+- **The voices**, in any order, for any team: the nine stones (what blooms on the other face wants to be golden on this one, a post through the ground shows which corner is which), the round (listen, then ring four bells in that order), the lost note (it runs over the edge and through a hole, and waits when one falls behind).
+- **Lyrasol** 14, 16, 18: once after every voice, joins after the third fight. Then `done`, and the ribbon grows in the Anti-Grove.
+- **For those who look**: five chests (hill, high ledge, maze, peak, the heart in the middle), the old stone for echo and dusk that wakes the way to the heart, hums along the whole edge (once round is twice round), the two blossoms across the middle.
+- **Creatures** 11 to 15, a little more with every season.
+- **The arrow** (`towards`) knows both ways: along the ribbon, or over the edge.
+- What stands right behind the ground on the other face is not drawn (`hid`).
 
 ## Growing up (since 2026-12-31). `js/evolve.js`
 - Every evolution has its own level, chosen by the owner on the page "Grove Ends evolutions". It happens at a level-up after a fight, one form at a time. The roguelike keeps its two levels (9 and 13).
