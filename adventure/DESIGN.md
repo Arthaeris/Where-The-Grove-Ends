@@ -169,3 +169,7 @@ A ring of ash and stone that turns itself inside out, over and over, like a ring
 - **Calderagon** 20, 22, 24: after each vent, joins after the third fight. The giant in the middle is made of its heat. At the end only a small flame is left, and it burns by itself.
 - **For those who look**: five chests, one of them rises in the crater once the old stone has met earth and water, hums once around the tube, two blossoms right through the middle.
 - **Creatures** 16 to 19. Fire does no harm: it throws one back to where one stood last.
+
+## Speech and what a win brings
+- **What somebody says stands until one taps**, in scenes and in fights alike: boss lines, a boss leaving or joining, a new form, a new move, a loss. The first tap finishes the line, the next one goes on. Only the blow-by-blow of a round goes on by itself. Title cards have no tap, they stay longer the more they say.
+- **After a win the whole team stands side by side at the bottom**: picture, level, bar, and what was won in green. What was there before is white. A full bar flashes, the level goes up, and the rest runs into the next level. The first tap finishes the counting, the second goes on. What was found stands above it. New forms and new moves come after that.

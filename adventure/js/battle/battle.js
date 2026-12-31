@@ -22,7 +22,7 @@ export async function fight(world, o) {
 async function play(world, o) {
   await ready(); const foe = o.foe.mv?.length ? o.foe : wild(o.foe.n, o.foe.lv ?? 5), boss = o.boss ? { need: 3, ...o.boss, wins: save.boss[o.boss.id]?.wins ?? o.boss.wins ?? 0 } : null, run = makeRun(foe, { boss, el: o.el }); if (save.seen && !save.seen.includes(foe.n)) save.seen.push(foe.n);
   const clock = new Clock(), fx = new ShowFx(world.scene), v = V(), hud = new Hud(clock, (p) => { v.copy(p).project(world.eye); return { x: (v.x * 0.5 + 0.5) * view.w, y: (0.5 - v.y * 0.5) * view.h }; }), cam = new Camera(world, clock), show = new Show(world, clock, fx, cam, hud), R = { world, clock, fx, hud, cam, show, run, foe, boss, o, phase: 0, marks: boss ? (boss.wins > 0 ? [0.66, 0.33] : [0.5]) : [], own: new Map(), shy: new Map(), get guests() { return new Set(this.beings.values()); }, extra: [], tries: 0, since: 0 };
-  R.void = hud.void = show.void = !!o.void; meetKits(foe, R); run.used = new Set([run.team[0]]); world.hush?.(true); if (o.debug) globalThis.F = R;
+  R.void = hud.void = show.void = !!o.void; hud.pilot = !!o.pilot; meetKits(foe, R); run.used = new Set([run.team[0]]); world.hush?.(true); if (o.debug) globalThis.F = R;
   // who is who. The leader of the team may be worn out: then the next one steps in
   const pals = [...(o.pals ?? [])], beings = new Map([[save.team[0], o.me]]); for (const m of save.team.slice(1)) { const i = pals.findIndex((b) => b.m === m || b.name === m.n); if (i >= 0) beings.set(m, pals.splice(i, 1)[0]); } R.beings = beings; for (const b of [o.me, ...(o.pals ?? [])]) if (!b.home0) b.shown = 1;
   const F = (R.enemy = new Actor(o.foeBeing, world)), sizes = Math.max(0.6, o.me.wide ?? 0.5) + Math.max(0.6, F.w), long = Math.min(9, 2 + sizes * 1.0), mid = o.place ? (o.place.p ?? o.place) : V().copy(o.me.box.position).lerp(o.foeBeing.box.position, 0.5);
@@ -51,7 +51,7 @@ function shots(R) {
   const { cam, hud } = R, ball = (a) => a.seat ? home(a) : ({ p: a.chest(), r: a.w * 0.95, rh: a.h * 0.56, up: a.up }), low = parseFloat(getComputedStyle(hud.low).bottom) || 10, top = parseFloat(getComputedStyle(hud.top).top) || 10;
   // the part of the picture that is free: between the plate of the foe and the buttons
   // while one chooses, the buttons take the lower third. While something happens, only the line of text
-  const room = (px) => ({ x0: R.boss ? -0.62 : -0.5, x1: R.boss ? 0.46 : 0.5, y0: Math.min(0, -1 + (2 * (low + px)) / view.h), y1: 1 - (2 * (top + (R.boss ? 48 : 30))) / view.h }); Object.defineProperty(cam, 'region', { get: () => room(52), configurable: true });
+  const room = (px) => ({ x0: R.boss ? -0.62 : -0.5, x1: R.boss ? 0.46 : 0.5, y0: Math.min(0, -1 + (2 * (low + px)) / view.h), y1: 1 - (2 * (top + (R.boss ? 48 : 30))) / view.h }); Object.defineProperty(cam, 'region', { get: () => room(hud.tall || 52), configurable: true });
   const home = (a) => { const g = a.seat ?? a.home; return { p: V().copy(g.p).addScaledVector(g.up, a.h * 0.52), r: a.w * 0.95, rh: a.h * 0.58, up: g.up }; };
   // the middle part of the free region, for one alone
   const part = (fill) => { const g = cam.region, x = (g.x0 + g.x1) / 2, y = (g.y0 + g.y1) / 2, w = ((g.x1 - g.x0) / 2) * fill, h = ((g.y1 - g.y0) / 2) * fill; return { x0: x - w, x1: x + w, y0: y - h, y1: y + h }; };
@@ -79,7 +79,7 @@ async function story(R) {
   const mine = () => sideOfMine(run.team[0]);
   if (boss) {
     await come; const tone = TONE[elOf(foe)], gone = hud.title(N, boss.title ?? D.legendTraits[N]?.name ?? 'Boss creature'); F.pose('growl'); F.squash = 1.08; show.sfx('roar', 0.75); cam.shake = 1; hud.dim(0.5); for (let i = 0; i < 3; i++) show.at(i * 0.18, () => { R.fx.ring(F.p, F.up, tone.c, 3.4 + F.w, 0.7); cam.shake = 0.7; }); R.fx.burst(F.chest(), [...tone.bits, 'streak'], [tone.c, tone.c2], 40, { speed: 6, up: 2, size: 0.42, life: 1 }); await clock.wait(1.5); F.pose(''); hud.dim(0); gone();
-    if (boss.wins > 0) hud.say(pick(['It remembers you.', 'You again! It looks glad.', 'It has been waiting for you.']), 0.4); cam.go(cam.shots.base, 1.1); await clock.wait(0.8);
+    if (boss.wins > 0) await hud.tell(pick(['It remembers you.', 'You again! It looks glad.', 'It has been waiting for you.'])); hud.hush(); cam.go(cam.shots.base, 1.1); await clock.wait(0.8);
   } else { hud.say('A wild ' + N + '!', 0.2); F.pose('yes'); show.at(0.85, () => F.pose('')); await come; }
   hud.plate('foe', sideOfFoe(foe), { boss, marks: R.marks, title: boss ? boss.title ?? D.legendTraits[N]?.name ?? 'Boss' : '', pips: boss ? [boss.wins, boss.need] : null }); await clock.wait(0.2); hud.plate('me', mine()); await clock.wait(boss ? 0.5 : 0.3);
 
@@ -155,41 +155,41 @@ async function friend(R) {
 }
 async function welcomeIn(R) {
   const { foe, hud, clock } = R; const fresh = !save.dex.includes(foe.n); foe.st = ''; clean(foe); foe.mv = foe.mv.filter((id) => !id.startsWith('big_')); delete foe.x; foe.hp = Math.max(foe.hp, Math.ceil(maxHp(foe) * 0.6)); rested(R); let to, sent = null;
-  if (!isFull()) { to = join(foe); await hud.say(foe.n + ' joins your team!', 0.6); } else { hud.hush(); if (R.o.pilot) { to = join(foe); } else { const { welcome } = await import('../screens/screens.js'); ({ to, sent } = await welcome(foe)); } await hud.say(sent ? sent.n + ' goes to the camp and waits there.' : foe.n + ' goes to the camp and waits there.', 0.7); }
+  if (!isFull()) { to = join(foe); await hud.tell(foe.n + ' joins your team!'); } else { hud.hush(); if (R.o.pilot) { to = join(foe); } else { const { welcome } = await import('../screens/screens.js'); ({ to, sent } = await welcome(foe)); } await hud.tell(sent ? sent.n + ' goes to the camp and waits there.' : foe.n + ' goes to the camp and waits there.'); }
   store(); await clock.wait(0.2); return { end: 'friend', friend: foe, to, sent, fresh };
 }
 async function won(R) {
   const { show, hud, cam, clock, foe, boss, run } = R, M = show.me, F = R.enemy; hud.plates.foe?.box.classList.add('out'); R.world.sound?.music?.('win'); show.sfx('win');
   if (boss) {
-    const wins = boss.wins + 1, last = wins >= boss.need; save.boss[boss.id] = { ...save.boss[boss.id], wins }; F.rage = null; await clock.wait(0.3); F.down = false; F.st = ''; F.pose('no'); F.squash = 0.85; cam.go(cam.shots.face(F, 0.6), 0.9); await clock.wait(0.8); F.pose(''); await learn(R, false);
-    cam.go(cam.shots.face(F, 0.6), 0.9); if (last && boss.stays) { F.hidden = 0; await hud.say(line_(boss) ?? 'The darkness lets go of ' + foe.n + '.', 0.9, 'boss'); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['star', 'spark'], ['#ffe27a', '#ffffff', '#ffd2a0'], 44, { speed: 4, up: 3.4, fall: 0.6, size: 0.42, life: 1.5, spin: 1 }); await clock.wait(0.7); rested(R); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); return { end: 'won', loot, boss: { id: boss.id, wins, last } }; }
-    if (last) { await hud.say(foe.n + ' looks at you for a long time.', 0.7); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['heart', 'star'], ['#ff6f9e', '#ffe27a', '#ffffff'], 36, { speed: 3.4, up: 3, fall: 1.6, size: 0.46, life: 1.4, spin: 1 }); await hud.say('It bows its head. It wants to go with you!', 0.8); const e = await welcomeIn(R); return { ...e, boss: { id: boss.id, wins, last } }; }
-    const line = Array.isArray(boss.line) ? boss.line[Math.min(boss.wins, boss.line.length - 1)] : boss.line; await hud.say(line ?? pick(['Not bad, little one. Come back when you are stronger.', 'We will meet again.']), 1.1, 'boss');
-    F.pose('wind'); await clock.wait(0.35); F.pose(''); show.sfx('jump'); show.dust(F.p, 14); cam.shake = 0.5; await clock.during(0.9, (k) => { F.air = 11 * k * k + 2 * k; F.hidden = ease((k - 0.6) / 0.4); }); F.hidden = 1; cam.go(cam.shots.orbit(M), 1); await hud.say(foe.n + ' is gone, for now. ' + (boss.need - wins) + ' more ' + (boss.need - wins === 1 ? 'win' : 'wins') + '.', 0.5); rested(R); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); return { end: 'won', left: true, loot, boss: { id: boss.id, wins, last } };
+    const wins = boss.wins + 1, last = wins >= boss.need; save.boss[boss.id] = { ...save.boss[boss.id], wins }; F.rage = null; await clock.wait(0.3); F.down = false; F.st = ''; F.pose('no'); F.squash = 0.85; cam.go(cam.shots.face(F, 0.6), 0.9); await clock.wait(0.8); F.pose(''); const loot = spoils(R); await learn(R, false, loot);
+    cam.go(cam.shots.face(F, 0.6), 0.9); if (last && boss.stays) { F.hidden = 0; const l = line_(boss); await hud.tell(l ?? 'The darkness lets go of ' + foe.n + '.', l ? foe.n : ''); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['star', 'spark'], ['#ffe27a', '#ffffff', '#ffd2a0'], 44, { speed: 4, up: 3.4, fall: 0.6, size: 0.42, life: 1.5, spin: 1 }); await clock.wait(0.7); rested(R); return { end: 'won', loot, boss: { id: boss.id, wins, last } }; }
+    if (last) { await hud.tell(foe.n + ' looks at you for a long time.'); show.cheer(F); show.sfx('friend'); R.fx.burst(F.chest(), ['heart', 'star'], ['#ff6f9e', '#ffe27a', '#ffffff'], 36, { speed: 3.4, up: 3, fall: 1.6, size: 0.46, life: 1.4, spin: 1 }); await hud.tell('It bows its head. It wants to go with you!'); const e = await welcomeIn(R); return { ...e, boss: { id: boss.id, wins, last } }; }
+    await hud.tell(said(boss) ?? pick(['Not bad, little one. Come back when you are stronger.', 'We will meet again.']), foe.n);
+    F.pose('wind'); await clock.wait(0.35); F.pose(''); show.sfx('jump'); show.dust(F.p, 14); cam.shake = 0.5; await clock.during(0.9, (k) => { F.air = 11 * k * k + 2 * k; F.hidden = ease((k - 0.6) / 0.4); }); F.hidden = 1; cam.go(cam.shots.orbit(M), 1); await hud.tell(foe.n + ' is gone, for now. ' + (boss.need - wins) + ' more ' + (boss.need - wins === 1 ? 'win' : 'wins') + '.'); rested(R); return { end: 'won', left: true, loot, boss: { id: boss.id, wins, last } };
   }
-  meet; await clock.wait(0.1); await learn(R, false); const loot = spoils(R); if (loot.text) await hud.say(loot.text, 0.4); rested(R); void run; return { end: 'won', loot };
+  meet; await clock.wait(0.1); const loot = spoils(R); await learn(R, false, loot); rested(R); void run; return { end: 'won', loot };
 }
 const rested = (R) => { if (!R.void) rest(); }; // nobody catches their breath in the Void
+const said = (b) => (Array.isArray(b.line) ? b.line[Math.min(b.wins, b.line.length - 1)] : b.line);
 const line_ = (b) => (Array.isArray(b.line) ? b.line.at(-1) : b.line);
 function spoils(R) { const { foe, boss } = R, coins = Math.round((boss ? 12 : 2) + foe.lv * (boss ? 1.5 : 0.5)), berry = boss ? 2 : Math.random() < 0.4 ? 1 : 0, honey = boss ? 1 : Math.random() < 0.08 ? 1 : 0; save.coins += coins; if (berry) give('berry', berry); if (honey) give('honey', honey); const l = [berry && (berry > 1 ? berry + ' berries' : 'a berry'), honey && 'some honey', coins + (coins === 1 ? ' hum' : ' hums')].filter(Boolean); return { coins, berry, honey, text: 'You find ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l.at(-1) + '.' }; }
-// experience, levels, moves and new forms, for the leader in full and for the others in short
-async function learn(R, asFriend) {
+// experience and levels for the whole team at once, then new forms and moves
+async function learn(R, asFriend, loot = null) {
   const { run, foe, show, hud, cam, clock, boss } = R, list = grow(run, foe, { boss: !!boss, friend: asFriend, el: R.o.el, at: { land: R.o.land ?? null, void: !!R.void } }), lead = list.find((x) => x.m === run.team[0]), rest_ = list.filter((x) => x !== lead), M = show.me;
+  if (lead && lead.m.hp > 0) { cam.go(cam.shots.orbit(M), 1.1); if (!asFriend) show.cheer(M); } hud.plates.me?.box.classList.add('out'); hud.tall = 112; await clock.wait(0.35);
+  await hud.gain(list, { faces: R.o.faces, loot, level: (x) => { if (x === lead && lead.m.hp > 0) show.shine(M); else show.sfx('levelup', 1.12, 0.8); }, tick: (k) => show.sfx('blip', 0.9 + k * 0.7, 0.22) }); hud.tall = 0;
   if (lead && lead.m.hp > 0) {
-    const { was, now, m } = lead; cam.go(cam.shots.orbit(M), 1.1); if (!asFriend) show.cheer(M); const P = hud.plates.me; hud.say(was.n + ' gets ' + lead.got + ' XP.', 0); await clock.wait(0.45);
-    for (let lv = was.lv; lv <= now.lv; lv++) { const all = lv * 2 + 2, a = lv === was.lv ? was.xp / all : 0, b = lv === now.lv ? now.xp / all : 1; await clock.during(0.22 + 0.5 * (b - a), (k) => hud.xp(a + (b - a) * k)); if (lv < now.lv) { show.shine(M); hud.refresh('me', { lv: lv + 1, xp: 0 }); hud.pop(M.chest(V(), 1.1), 'Level ' + (lv + 1) + '!', 'level'); await clock.wait(0.55); } }
-    if (now.lv > was.lv) { hud.health('me', now.hp, now.max); await hud.say(was.n + ' is now level ' + now.lv + '!', 0.35); } else await clock.wait(0.25);
+    const { was, now, m } = lead, P = hud.plates.me;
     if (now.n !== was.n) await evolve(R, M, was, now); P.m.xp = now.xp; hud.refresh('me', now);
-    for (const id of lead.learns) { show.sfx('learn'); await hud.say(now.n + ' learns ' + moveOf(id).name + '!', 0.5); } for (const id of lead.wants) await offer(R, m, id);
+    for (const id of lead.learns) { show.sfx('learn'); await hud.tell(now.n + ' learns ' + moveOf(id).name + '!'); } for (const id of lead.wants) await offer(R, m, id);
   }
-  for (const x of rest_) { if (x.now.n !== x.was.n) { const a = R.beings.get(x.m) && !R.extra.includes(R.beings.get(x.m)) ? R.actor(x.m) : null; if (a) { a.hidden = 0; await evolve(R, a, x.was, x.now); } else await hud.say(x.was.n + ' became ' + x.now.n + '!', 0.5); } for (const id of x.wants) await offer(R, x.m, id); }
-  const up = rest_.filter((x) => x.now.lv > x.was.lv && x.now.n === x.was.n).map((x) => x.now.n + ' (' + x.now.lv + ')'); if (up.length) await hud.say((up.length > 1 ? up.slice(0, -1).join(', ') + ' and ' + up.at(-1) : up[0]) + ' levelled up, too.', 0.35);
+  for (const x of rest_) { if (x.now.n !== x.was.n) { const a = R.beings.get(x.m) && !R.extra.includes(R.beings.get(x.m)) ? R.actor(x.m) : null; if (a) { a.hidden = 0; await evolve(R, a, x.was, x.now); } else await hud.tell(x.was.n + ' became ' + x.now.n + '!'); } for (const id of x.wants) await offer(R, x.m, id); }
 }
-async function evolve(R, a, was, now) { const { hud, show, cam } = R; hud.say(was.n + ' begins to glow ...', 0.3); await R.clock.wait(0.5); hud.hush(); await show.evolve(a, now.n, a.b.span); if (a === show.me) hud.refresh('me', now); const gone = hud.title(now.n, 'New form of ' + was.n); await R.clock.wait(1.6); gone(); await hud.say(was.n + ' became ' + now.n + '!', 0.5); void cam; }
+async function evolve(R, a, was, now) { const { hud, show, cam } = R; hud.say(was.n + ' begins to glow ...', 0.3); await R.clock.wait(0.5); hud.hush(); await show.evolve(a, now.n, a.b.span); if (a === show.me) hud.refresh('me', now); const gone = hud.title(now.n, 'New form of ' + was.n); await R.clock.wait(1.6); gone(); await hud.tell(was.n + ' became ' + now.n + '!'); void cam; }
 async function offer(R, m, id) { const { hud, show } = R; if (R.o.pilot) return; hud.hush(); const i = await hud.forget(m, id); if (i < 0) { await hud.say(m.n + ' keeps its old moves.', 0.3); return; } const old = moveOf(m.mv[i]).name; m.kn = [...new Set([...(m.kn ?? []), m.mv[i], id])]; m.mv[i] = id; m.u = m.mv.map((x) => moveOf(x).u); show.sfx('learn'); await hud.say(m.n + ' forgets ' + old + ' and learns ' + moveOf(id).name + '!', 0.5); }
 async function flee(R) { const { hud, show, cam } = R, M = show.me; hud.say('You get away.', 0); show.sfx('flee'); M.turn = Math.PI; M.pose(''); void cam; await R.clock.during(0.55, (k) => { M.along = -0.45 * out(k); M.air = Math.abs(Math.sin(k * Math.PI * 2)) * 0.5; }); M.home.p.copy(M.p); M.home.up.copy(M.up); M.along = 0; rest0(); return { end: 'fled' }; }
 const rest0 = () => { for (const m of save.team) refill(m); };
-async function lost(R) { const { hud, clock, cam, show } = R; cam.go(cam.shots.face(show.me, 0.5), 1.2); await hud.say('Nobody can go on ...', 0.6); hud.dim(1); await hud.say('You wake up at the camp.', 0.6); heal(); void clock; return { end: 'lost' }; }
+async function lost(R) { const { hud, clock, cam, show } = R; cam.go(cam.shots.face(show.me, 0.5), 1.2); await hud.tell('Nobody can go on ...'); hud.dim(1); await hud.tell('You wake up at the camp.'); heal(); void clock; return { end: 'lost' }; }
 /* README
 fight(world, {
   foe,        // a creature of the rules (save.js: wild('Mossling', 5)), or just { n, lv }

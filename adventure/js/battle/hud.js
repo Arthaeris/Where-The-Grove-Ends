@@ -1,7 +1,7 @@
 // WHAT LIES OVER A FIGHT: the two plates, the line of text, the moves, small sheets, and the numbers that jump out. All of it follows the clock of the fight
 import { view, stage } from '../view.js';
 import { TONE } from './show-moves.js';
-import { ring } from '../hud.js';
+import { ring, HUM } from '../hud.js';
 import { save, has, thing, values, gearOf } from '../save.js';
 export const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); return e; };
 export const icon = (name, size = 20, bold = false) => { const d = ICONS[name] ?? ICONS.circle, s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 256 256'); s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<path fill="currentColor" d="' + ((bold && d[1]) || d[0]) + '"/>'; return s; };
@@ -44,6 +44,27 @@ export class Hud {
   // ---------- text. It stands long enough to be read, and then all goes on by itself
   async say(text, stay = 0.45, tone = '') { this.hurry = this.hold; this.talk.className = 'f-talk on ' + tone; const a = el('span', '', ''), b = el('span', 'ahead', text); this.talk.replaceChildren(a, b); await this.clock.during(Math.min(0.45, text.length / 85), (k) => { const i = Math.round(text.length * k); a.textContent = text.slice(0, i); b.textContent = text.slice(i); }); if (stay) await this.clock.wait(stay + text.length * 0.0075); }
   hush() { this.talk.classList.remove('on'); }
+  // what somebody says stands until one taps. The first tap finishes the line, the next one goes on
+  async tell(text, who = '') {
+    this.busy = false; this.hold = this.hurry = false; const a = el('span', '', ''), b = el('span', 'ahead', text); this.talk.className = 'f-talk on told'; this.talk.replaceChildren(who ? el('b', 'f-who', who) : '', a, b); const all = this.tapped(); let t = 0, on = true; all.then(() => { on = false; });
+    await this.each((dt) => { t += dt; const i = on ? Math.round(t * 62) : text.length; a.textContent = text.slice(0, i); b.textContent = text.slice(i); return i >= text.length; }); this.stopTap?.(); this.talk.append(el('i', 'f-next', icon('caret-down', 20, true))); await this.tapped(); this.busy = true;
+  }
+  // a finger anywhere, or a key
+  tapped() { if (this.pilot) return this.clock.wait(0.4); return new Promise((done) => { const f = (e) => { if (e.type === 'keydown' && (e.repeat || !['Space', 'Enter', 'KeyE'].includes(e.code))) return; end(); }, end = () => { this.root.removeEventListener('pointerdown', f); removeEventListener('keydown', f); this.stopTap = null; done(); }; this.root.addEventListener('pointerdown', f); addEventListener('keydown', f); this.stopTap = () => { this.root.removeEventListener('pointerdown', f); removeEventListener('keydown', f); this.stopTap = null; }; }); }
+  // f(dt) in every picture, until it says true
+  each(f) { return new Promise((done) => { (this.runs ??= new Set()).add({ f, done }); }); }
+  // ---------- WHAT A WIN BRINGS: the whole team next to each other. What was there is white, what comes is green. A full bar starts again at the next level
+  async gain(list, { faces = {}, loot = null, level, tick } = {}) {
+    this.hush(); this.busy = false; this.hold = this.hurry = false; const full = (lv) => lv * 2 + 2, rows = list.map((x) => { const { was, now, got } = x, seg = []; for (let lv = was.lv; lv <= now.lv; lv++) seg.push({ lv, a: lv === was.lv ? Math.min(1, was.xp / full(lv)) : 0, b: lv === now.lv ? Math.min(1, now.xp / full(lv)) : 1 }); const all = seg.reduce((s, q) => s + q.b - q.a, 0), pic = el('span', 'g-pic'), url = faces[was.n], old = el('i', 'old'), nw = el('i', 'new'), lv = el('em', '', 'Lv ', el('b', '', String(was.lv))), plus = el('b', '', '+0'), t = TONE[KIND[was.n].el]; const face = el('i', '', url ? '' : was.n[0]); if (url) face.style.backgroundImage = 'url(' + url + ')'; pic.append(face);
+      const e = el('div', 'g-one' + (was.hp <= 0 ? ' worn' : ''), pic, el('div', 'g-in', el('strong', '', was.n), el('span', 'g-bar', old, nw), el('span', 'g-low', lv, el('span', 'g-got', plus, ' XP')))); e.style.setProperty('--c', t.c); old.style.width = seg[0].a * 100 + '%'; nw.style.left = seg[0].a * 100 + '%'; return { x, seg, all, e, face: url ? null : face, name: e.querySelector('strong'), old, nw, lv: lv.lastChild, plus, got, at: 0, no: 0 }; });
+    const chips = loot ? [loot.berry && ['berry', loot.berry], loot.honey && ['honey', loot.honey]].filter(Boolean).map(([id, n]) => el('span', '', dot(thing(id)), '+' + n)) : []; if (loot?.coins) { const h = el('span', '', ''); h.innerHTML = HUM; h.append('+' + loot.coins); chips.push(h); }
+    const next = el('i', 'f-next', icon('caret-down', 20, true)), box = el('div', 'f-gain n' + rows.length, chips.length ? el('div', 'g-loot', ...chips) : null, el('div', 'g-row', ...rows.map((r) => r.e))); box.setAttribute('role', 'status'); box.setAttribute('aria-label', list.map((x) => x.now.n + ', level ' + x.now.lv + ', plus ' + x.got + ' experience').join('. ')); rows.forEach((r, i) => { r.e.style.animationDelay = i * 0.05 + 's'; }); this.low.append(box); this.low.classList.add('won'); for (const { name: s } of rows) if (s.scrollWidth > s.clientWidth) s.style.fontSize = Math.max(10, parseFloat(getComputedStyle(s).fontSize) * s.clientWidth / s.scrollWidth - 0.2) + 'px';
+    let t = -0.55, quick = false, blip = 0; this.tapped().then(() => { quick = true; }); const long = Math.min(2.8, 0.9 + 0.5 * Math.max(...rows.map((r) => r.all)));
+    await this.each((dt) => { t += dt; let done = true; for (const [i, r] of rows.entries()) { const pic = r.face && faces[r.x.was.n]; if (pic) { r.face.textContent = ''; r.face.style.backgroundImage = 'url(' + pic + ')'; r.face = null; } const k = quick ? 1 : Math.max(0, Math.min(1, (t - i * 0.07) / long)), v = r.all * (1 - (1 - k) ** 2.2); if (k < 1) done = false; let left = v, no = 0; while (no < r.seg.length - 1 && left >= r.seg[no].b - r.seg[no].a - 1e-6) { left -= r.seg[no].b - r.seg[no].a; no++; } const s = r.seg[no], x = s.a + left; r.old.style.width = s.a * 100 + '%'; r.nw.style.left = s.a * 100 + '%'; r.nw.style.width = Math.max(0, Math.min(s.b, x) - s.a) * 100 + '%'; r.plus.textContent = '+' + Math.round(r.got * (r.all ? v / r.all : k));
+        if (no > r.no) { r.no = no; r.lv.textContent = s.lv; r.e.classList.remove('up'); void r.e.offsetWidth; r.e.classList.add('up', 'grew'); r.tag?.remove(); r.tag = el('span', 'g-up', 'Level ' + s.lv + '!'); r.e.append(r.tag); level?.(r.x, s.lv); } }
+      if (!done && t > 0 && (blip -= dt) < 0) { blip = 0.075; tick?.(Math.min(1, t / long)); } return done; });
+    this.stopTap?.(); if (!quick) await this.clock.wait(0.12); box.append(next); await this.tapped(); box.classList.add('gone'); this.low.classList.remove('won'); setTimeout(() => box.remove(), 260); this.busy = true;
+  }
   pop(p, text, kind = '') { const e = el('div', 'f-pop ' + kind, text); this.field.append(e); this.pops.push({ e, p: p.clone(), t: 0, x: (Math.random() - 0.5) * 34, word: kind.includes('word'), long: kind.includes('word') ? 1.25 : 1.05 }); }
   // hearts over the head of the one who decides
   heart(i, on) { if (!this.hearts_) { this.hearts_ = el('div', 'f-hearts', ...[0, 1, 2].map(() => el('i', '', icon('heart', 34)))); this.field.append(this.hearts_); } const h = this.hearts_.children[i]; h.className = on ? 'on' : 'off'; }
@@ -52,6 +73,7 @@ export class Hud {
   flash(c, a) { this.bright = a; this.light.style.background = c; }
   title(big, small) { const e = el('div', 'f-title', el('strong', '', big), el('span', '', small)); this.field.append(e); return () => { e.classList.add('gone'); setTimeout(() => e.remove(), 500); }; }
   tick(dt) {
+    if (this.runs?.size) for (const r of [...this.runs]) if (r.f(dt)) { this.runs.delete(r); r.done(); }
     if (this.pops.length) this.roof = 8;
     this.clock.rate = this.busy && (this.hold || this.hurry) ? 2.6 : 1; if (this.bright > 0) { this.bright = Math.max(0, this.bright - dt * 2.6); this.light.style.opacity = this.bright; }
     for (const o of this.pops) { o.t += dt; const k = o.t / o.long; if (k >= 1) { o.e.remove(); continue; } const at = this.project(o.p), s = k < 0.12 ? 0.3 + k / 0.12 * 1.05 : k < 0.24 ? 1.35 - (k - 0.12) / 0.12 * 0.35 : 1, y = -26 - (o.word ? 40 : 0) - 34 * (1 - (1 - k) ** 2) - (k > 0.75 ? (k - 0.75) * 80 : 0), half = Math.min(view.w / 2 - 8, (o.wide ??= o.e.offsetWidth) * Math.max(1, s) / 2 + 6), x = Math.max(half, Math.min(view.w - half, at.x + o.x)); o.e.style.transform = 'translate(' + x + 'px,' + Math.max(this.roof + (kindBig(o)), at.y + y) + 'px) translate(-50%,-50%) scale(' + s + ')'; o.e.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }

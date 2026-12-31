@@ -29,11 +29,12 @@ export function step(dt, all = false) {
   const small = near.filter((p) => !p.big), n = all ? small.length : Math.min(small.length, 4), due = near.filter((p) => p.big); for (let i = 0; i < n; i++) due.push(small[(turn + i) % small.length]); turn += n; for (const p of due) draw(p);
 }
 function draw(p) {
+  if (p.still && p.age > 0.4) return; // a likeness: straight from the start, before it begins to look around
   const dt = Math.min(0.2, p.t); if (!p.body) { const key = p.name.toLowerCase(), kit = requestKit(key); if (!kit) return; p.body = makeCreature(key, null, kit); p.body.root.visible = false; scene.add(p.body.root); p.age = 0; }
-  const { body } = p, s = body.st, k = body.kit; p.t = 0; p.age += dt; s.t += dt; if (p.hold) { p.hold -= dt; if (p.hold <= 0) { p.hold = 0; p.act = p.rest ?? ''; } } p.blink -= dt; if (p.blink < -0.12) p.blink = 1.6 + Math.random() * 4;
-  s.blink = p.blink < 0 ? 1 : 0; s.gaze = true; s.calm = !p.big; s.air = false; s.moving = 0; pose(s, p.act, dt, 9); body.animate(); if (Math.abs(p.spin) > 0.01) { p.yaw += p.spin * dt; p.spin *= Math.exp(-dt * 4); }
+  const { body } = p, s = body.st, k = body.kit; p.t = 0; p.age += dt; s.t += dt; if (p.hold) { p.hold -= dt; if (p.hold <= 0) { p.hold = 0; p.act = p.rest ?? ''; } } if (p.still) p.blink = 1; p.blink -= dt; if (p.blink < -0.12) p.blink = 1.6 + Math.random() * 4;
+  s.blink = p.blink < 0 ? 1 : 0; s.gaze = !p.still; s.lookYaw = p.still ? -0.12 : 0; s.calm = !p.big; s.air = false; s.moving = 0; pose(s, p.act, dt, 9); body.animate(); if (Math.abs(p.spin) > 0.01) { p.yaw += p.spin * dt; p.spin *= Math.exp(-dt * 4); }
   // the world may have given this body a coarse shape, as it is far from its own eye
-  body.mesh.geometry = (!p.big && k.geo.userData.levels?.[1]?.geo) || k.geo; const px = p.c.width, high = k.height, span = Math.max(high * 1.12, k.radius * 1.92), pop = Math.min(1, p.age / 0.25), z = 0.6 + 0.4 * (1 - (1 - pop) ** 3);
+  body.mesh.geometry = (!p.big && !p.still && k.geo.userData.levels?.[1]?.geo) || k.geo; const px = p.c.width, high = k.height, span = Math.max(high * 1.12, k.radius * 1.92), pop = Math.min(1, p.age / 0.25), z = 0.6 + 0.4 * (1 - (1 - pop) ** 3);
   body.root.rotation.y = p.yaw; body.root.scale.setScalar(z / span); body.root.visible = true; eye.position.set(0, 0.62, 2.62); eye.lookAt(0, Math.min(0.46, (high / span) * 0.5), 0);
   fit(px); gl.setViewport(0, 0, px, px); gl.setScissor(0, 0, px, px); gl.setScissorTest(true); gl.clear(); gl.render(scene, eye); body.root.visible = false; p.two.clearRect(0, 0, px, px); p.two.drawImage(gl.domElement, 0, gl.domElement.height - px, px, px, 0, 0, px, px);
 }
