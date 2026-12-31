@@ -8,9 +8,10 @@ import { MADE } from './kinds-made.js';
 import { NIGHT } from './kinds-night.js';
 import { WILD } from './kinds-wild.js';
 import { FIRE } from './kinds-fire.js';
+import { GROVE } from './kinds-grove.js';
 
 // kind: { theme, radius (0: one walks through it), high, n (how many variants), make(v, rnd) -> Form, shadow, ref (the colour that a tint replaces), sink }
-const ALL = { ...DAY, ...MADE, ...NIGHT, ...WILD, ...FIRE };
+const ALL = { ...DAY, ...MADE, ...NIGHT, ...WILD, ...FIRE, ...GROVE };
 export const KINDS = Object.fromEntries(Object.entries(ALL).map(([k, o]) => [k, { theme: o.theme, radius: o.radius, high: o.high, n: o.n }]));
 const forms = new Map();
 // the mesh of one variant, made once
@@ -31,7 +32,7 @@ export class Flora {
     for (const l of this.lists.values()) {
       const n = l.m.length / 16, K = ALL[l.kind], g = own(shapeOf(l.kind, l.v), n), mesh = new THREE.InstancedMesh(g, this.paint.m, n); mesh.instanceMatrix.array.set(l.m); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.c), 3); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
       mesh.castShadow = K.shadow !== false; mesh.receiveShadow = true; mesh.customDepthMaterial = this.paint.d; mesh.frustumCulled = false; mesh.onBeforeShadow = () => { mesh.all = mesh.count; mesh.count = Math.min(mesh.count, mesh.near ?? mesh.count); }; mesh.onAfterShadow = () => { mesh.count = mesh.all; }; mesh.name = l.kind + l.v; this.box.add(mesh);
-      const s = g.boundingSphere; const mid = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i < n; i++) mid.add(q.fromArray(l.m, i * 16 + 12)); mid.multiplyScalar(1 / n); let wide = 0; for (let i = 0; i < n; i++) wide = Math.max(wide, q.fromArray(l.m, i * 16 + 12).distanceTo(mid)); const huge = l.kind === 'ancient' || l.kind === 'arch' || l.kind === 'rootarch'; if (huge) g.attributes.aGone.array.fill(-1);
+      const s = g.boundingSphere; const mid = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i < n; i++) mid.add(q.fromArray(l.m, i * 16 + 12)); mid.multiplyScalar(1 / n); let wide = 0; for (let i = 0; i < n; i++) wide = Math.max(wide, q.fromArray(l.m, i * 16 + 12).distanceTo(mid)); const huge = l.kind === 'ancient' || l.kind === 'elder' || l.kind === 'mouth' || l.kind === 'arch' || l.kind === 'rootarch'; if (huge) g.attributes.aGone.array.fill(-1);
       this.sets.push({ mesh, n, mid0: mid, wide, huge, fades: !huge && K.high > 0.85 ? new Float32Array(n) : null, gone: g.attributes.aGone, all: new Float32Array(l.m), col: new Float32Array(l.c), up: new Float32Array(l.up), r: s.radius, mid: s.center.y, high: K.high, far: K.far ?? 1e9, tris: g.index.count / 3 });
     }
     this.lists.clear(); this.at.x = 1e9; return this;

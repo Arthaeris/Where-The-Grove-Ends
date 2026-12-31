@@ -15,6 +15,8 @@ export const THEMES = {
 };
 // inside a hollow planet one sees the day through the holes: the same sky, a little deeper; only the light is another
 THEMES.inside = { ...THEMES.day, top: '#1660cc', mid: '#3f9fea', low: '#a9dcf6', deep: '#4f9fdc', light: { sun: '#c8f4ff', sky: '#9a8af0', ground: '#4f3f98', fog: '#35246f' } };
+// the Grove: clean and bright, warm towards the horizon, few thin clouds and many heaped ones
+THEMES.grove = { ...THEMES.day, top: '#2673e6', mid: '#62bdf8', low: '#e6f5ff', deep: '#63b4f0', lit: '#ffffff', dim: '#b2c6fa', cover: 0.2, sun: '#fff0c0', size: 1.5, at: [0.5, 0.5, -0.7], light: { sun: '#fff0cf', sky: '#dcefff', ground: '#c8c0a8', fog: '#d6ecfa' } };
 // the Anti-Grove: a pale sky over the light side, nothing but night under the dark one
 THEMES.anti = { ...THEMES.day, top: '#6f6cbc', mid: '#b3a0d0', low: '#d8c4cc', deep: '#c4b0c4', lit: '#fff8f2', dim: '#c9bcd8', cover: 0.4, sun: '#ffffff', size: 0, at: [-0.35, 0.42, -0.8], light: { sun: '#fff3e2', sky: '#f6efff', ground: '#c9bcd8', fog: '#eadcd6' } };
 THEMES.antinight = { ...THEMES.night, top: '#07061a', mid: '#0d0a2a', low: '#171040', deep: '#0a0820', lit: '#2a2560', dim: '#151238', cover: 0.22, size: 0, star: 1, neb: 0.5, light: { sun: '#c9b8ff', sky: '#6a5ac0', ground: '#2a1f5a', fog: '#171040' } };

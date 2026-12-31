@@ -173,3 +173,12 @@ A ring of ash and stone that turns itself inside out, over and over, like a ring
 ## Speech and what a win brings
 - **What somebody says stands until one taps**, in scenes and in fights alike: boss lines, a boss leaving or joining, a new form, a new move, a loss. The first tap finishes the line, the next one goes on. Only the blow-by-blow of a round goes on by itself. Title cards have no tap, they stay longer the more they say.
 - **After a win the whole team stands side by side at the bottom**: picture, level, bar, and what was won in green. What was there before is white. A full bar flashes, the level goes up, and the rest runs into the next level. The first tap finishes the counting, the second goes on. What was found stands above it. New forms and new moves come after that.
+
+## The grove, built anew (since 2026-12-31)
+- **Either one can walk on it, or it is a cliff.** `js/world/terrace.js`: `Terrace.land` (a flat top with an outline), `ramp` (level up to the edge, then even), `cut` (a bowl), `afloat`. Walls draw back below their edge (`UNDER`), so nobody ever stands on one. `js/world/skin.js` puts the hanging grass and the rock face along every outline, `js/world/meadow.js` is the paint.
+- **Heights**: one step is 1.5 (`ONE`, a small jump), two steps 3 (the great jump), four steps nobody can jump. Gaps between hops 1 to 2.6 m. Nothing in between, so that it is always clear.
+- **Nearly made it** (`player.js`, `wall`, `hop`, `hupped`): whoever touches a wall with the feet less than 0.7 below a flat top is pulled up. Lower than that is a clear no. It works in every world.
+- **Places** are `[metres from the tree, degrees around it]`. One region, one landmark: the pond with its fall (and what is behind it), the blossoms, the giant's stairs, the old stones, the hollow hill, the edge.
+- `grove-plants.js`: every tree is placed by hand (`SET`); a warning tells when one stands on a way. `grove-falls.js`: the brook. `kinds-grove.js`: rounder, softer plants. `springcap` in `things.js`.
+- `test/grove.html` shows the shape without the game: `see([m, deg], [m, deg], height, height)`. After a change of the shape take `img/start-grove.webp` and `ball-grove.webp` anew.
+- Old saves: `save.realm.grove.map = 2`; whoever stood in the old grove begins at the tree. Bells, chests and hums keep their names.
