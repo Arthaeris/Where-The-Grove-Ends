@@ -31,20 +31,20 @@ export const whereIs = p => { const l = locate(p.x - AT.x, p.y - AT.y, p.z - AT.
 
 // ---------- WHAT LIES WHERE
 export const HOLES = [[0.58, 1], [1.17, -1.5], [1.86, 0.5]].map(([t, u]) => ({ t, u, r: 3.0, s: metres(t) }));
-export const S = { land: [0.1, 0], home: [0.045, -4.2], plates: [0.4, -2.6], hill: [0.79, 4.2], leap: [0.93, -4.6], first: [1.0, 1.2], pond: [1.36, 3.4], canon: [1.6, -0.6], high: [1.76, -4.4], note: [2.1, 1.2], maze: [2.77, 0], second: [2.95, 0.8], leap2: [3.07, 4.8], stage: [3.5, 0], stone: [3.7, 4.6], up: [3.735, 1.6], peak: [3.71, -4.4] };
+export const S = { land: [0.1, 0], home: [0.045, -4.2], plates: [0.4, -2.6], hill: [0.79, 4.2], leap: [0.93, -4.6], first: [1.0, 1.2], pond: [1.36, 3.4], canon: [1.6, -0.6], high: [1.76, -4.4], note: [2.1, 1.2], maze: [2.77, 0], turn: [1.955, 0.6], l0: [3.21, -2.4], l1: [3.322, 3.6], l2: [3.228, 4.4], l3: [3.295, -2.2], bud: [3.385, -3.4], second: [2.95, 0.8], leap2: [3.07, 4.8], stage: [3.5, 0], stone: [3.7, 4.6], up: [3.735, 1.6], peak: [3.71, -4.4] };
 const at = (q, r, h, s = 0.8) => ({ m: metres(q[0]), u: q[1], r, h, s });
 const LIFTS = [ // hills with a flat top (s near 1: steep), all in metres
   at([0.24, 5.2], 3.4, 1.7, 0.5), at([0.3, -5.6], 2.6, 1.2, 0.5), at([0.79, 4.4], 4.4, 1.7, 0.86), at([0.795, 4.6], 2.6, 1.7, 0.86), at([0.7, -4.8], 3.4, 1.5, 0.45),
   at([1.1, 5.2], 3.2, 1.9, 0.7), at([1.76, -4.4], 4.6, 2.0, 0.88), at([1.775, -4.6], 2.7, 1.9, 0.88), at([1.705, -5.2], 1.7, 1.0, 0.85), at([1.5, 5.6], 2.6, 1.3, 0.45),
   at([2.24, -5], 3.4, 1.9, 0.6), at([2.33, 5.6], 2.4, 2.4, 0.86), at([2.66, 5.4], 2.3, 1.6, 0.7),
-  at([3.27, 5], 3.6, 2.2, 0.55), at([3.32, -5.2], 3.2, 2.6, 0.75), at([3.5, 0], 8.4, 0.75, 0.9), at([3.71, -4.4], 4.8, 2.0, 0.84), at([3.715, -4.7], 3.0, 2.0, 0.86), at([3.72, -4.9], 1.6, 1.7, 0.86), at([3.655, -3.6], 1.6, 1.1, 0.85), at([3.94, 4.6], 3.4, 1.5, 0.45),
+  at([3.325, -6.0], 2.5, 1.8, 0.75), at([3.5, 0], 8.4, 0.75, 0.9), at([3.71, -4.4], 4.8, 2.0, 0.84), at([3.715, -4.7], 3.0, 2.0, 0.86), at([3.72, -4.9], 1.6, 1.7, 0.86), at([3.655, -3.6], 1.6, 1.1, 0.85), at([3.94, 4.6], 3.4, 1.5, 0.45),
 ];
 const pad = (q, r, soft = 1.1) => ({ m: metres(q[0]), u: q[1], r, soft });
-const PADS = [pad(S.land, 2.4), pad(S.home, 1.3), pad(S.plates, 3.4), pad([S.plates[0] + 2, -S.plates[1]], 3.4), pad(S.hill, 1.1, 0.5), pad(S.leap, 1.3), pad(S.first, 2.8), pad(S.canon, 2.0), pad([1.52, -5], 1.0), pad([1.55, 4.4], 1.0), pad([1.67, 3.8], 1.0), pad([1.665, -1.2], 1.0), pad(S.high, 1.2, 0.5), pad(S.note, 1.7), pad(S.second, 2.8), pad(S.leap2, 1.3), pad(S.stage, 6.4, 1.4), pad(S.stone, 1.2), pad(S.up, 1.3), pad(S.peak, 1.0, 0.4), pad([0.17, 2.4], 1.1), pad([1.27, -3.4], 1.1), pad([2.52, 4.6], 1.1), pad([3.36, 0.6], 1.1), pad([3.42, 5.6], 1.2)];
+const PADS = [pad(S.land, 2.4), pad(S.home, 1.3), pad(S.plates, 3.4), pad([S.plates[0] + 2, -S.plates[1]], 3.4), pad(S.hill, 1.1, 0.5), pad(S.leap, 1.3), pad(S.first, 2.8), pad(S.canon, 2.0), pad([1.52, -5], 1.0), pad([1.55, 4.4], 1.0), pad([1.67, 3.8], 1.0), pad([1.665, -1.2], 1.0), pad(S.high, 1.2, 0.5), pad(S.note, 1.7), pad(S.second, 2.8), pad(S.turn, 2.8), pad(S.l0, 0.9), pad(S.l1, 0.9), pad(S.l2, 0.9), pad(S.l3, 0.9), pad(S.bud, 1.5), pad(S.leap2, 1.3), pad(S.stage, 6.4, 1.4), pad(S.stone, 1.2), pad(S.up, 1.3), pad(S.peak, 1.0, 0.4), pad([0.17, 2.4], 1.1), pad([1.27, -3.4], 1.1), pad([2.52, 4.6], 1.1), pad([3.36, 0.6], 1.1), pad([3.42, 5.6], 1.2)];
 export const POND = { ...at(S.pond, 3.5, 0), high: 0.12, deep: 1.05 };
 // the way: it never ends. And small ways that leave it
 export const wayAt = t => 2.6 * sin(t * PI * 1.5) + 1.1 * sin(t * PI * 2.5 + 1);
-const SIDE = [[S.home, [0.09, 1]], [[0.345, 2], S.plates], [[0.72, -1], S.hill], [[0.9, -2], S.leap], [[1.55, 1], S.canon], [[1.7, 1], [1.72, -2.4]], [[2.35, 0], [2.4, 2.6]], [[3.05, 3], S.leap2], [[3.66, 1], S.stone], [[3.69, 0], [3.655, -2.6]]].map(([a, b]) => ({ a: { m: metres(a[0]), u: a[1] }, b: { m: metres(b[0]), u: b[1] } }));
+const SIDE = [[S.home, [0.09, 1]], [[3.36, 0.2], S.bud], [[0.345, 2], S.plates], [[0.72, -1], S.hill], [[0.9, -2], S.leap], [[1.55, 1], S.canon], [[1.7, 1], [1.72, -2.4]], [[2.35, 0], [2.4, 2.6]], [[3.05, 3], S.leap2], [[3.66, 1], S.stone], [[3.69, 0], [3.655, -2.6]]].map(([a, b]) => ({ a: { m: metres(a[0]), u: a[1] }, b: { m: metres(b[0]), u: b[1] } }));
 // THE MAZE OF LEAVES: walls across and along, in metres from its middle. One can see over them from the top, but not from below
 const Zm = metres(S.maze[0]); export const MAZE = { m: Zm, long: 14.5, walls: [ // [x0, u0, x1, u1]
   [-13, -7, -13, -1.6], [-13, 1.6, -13, 7], [13, -7, 13, -2.2], [13, 1.0, 13, 7],
