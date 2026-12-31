@@ -182,3 +182,10 @@ A ring of ash and stone that turns itself inside out, over and over, like a ring
 - `grove-plants.js`: every tree is placed by hand (`SET`); a warning tells when one stands on a way. `grove-falls.js`: the brook. `kinds-grove.js`: rounder, softer plants. `springcap` in `things.js`.
 - `test/grove.html` shows the shape without the game: `see([m, deg], [m, deg], height, height)`. After a change of the shape take `img/start-grove.webp` and `ball-grove.webp` anew.
 - Old saves: `save.realm.grove.map = 2`; whoever stood in the old grove begins at the tree. Bells, chests and hums keep their names.
+
+## The other worlds, built anew (since 2026-12-31, evening)
+The old ones are kept in the branch `special/old-worlds`. All follow the rules of the grove: heights in steps of `ONE` (1.5 m), cliffs that lean over a little, ramps of 27 degrees at most, flat tops, no slopes in between, the way always free of cliffs and holes.
+- **The tools.** `js/world/terrace.js`: `Terrace(R, sign)` for balls (sign -1 = inside a hollow one), `Steps(to)` for everything that can be told in metres along and across (ribbon, ring, valley, plain). `land, ramp, bank` (a wall along a line), `height, far`. `js/world/skin.js`: the skin of the cliffs, with `tone` (snow, dry, dusk) and `extra` attributes. `js/world/meadow.js`: the painted ground. `js/realms/greens.js`: plants set by hand, flowers and grass that find their own place.
+- **The hollow world**: R 23. Outside: the blossom steps with the golden tiles, the lake with its islet, the snowy peak, the wood, the red mesas. Inside: the crystal terrace, the seat, the land of dusk round the rift. Places are `[latitude, longitude]`. Preview: `test/hollow.html`.
+- **The Endless Ribbon**: `[t, metres to the side]`, terraces at the end of `ribbon.js`' chart (`T`). The way goes round every hole (`ROUND`). The maze is made of banks, 2.6 m high: nobody gets over them. A spring mushroom (`CAPS`) beside each high place. Plants stand in groups on alternating sides (`ribbon-plants.js`).
+- **Old saves**: `save.realm.<name>.map = 2`. Whoever stood somewhere in an old world begins where one lands there (`main.js`).
