@@ -7,9 +7,10 @@ import { DAY } from './kinds-day.js';
 import { MADE } from './kinds-made.js';
 import { NIGHT } from './kinds-night.js';
 import { WILD } from './kinds-wild.js';
+import { FIRE } from './kinds-fire.js';
 
 // kind: { theme, radius (0: one walks through it), high, n (how many variants), make(v, rnd) -> Form, shadow, ref (the colour that a tint replaces), sink }
-const ALL = { ...DAY, ...MADE, ...NIGHT, ...WILD };
+const ALL = { ...DAY, ...MADE, ...NIGHT, ...WILD, ...FIRE };
 export const KINDS = Object.fromEntries(Object.entries(ALL).map(([k, o]) => [k, { theme: o.theme, radius: o.radius, high: o.high, n: o.n }]));
 const forms = new Map();
 // the mesh of one variant, made once
@@ -35,6 +36,7 @@ export class Flora {
     }
     this.lists.clear(); this.at.x = 1e9; return this;
   }
+  // roll: for a ground that moves. (set, i, x, y, z, up) -> [x, y, z, up, how much of it is there] right now; the shader has to do the same (js/realms/ring-grand.js)
   // feet: a Vector3, or a list of them (up to four). eye: the camera; with it, only what can be seen is drawn
   update(t, feet, eye) {
     const U = this.paint.U; U.uT.value = t; if (feet) { if (feet.isVector3) { const f = U.uFeet.value[0]; f.x = feet.x; f.y = feet.y; f.z = feet.z; } else for (let i = 0; i < FEET; i++) { const f = U.uFeet.value[i], p = feet[i]; if (p) { f.x = p.x; f.y = p.y; f.z = p.z; } else f.y = 1e5; } }
@@ -48,17 +50,17 @@ export class Flora {
   sift(eye) {
     m1.copy(eye.matrixWorld).invert().premultiply(eye.projectionMatrix); frustum.setFromProjectionMatrix(m1); const e = this.at, now = performance.now(), dt = Math.min(0.05, Math.max(0.008, (now - (this.sifted ?? now)) / 1000)); this.sifted = now; this.fading = false; const sun = this.sun, tx = sun?.target.position.x ?? 0, ty = sun?.target.position.y ?? 0, tz = sun?.target.position.z ?? 0, lx = sun ? sun.position.x - tx : 0, ly = sun ? sun.position.y - ty : 1, lz = sun ? sun.position.z - tz : 0, ll = lx * lx + ly * ly + lz * lz || 1, reach = sun ? sun.shadow.camera.right * 1.42 + 2.5 : 1e9; const w = this.who, wx = w ? w.x - e.x : 0, wy = w ? w.y - e.y : 0, wz = w ? w.z - e.z : 0, L = Math.hypot(wx, wy, wz) || 1;
     for (const s of this.sets) {
-      const A = s.all, B = s.mesh.instanceMatrix.array, C = s.col, D = s.mesh.instanceColor.array, up = s.up, margin = s.mesh.castShadow ? 2.4 : 1; let k = 0, n1 = 0; if (s.mid0.distanceTo(e) - s.wide > Math.min(s.far, s.r * 60)) { s.mesh.count = 0; s.mesh.visible = false; continue; } const F = s.fades, Z = s.gone.array;
+      const A = s.all, B = s.mesh.instanceMatrix.array, C = s.col, D = s.mesh.instanceColor.array, up = s.up, margin = s.mesh.castShadow ? 2.4 : 1; let k = 0, n1 = 0; const V3 = this.roll; if (!V3 && s.mid0.distanceTo(e) - s.wide > Math.min(s.far, s.r * 60)) { s.mesh.count = 0; s.mesh.visible = false; continue; } const F = s.fades, Z = s.gone.array;
       for (let i = 0; i < s.n; i++) {
-        const o = i * 16, x = A[o + 12], y = A[o + 13], z = A[o + 14], u = i * 3, dx = e.x - x, dy = e.y - y, dz = e.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > s.far) continue;
-        const size = Math.hypot(A[o + 4], A[o + 5], A[o + 6]); if (s.r * size < d * 0.012) continue; const h = s.high * size; if (dx * up[u] + dy * up[u + 1] + dz * up[u + 2] < -d * (h < 1.1 ? 0.04 + h * 0.3 : 0.34 + h * 0.06)) continue; // the ground hides it
+        const o = i * 16, u = i * 3; let x = A[o + 12], y = A[o + 13], z = A[o + 14], v0 = up[u], v1 = up[u + 1], v2 = up[u + 2], full = 1; if (V3) { const q = V3(s, i, x, y, z, v0, v1, v2); x = q[0]; y = q[1]; z = q[2]; v0 = q[3]; v1 = q[4]; v2 = q[5]; full = q[6]; if (full < 0.03) continue; } const dx = e.x - x, dy = e.y - y, dz = e.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > s.far) continue;
+        const size = Math.hypot(A[o + 4], A[o + 5], A[o + 6]); if (s.r * size < d * 0.012) continue; const h = s.high * size; if (dx * v0 + dy * v1 + dz * v2 < -d * (h < 1.1 ? 0.04 + h * 0.3 : 0.34 + h * 0.06)) continue; // the ground hides it
        
-        ball.center.set(x + up[u] * s.mid * size, y + up[u + 1] * s.mid * size, z + up[u + 2] * s.mid * size); ball.radius = s.r * size + margin; if (!frustum.intersectsSphere(ball)) continue; if (this.hid?.(s, i, e, h)) continue;
+        ball.center.set(x + v0 * s.mid * size, y + v1 * s.mid * size, z + v2 * s.mid * size); ball.radius = s.r * size + margin; if (!frustum.intersectsSphere(ball)) continue; if (this.hid?.(s, i, e, h)) continue;
         let small = 1; for (const c of this.clears ?? []) if (h > 0.75) { const l = Math.hypot(c.p.x - x, c.p.y - y, c.p.z - z); if (l < c.r + s.r * size * 0.55) small = Math.min(small, 1 - c.k); } if (small < 0.03) continue;
         // those whose shadow may be seen come first in the list
         let at = k; { const X = x - tx, Y2 = y - ty, Z2 = z - tz, q = (X * lx + Y2 * ly + Z2 * lz) / ll, a = X - lx * q, b = Y2 - ly * q, c = Z2 - lz * q, r = reach + s.r * size; if (s.huge || a * a + b * b + c * c < r * r) { if (n1 < k) { for (let j = 0; j < 16; j++) B[k * 16 + j] = B[n1 * 16 + j]; for (let j = 0; j < 3; j++) D[k * 3 + j] = D[n1 * 3 + j]; Z[k] = Z[n1]; at = n1; } n1++; } }
         const p = at * 16; for (let j = 0; j < 16; j++) B[p + j] = A[o + j]; if (small < 1) for (let j = 0; j < 11; j++) B[p + j] *= small; if (F) { // what stands in the way of the eye goes, softly and as a whole
-          let to = 0; if (w && d < L + 6 && size > 0.05) { const cy = Math.max(s.mid, h * 0.55) * size / size, x1 = x + up[u] * h * 0.62 - e.x, y1 = y + up[u + 1] * h * 0.62 - e.y, z1 = z + up[u + 2] * h * 0.62 - e.z, a = Math.max(0, Math.min(L - 0.9, (x1 * wx + y1 * wy + z1 * wz) / L)), r = Math.hypot(x1 - wx / L * a, y1 - wy / L * a, z1 - wz / L * a), R = Math.min(s.r * size, h * 0.55) * 0.82; if (r < R + 0.2 + (F[i] > 0.02 ? 0.35 : 0) && (a > 0.01 || r < R + 0.9) && (x1 * wx + y1 * wy + z1 * wz) / L < L - 0.2) to = 1; else if (h < 1.6 && d < 2.6) to = 1; void cy; }
+          let to = 0; if (w && d < L + 6 && size > 0.05) { const cy = Math.max(s.mid, h * 0.55) * size / size, x1 = x + v0 * h * 0.62 - e.x, y1 = y + v1 * h * 0.62 - e.y, z1 = z + v2 * h * 0.62 - e.z, a = Math.max(0, Math.min(L - 0.9, (x1 * wx + y1 * wy + z1 * wz) / L)), r = Math.hypot(x1 - wx / L * a, y1 - wy / L * a, z1 - wz / L * a), R = Math.min(s.r * size, h * 0.55) * 0.82; if (r < R + 0.2 + (F[i] > 0.02 ? 0.35 : 0) && (a > 0.01 || r < R + 0.9) && (x1 * wx + y1 * wy + z1 * wz) / L < L - 0.2) to = 1; else if (h < 1.6 && d < 2.6) to = 1; void cy; }
           if (F[i] !== to) { F[i] += Math.sign(to - F[i]) * Math.min(Math.abs(to - F[i]), dt * (to ? 5.5 : 3.2)); this.fading = true; } Z[at] = F[i]; }
         const q = at * 3; D[q] = C[u]; D[q + 1] = C[u + 1]; D[q + 2] = C[u + 2]; k++;
       }

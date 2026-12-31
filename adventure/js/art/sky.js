@@ -18,6 +18,8 @@ THEMES.inside = { ...THEMES.day, top: '#1660cc', mid: '#3f9fea', low: '#a9dcf6',
 // the Anti-Grove: a pale sky over the light side, nothing but night under the dark one
 THEMES.anti = { ...THEMES.day, top: '#6f6cbc', mid: '#b3a0d0', low: '#d8c4cc', deep: '#c4b0c4', lit: '#fff8f2', dim: '#c9bcd8', cover: 0.4, sun: '#ffffff', size: 0, at: [-0.35, 0.42, -0.8], light: { sun: '#fff3e2', sky: '#f6efff', ground: '#c9bcd8', fog: '#eadcd6' } };
 THEMES.antinight = { ...THEMES.night, top: '#07061a', mid: '#0d0a2a', low: '#171040', deep: '#0a0820', lit: '#2a2560', dim: '#151238', cover: 0.22, size: 0, star: 1, neb: 0.5, light: { sun: '#c9b8ff', sky: '#6a5ac0', ground: '#2a1f5a', fog: '#171040' } };
+// the Rolling Ring: smoke and embers all around one last fire
+THEMES.ember = { ...THEMES.night, top: '#1d1030', mid: '#6a2c48', low: '#e8794a', deep: '#5a1e34', lit: '#c8705a', dim: '#4a2440', cover: 0.55, sun: '#ffb070', size: 0, star: 0.7, neb: 0.5, nebA: '#c84a3a', nebB: '#8a3ac8', at: [0.3, 0.12, -0.9], light: { sun: '#ffb890', sky: '#c8a0c8', ground: '#6a3a4a', fog: '#7a3a4c' } };
 // the colours above are what is meant to be seen. The picture (js/world/picture.js) bends light like film, so they are bent the other way first
 const film = c => { for (const k of ['r', 'g', 'b']) { const y = Math.min(0.8, c[k]), a = 2.3 - 2.05 * y, b = 0.12 - 0.62 * y; c[k] = Math.min(0.78, (-b + Math.sqrt(b * b + 0.52 * y * a)) / (2 * a) / 1.02); } return c; };
 const COLORS = ['top', 'mid', 'low', 'deep', 'lit', 'dim', 'sun', 'nebA', 'nebB'], NUMS = ['cover', 'size', 'star', 'neb'], LIGHTS = ['sun', 'sky', 'ground', 'fog'];
