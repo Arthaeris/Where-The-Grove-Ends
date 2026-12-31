@@ -9,8 +9,8 @@ export const GROWS = {
     Brookfin:15 Tidecrest:34 Undulo:19 Cathedrel:22 Cindervix:14 Solaryx:36 Kilnward:20 Kilnossus:38 Rimehorn:27 Arachill:21 Drakicle:40 Narwhalberd:31 Geodome:23 Opalisk:25 Basilustre:51 Quartzal:19 Quartzalcoatl:37
     Lunarwing:22 Solamola:28 Lumare:26 Solstallion:48 Cragwool:30 Pangolith:21 Ursandstone:29 Megalursa:43 Galecrest:20 Aeronatta:27 Zephyrret:23 Empyrrel:46 Fungastropod:27 Mycastle:36 Mycelurk:32
     Boltwhip:17 Termitesla:14 Ampurr:22 Raijaguar:50 Reverine:24 Queensomnia:20 Somnapir:27 Bakuverie:43`), // Queensomnia: "knows a certain move", but not which one yet
-  ...L('day', 'Timpanzee:25 Fortunyx:29 Maelstrusk:37 Phoenara:32 Dandelynx:31 Truffleur:32 Daydrifter:40'),
-  ...L('night', 'Gongorilla:25 Hexlynx:29 Selkira:37 Sootshrike:32 Thistlynx:31 Boaletus:32 Nightmarrow:40 Glaciathan:49 Auroradrake:49 Ossuhowl:28 Amberhound:28 Falcohm:31 Peavolt:31 Veilshroom:19 Moreldritch:49'),
+  ...L('day', 'Timpanzee:25 Fortunyx:29 Maelstrusk:37 Phoenara:32 Dandelynx:31 Truffleur:32 Daydrifter:40 Auroradrake:49 Amberhound:28 Peavolt:31'),
+  ...L('night', 'Gongorilla:25 Hexlynx:29 Selkira:37 Sootshrike:32 Thistlynx:31 Boaletus:32 Nightmarrow:40 Glaciathan:49 Ossuhowl:28 Falcohm:31 Veilshroom:19 Moreldritch:49'),
   ...L('void', 'Withorn:33'), // no level was given: the one of its sibling
   ...L('land', 'Fernwhim:20 Chimewhim:20 Gloamwhim:20 Tidewhim:20 Pyrewhim:20 Rimewhim:20 Gemwhim:20 Dawnwhim:20 Cragwhim:20 Galewhim:20 Sporewhim:20 Voltwhim:20 Lullwhim:20'),
 };
