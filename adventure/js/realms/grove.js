@@ -44,6 +44,8 @@ T.land(GS.end, -4.9, [[0, 10.6], [30, 10.1], [60, 10.9], [95, 10.3], [130, 11], 
 T.ramp({ top: 0, sd: (u, v) => Math.acos(clamp(v, -1, 1)) * -GR + 58.2 < 0 ? 1 : -1 }, [[56.6, 146], [59.4, 160], [61.2, 178], [62.3, 198], [62.9, 220]], -4.6, 1.5, { name: 'out' });
 // a flat step high over the open land, for whoever looks for it
 T.land([45.5, 96], 2 * ONE, 3, { wild: 0.14, name: 'look' }); T.land([44, -62], ONE, 3.6, { wild: 0.14, name: 'fern' }); T.land([46.6, -66], 2 * ONE, 2.1, { wild: 0.1, name: 'fern2' });
+// small rises in the open meadows between the landmarks, so that every side of the ball has something to climb
+T.land([45.1, -160], ONE, 4.8, { wild: 0.1, name: 'rise1' }); T.land([45.9, -158], 2 * ONE, 2.8, { wild: 0.12, name: 'rise1b' }); T.land([31, -93.5], ONE, 3.3, { wild: 0.12, name: 'rise2' }); T.land([19.4, 114], ONE, 3.6, { wild: 0.12, name: 'rise4' }); T.land([49.3, 163], ONE, 2.9, { wild: 0.12, name: 'rise5' });
 // ---------- WHAT FLOATS: islands over the bowl, and one by the old stones. [metres from the tree, degrees, how high the top is, how wide]
 const E = GR * PI; export const ISLES = [[E - 7.9, 22, 0.4, 1.4], [E - 7.1, 59, 1.05, 1.35], [E - 6.3, 98, 1.7, 1.3], [E - 5.7, 139, 2.35, 1.3], [E, 0, 3, 3], [E - 6.4, -72, 1.6, 1.1], [E - 7.6, -112, 0.8, 1.05]].map(([s, lo, top, r]) => ({ s, lo, d: T.dir(s, lo), top: GR + top, r }));
 export const FLOAT = [[26.2, -107, 3, 1.35], [23.4, -98, 4.5, 1.3], [21.2, -86, 5.6, 1.9]].map(([s, lo, top, r]) => ({ s, lo, d: T.dir(s, lo), top: GR + top, r }));

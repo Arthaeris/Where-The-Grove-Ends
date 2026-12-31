@@ -8,6 +8,7 @@ const SET = [
   // the hill of the tree: open towards the south, a few bushes at the wall
   ['tuffet', 6.6, 30, 1, 1], ['tuffet', 6.9, 338, 0.8, 2], ['pebble', 7.1, 20, 0.7], ['tuffet', 7.7, 170, 1], ['pebble', 7.8, 236, 0.9], ['tuffet', 8.0, 250, 0.9], ['tuffet', 7.4, 290, 0.8], ['puff', 10.4, 246, 0.85, 1], ['petal', 8.6, 158, 0.8, 2],
   // down the first ramp: three trees on the left, the pond stays in view on the right
+  ['puff', 46.4, -157, 1.15, 1], ['tuffet', 45, -160, 0.8], ['pebble', 43, -163.5, 1], ['drop', 47.8, -164, 0.95, 0], ['petal', 31.4, -94.5, 1.1, 1], ['tuffet', 30, -91, 0.8], ['puff', 19.2, 116, 1.05, 2], ['tuffet', 20.8, 111, 0.85], ['petal', 49.6, 164.5, 1, 0], ['tuffet', 48.2, 161.5, 0.8],
   ['petal', 18, -3.6, 1.12, 0], ['puff', 19.2, 8, 1.1, 0], ['puff', 21.8, 13, 0.95, 2], ['tuffet', 21.2, 3, 1], ['drop', 17.4, 17, 0.9, 3], ['pebble', 24.4, -8, 1], ['tuffet', 25.2, -6.5, 0.8],
   // around the pond
   ['drop', 20.2, -73, 1, 0], ['drop', 22, -77, 1.12, 1], ['drop', 24.4, -80, 0.94, 2], ['puff', 36.6, -52, 1.08, 1], ['tuffet', 36.8, -44, 1], ['pebble', 36, -36, 1.2], ['petal', 34.6, -26, 0.9, 2],
