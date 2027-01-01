@@ -218,3 +218,10 @@ On a real iPhone 15 Pro, v43 against v41: 14.8 ms instead of 11.1 per picture, s
 - Simulated timings say nothing about the phone. A saving counts only when the phone confirms it, one at a time.
 - The costs of single steps could not be measured: the phone changes its own speed while it runs (leaving something out often seemed to cost more). A next test has to switch back and forth without a pause, and also compare a version with itself.
 - v41 also stops for 1.3 to 2.5 s the very first time one enters the ribbon, the ring or the valley, and only then.
+
+## One world, three journeys
+The start menu: Continue (or New Game, where nobody has played yet), Load Game with three places, Settings. Whatever one chooses starts at once; the page never loads again.
+- The grove and the hollow world are built first, as if nothing had happened yet (`play.populate` with an empty save). `take(n, anew)` in `main.js` then lets a journey move in: the save is filled in place (the same objects, so that everybody may hold on to `save.realm.x`), and `w.resume` / `w.groveResume` put what one has done in its place: bells, chests, lanterns, puzzles, hums. **Whatever new thing in these two lands remembers something has to be put in its place there too.** The far realms and the valley are made in `take`, and may read their save while they are built.
+- Nothing is written before a journey has really begun (`Save.waiting`). Whoever starts over and closes the page during the opening film still has the old journey.
+- How one likes to play (loudness, hands, sizes) belongs to the phone (`grove-set`), not to a journey.
+- Each land notes its own hums. Until v46 those of the grove were noted in the hollow world, and came back with every start.

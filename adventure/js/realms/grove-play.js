@@ -13,7 +13,7 @@ let F = null; const L = (q, high) => { const p = spot(q, high), u = p.clone().su
 export const START = { p: spot(GS.start, 4), ahead: at(24, -30).sub(at(...GS.start)) };
 
 export async function grove(w, save, game) {
-  F = w.field; const st = save.realm.grove ??= {}; st.bells ??= []; st.got ??= []; if (save.realm.hollow?.lamps?.length && !st.open) st.open = true; const G = w.glim, hud = w.hud, got = id => st.got.includes(id), take = id => { if (!got(id)) st.got.push(id); game.store(); }, keep = [], hold = (p, r, bare) => keep.push({ p, r, bare });
+  F = w.field; const st = save.realm.grove ??= {}, whole = () => { st.bells ??= []; st.got ??= []; if (save.realm.hollow?.lamps?.length && !st.open) st.open = true; }; whole(); const G = w.glim, before = G.list.length, chests = {}, hud = w.hud, got = id => st.got.includes(id), take = id => { if (!got(id)) st.got.push(id); game.store(); }, keep = [], hold = (p, r, bare) => keep.push({ p, r, bare });
   // ---------- water
   POOLS.forEach((q, i) => w.water({ p: q.d.clone().multiplyScalar(GR + q.high).add(HOME), up: q.d, radius: q.r + 1.3, color: ['#3fc3ea', '#4fc8dc'][i], name: q.name, bend: GR + q.high, level: true })); falls(w);
   // ---------- the camp under the tree
@@ -30,13 +30,14 @@ export async function grove(w, save, game) {
   // ---------- springcaps: a quick way up again behind the tree, by the tower, at the hill, and out of the water at the edge
   for (const [s, lo, high, c, c2] of [[15.9, 176, 5.4, '#ff7f9f', '#ffd0dc'], [28.6, 128, 4.6, '#ffa64f', '#ffe2b4'], [51.2, 15, 8.2, '#8f7fff', '#dcd4ff'], [61.4, 262, 7.4, '#3fc7d8', '#c8f6f2']]) { const d = L([s, lo], 5); hold(d.p, 1.2, true); springcap(w, d.p, { high, color: c, color2: c2 }); }
   // ---------- chests, hums
-  const kist = (id, q, high, look, f) => { const d = L(q, high); hold(d.p, 1, true); chest(w, d.p, face(d.p, spot(look, 1)), { open: got(id), got: () => { take(id); G.shower(d.p, d.up, 10); f(); } }); };
+  const kist = (id, q, high, look, f) => { const d = L(q, high); hold(d.p, 1, true); chests[id] = chest(w, d.p, face(d.p, spot(look, 1)), { open: got(id), got: () => { take(id); G.shower(d.p, d.up, 10); f(); } }); };
   kist('c1', [13.5, -44], 1.6, [20, -44], () => game.give('berry', 5, 'Five berries')); kist('c2', [FLOAT[2].s, FLOAT[2].lo], 9, [24, -98], () => game.give('charm', 1, 'A fern charm')); kist('c3', [45.6, 96], 8, [40, 90], () => game.give('honey', 2, 'Two jars of honey'));
   // a row from place to place: [metres, degrees, how high to begin looking]. arc: how high it jumps in between
   const row = (id, a, b, n, x = {}) => { if (got('g' + id)) return; for (let i = 0; i < n; i++) { const k = n < 2 ? 0 : i / (n - 1), d = L([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], x.high ?? 9); G.add(d.p, d.up, { ...x, high: 0.62, id: 'g' + id + '.' + i }); } }, hang = (id, q, h, x = {}) => { if (!got(id)) { const u = T.dir(...q); G.add(at(q[0], q[1], h).add(HOME), u, { ...x, high: 0, id: id + '.0' }); } }, blue = { color: '#8fe0ff' }, pink = { color: '#ff9ccb' }, gold = { color: '#ffb070' }, green = { color: '#b6f08a' }, lilac = { color: '#c8a0ff' };
   row(1, [13.6, -14], [20, -19], 5); row(2, [13, 68.8], [19.6, 71], 5, pink); row(4, [32.8, 66], [32.9, 77], 5, pink); row(5, [35.4, 99], [34.6, 116], 6); row(7, [12.6, 197], [20.4, 200], 5); row(8, [38, 243], [44, 262], 6, green); row(9, [38, -8], [42, -8], 4, { ...lilac, high: 1.6 }); row(10, [48.2, -8], [52.4, -8], 4, { ...lilac, high: 1.6 }); row(11, [27, -16.4], [35, -9.6], 6); row(3, [26.4, 184], [29.6, 160], 6); row(6, [44.6, 70], [54, 30], 7);
   // hums that hang in the air show how a jump goes
   [[25.8, -26.6, 1.9], [28.6, -28.6, 1.4], [30.0, -31.8, 2.2], [30.6, -34.8, 1.7], [30, -39.4, 2.8]].forEach((q, i) => hang('i1' + i, q, q[2], blue)); PILLARS.forEach((q, i) => hang('i2' + i, q.at, q.h + 0.75, gold)); ISLES.forEach((q, i) => { if (i !== 4) hang('i' + i, [q.s, q.lo], q.top - GR + 0.8, blue); }); FLOAT.slice(0, 2).forEach((q, i) => hang('i3' + i, [q.s, q.lo], q.top - GR + 0.8, green)); [2.6, 3.8, 5].forEach((h, i) => hang('i4' + i, [15.9, 176], h, pink)); [3, 5, 7].forEach((h, i) => hang('i5' + i, [51.2, 15], h, lilac)); if (!got('r1')) G.ring(L(GS.ruin).p, 2.4, 10, { id: 'r1.', ...green }); if (!got('r2')) G.ring(L([30.2, 71.5]).p, 1.6, 7, { id: 'r2.', ...pink });
+  for (const g of G.list.slice(before)) g.grove = true; w.groveTake = take; // whose hums these are
   // ---------- who lives here
   const say = (q, name, lines, x = {}) => { const d = L(q, x.high); hold(d.p, 0.8); return wild(w, { name, lv: 5, p: d.p, mood: 'talk', roam: 1, lines, act: t => game.chat(t, typeof lines === 'function' ? lines(t) : lines), ...x }); }, n = () => st.bells.length;
   const all = [
@@ -50,13 +51,15 @@ export async function grove(w, save, game) {
     say([55.6, -15], 'Budcub', () => (st.open ? { say: ['Hop from island to island. The blossom is in the middle.'], ask: [['What if I fall?', ['You land in the water. There is a ramp on the other side, and a mushroom that throws you up.']]] } : ['This is where the grove ends.', 'My favourite hill was right there. Now it is that thing in the sky.']))].filter(Boolean);
   const live = (name, lv, q, mood, x = {}) => ({ name, lv, p: L(q, x.high).p, mood, ...x });
   w.groveWild = [live('Budcub', 3, [27.5, 22], 'calm'), live('Mossling', 3, [29, 44], 'calm'), live('Fernlet', 3, [24.4, 36], 'shy'), live('Glimmoth', 3, [25, 74], 'calm'), live('Foalight', 4, [39.6, 62], 'shy'), live('Puddlepip', 3, [35.4, -30], 'calm'), live('Whiffle', 4, [40, 48], 'calm'), live('Pebblin', 4, [44.4, 118], 'bold'), live('Mossprig', 4, [29.6, 196], 'bold'), live('Fernlet', 4, [43.6, 272], 'shy'), live('Whiffle', 4, [37.4, 178], 'calm'), live('Budcub', 4, [49.4, 84], 'bold'), live('Puffcap', 4, [46.8, 292], 'calm'),
-    ...(guard ? [live('Umbat', 5, [43, -6.6], 'bold', { high: 1.7, once: true, roam: 2, won: () => { take('guard'); w.bells[2].off = false; hud.say('The bell opens.'); } })] : [])].filter(q => game.known(q.name));
+    ...(guard ? [live('Umbat', 5, [43, -6.6], 'bold', { high: 1.7, once: true, off: () => st.bells.includes(2) || got('guard'), roam: 2, won: () => { take('guard'); w.bells[2].off = false; hud.say('The bell opens.'); } })] : [])].filter(q => game.known(q.name));
   // ---------- where the arrow points
   w.groveGoal = () => { const rest = w.bells.filter(b => !b.on); if (!st.open && rest.length) { rest.sort((a, b) => a.p.distanceToSquared(w.m.p) - b.p.distanceToSquared(w.m.p)); return { p: rest[0].p, text: `Ring the bells ${n()}/3` }; } return { p: mid.p, text: 'To the end of the grove' }; };
   // ---------- air and light
   w.sky.clouds?.(HOME, 28, { n: 12, low: 1.3, high: 1.9, size: 1.7, seed: 9 }); w.fx.petals?.(L(GS.orchard).p, 9, { n: 60, inner: 0 }); w.fx.motes?.(HOME, 27, { kind: 'petal', color: ['#ffffff', '#ffe08a', '#ffc0dc'], size: 0.09, n: 70, inner: 22.6, life: 8 }); w.fx.motes?.(L(GS.hill, 1.7).p, 6, { color: ['#c8a0ff', '#8fe0ff'], n: 40, size: 0.11 });
   { const s = shaft(at(GS.hill[0], GS.hill[1], 0).add(HOME), T.dir(...GS.hill), { long: 6.4, wide: 1.7, spread: 1.6, color: '#ffe9b0', a: 0.3, tilt: 0.04 }); w.scene.add(s); w.thing({ p: deep.p, update() { s.update(w.t); } }); }
   butterflies(w, [[13, 4], [22, 8], [25.4, -14], [29.6, 70], [34, 60], [30.4, 30], [36, 118], [26.4, 190], [31, 226], [42, 268], [48, 284], [44, 88], [55, 40], [35, -28]].map(q => L(q)));
+  // ANOTHER JOURNEY MOVES IN: everything above is built as if nothing had happened yet. This puts what one has done in its place
+  w.groveResume = () => { whole(); for (const i of st.bells) w.bells[i].on = true; if (st.bells.includes(2) || got('guard')) w.bells[2].off = false; flower.off = !st.open; for (const id in chests) chests[id].open = got(id); G.list = G.list.filter(g => !(g.grove && g.id && got(g.id.split('.')[0]))); };
   plant(w, F, keep); await Promise.all(all); void home; void STONES; void ONE; return st;
 }
 
