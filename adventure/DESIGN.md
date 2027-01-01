@@ -204,3 +204,12 @@ How the game looked before, and the ten other lights and five cameras to try out
 Four ways to try out with `?travel=1` to `4`: One map, Travel book, The sky, Zoom out. Without it the game is as before. While one tries them, the settings have a row to switch between them.
 `js/travel/places.js` holds the places and which of them one has been to (`save.realm.travel`, and what the story already says), `stage.js` shows a world from afar and puts everything back, `go.js` is the jump, `pages.js` the first three, `zoom.js` the fourth.
 The small pictures and models in `img/travel` are taken from the game itself. When a place changes its look, they have to be taken again.
+
+## Speed: the same picture for less
+Nothing was cut and nothing looks coarser. What was saved is work that nobody could see.
+- `world/unseen.js`: land is a quilt. One mesh, one call, but only the pieces in view (and not behind a planet) are in its list. Crowds and plants likewise. Invisible things are not worked out either.
+- `world/shadow.js`: what moves casts its shadow anew in every picture, land and plants in every second one, and at once if the light or the place jumps.
+- `art/grain.js`: noise comes from small tables made at the start, not from long sums for each pixel.
+- `art/leafmatter.js`: two paints, `m` (can fade, has holes) and `solid`. `solid` always follows `m`, so a realm only has to change `m`.
+- The sky is painted last, only where it shows. Layers of the meadow that lie under others are not worked out.
+- `/speed/` compares the version in `/before/` (v41) with this one on a real phone. Both run with an empty storage of their own (`speed.html`), so no save is read or changed. `/before/` can go when it is no longer needed.

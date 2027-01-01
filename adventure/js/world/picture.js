@@ -1,9 +1,13 @@
 // THE PICTURE: the scene, a soft glow around what shines, gentle colours, and lighter or finer drawing depending on how fast the phone is
 import * as THREE from 'three';
-import { SHADE } from '../../../game/creatures/src/engine/thrift.js';
+import { shadows } from './shadow.js';
+// asking after every shader whether it is well makes a phone wait for it. Only while testing
+const filming_ = () => /[?&]film/.test(location.search);
 export const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: /film/.test(location.search) });
-gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
-const castAll = gl.shadowMap.render; gl.shadowMap.render = function (lights, scene, camera) { camera.layers.enable(SHADE); castAll.call(this, lights, scene, camera); camera.layers.disable(SHADE); };
+gl.debug.checkShaderErrors = filming_(); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
+// first what is solid, then what has holes or fringes (most of it lies behind something by then), the sky last. Within each, as ever: by paint, and from near to far
+gl.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.material.userData.loose ? 1 : 0) - (b.material.userData.loose ? 1 : 0) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
+shadows(gl);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera(); quad.frustumCulled = false; qs.add(quad);
 const shader = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 // A pixel without a value (0/0, or the root of something below zero) is black, and the glow would spread it into a large black box. The test looks at the

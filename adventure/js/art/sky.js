@@ -3,6 +3,7 @@
 // sky.sun: the direction to the sun. sky.light: colours for the lights of the scene, blended along with the sky
 import * as THREE from 'three';
 import { haze } from './haze.js';
+import { each } from '../world/unseen.js';
 import { Clay, Form, blend as mixed, ink, random, clamp } from './clay.js';
 
 // top, mid, low: the sky from above to the horizon. deep: below. lit, dim: clouds in light and in shade. cover: how many. star, neb: at night
@@ -52,9 +53,15 @@ export class Sky {
     this.scene = scene; this.a = theme; this.b = theme; this.k = 0; this.frame = new THREE.Quaternion(); this.up = new THREE.Vector3(0, 1, 0); this.sun = new THREE.Vector3(); this.first = true; this.t = 0;
     this.light = Object.fromEntries(LIGHTS.map(k => [k, new THREE.Color()])); this.local = new THREE.Vector3(); this.turn = new THREE.Quaternion(); this.mat = new THREE.Matrix4();
     const U = this.U = { uH: { value: haze() }, uT: { value: 0 }, uUp: { value: this.up }, uSun: { value: this.local }, uIn: { value: new THREE.Matrix3() } }; for (const c of COLORS) U[c] = { value: new THREE.Color() }; for (const n of NUMS) U[n] = { value: 0 };
-    this.dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, uniforms: U, vertexShader: `varying vec3 vD; void main() { vD = position; vec3 p = position * 10.0; ${pin} gl_Position.z = gl_Position.w * 0.999999; }`, fragmentShader: FS })); this.dome.frustumCulled = false; this.dome.renderOrder = -100; scene.add(this.dome);
+    this.dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, uniforms: U, vertexShader: `varying vec3 vD; void main() { vD = position; vec3 p = position * 10.0; ${pin} gl_Position.z = gl_Position.w * 0.999999; }`, fragmentShader: FS })); this.full = this.dome.material; this.half = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, uniforms: { pic: { value: null }, one: { value: new THREE.Vector2() } }, vertexShader: `void main() { vec3 p = position * 10.0; ${pin} gl_Position.z = gl_Position.w * 0.999999; }`, fragmentShader: 'uniform sampler2D pic; uniform vec2 one; void main() { gl_FragColor = vec4(texture2D(pic, gl_FragCoord.xy * one).rgb, 1.0); }' }); this.alone = new THREE.Scene(); this.dome.frustumCulled = false; this.dome.renderOrder = 901; /* after everything solid: only where one really sees the sky it is worked out */ scene.add(this.dome);
     this.worlds = distant(U); this.banks = banks(U, this); scene.add(this.worlds, this.banks); this.near = []; this.set(theme);
   }
+  // by day the sky is all soft: it is painted at half the size first and then laid in, which nobody can tell apart. With stars in it, or when one looks at the ground, it is painted as ever
+  ahead(gl, eye, a, b) {
+    const d = this.dome, soft = this.U.star.value < 0.01 && d.visible && !(window.world?.inside > 0.5) && v0.set(0, 0, -1).transformDirection(eye.matrixWorld).dot(this.up) > -0.55; d.material = soft ? this.half : this.full; if (!soft) return; const p = a + 1 >> 1, q = b + 1 >> 1; if (!this.pic || this.pic.width !== p || this.pic.height !== q) { this.pic?.dispose(); this.pic = new THREE.WebGLRenderTarget(p, q, { type: THREE.HalfFloatType, depthBuffer: false }); this.half.uniforms.pic.value = this.pic.texture; }
+    this.half.uniforms.one.value.set(1 / a, 1 / b); if (!this.twin) { this.twin = new THREE.Mesh(d.geometry, this.full); this.twin.frustumCulled = false; this.alone.add(this.twin); } const old = gl.getRenderTarget(); gl.setRenderTarget(this.pic); gl.render(this.alone, eye); gl.setRenderTarget(old);
+  }
+  rest() { this.pic?.dispose(); this.pic = null; }
   set(theme) { this.a = this.b = theme; this.k = 0; this.fill(); }
   // towards another theme: k from 0 to 1. At 1 the new theme stays
   blend(theme, k) { if (!THEMES[theme]) return; this.b = theme; this.k = clamp(k); this.fill(); if (k >= 1) this.a = theme; }
@@ -67,9 +74,9 @@ export class Sky {
   }
   // soft clouds that drift around a point. low, high: how far from it
   clouds(center, radius, { n = 14, low = 1.15, high = 1.7, size = 1, seed = 5 } = {}) { const c = puffs(this, center, radius, n, low, high, size, seed); this.near.push(c); this.scene.add(c.mesh); return c.mesh; }
-  dispose() { for (const m of [this.dome, this.worlds, this.banks, ...this.near.map(c => c.mesh)]) { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); m.dispose?.(); } this.near = []; }
+  dispose() { this.banks.stop(); for (const c of this.near) c.stop(); for (const m of [this.dome, this.worlds, this.banks, ...this.near.map(c => c.mesh)]) { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); m.dispose?.(); } this.near = []; }
 }
-const Yup = new THREE.Vector3(0, 1, 0), v0 = new THREE.Vector3();
+const Yup = new THREE.Vector3(0, 1, 0), v0 = new THREE.Vector3(), near = new THREE.Sphere();
 
 // ---------- THE FAR WORLDS: a cube, a ribbon, a ring, a ringed ball, moons, a torn shell. All one mesh; each turns slowly by itself
 function distant(U) {
@@ -89,7 +96,7 @@ function distant(U) {
       void main() { vec3 k = normalize(aAx); float a = uT * 0.07 + aAt.x; vec3 q = rot(position, k, a), p = aAt + q + uUp * sin(uT * 0.3 + aAt.z) * 0.8; vN = rot(normal, k, a); vC = aTone.rgb * aTone.rgb; vV = normalize(p); vY = dot(vV, uUp); ${pin} gl_Position.z = gl_Position.w * (0.99985 - 0.0004 * (1.0 - length(p) / 130.0)); }`,
     fragmentShader: `varying vec3 vN, vC, vV; varying float vY; uniform vec3 uSunW, sun, low, mid, dim; uniform float star; void main() { vec3 n = normalize(vN); if (dot(n, vV) > 0.0) n = -n; float l = smoothstep(-0.3, 0.9, dot(n, uSunW)), f = pow(max(1.0 + dot(n, vV), 0.0), 2.5); vec3 c = vC * mix(dim * 0.75 + 0.1, vec3(1.15, 1.08, 0.98), l); vec3 air = mix(low, mid, smoothstep(0.0, 0.4, abs(vY))); c = mix(c, air, 0.24 - star * 0.06) + mix(low, vec3(1.0), 0.4) * f * 0.22; c *= 0.92; gl_FragColor = vec4(c, 1.0);
       #include <colorspace_fragment>
-    }` })); mesh.frustumCulled = false; mesh.renderOrder = -99; return mesh;
+    }` })); mesh.frustumCulled = false; mesh.renderOrder = 900; return mesh;
 }
 const blendRing = r => mixed('#ffd58a', r > 1.27 ? '#ff9f9a' : '#fff0c0', 0.5);
 
@@ -102,12 +109,15 @@ function heap(rnd, wide, high, n) {
 }
 function banks(U, sky) {
   const all = new Form(), rnd = random(21), kinds = [heap(rnd, 1.3, 1.1, 6), heap(rnd, 0.95, 1.25, 5), heap(rnd, 1.7, 0.95, 8), heap(rnd, 0.8, 0.7, 4)], at = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1);
-  const N = 22; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + (rnd() - 0.5) * 0.2, low = i % 3 !== 1, e = low ? -0.06 + rnd() * 0.1 : 0.24 + rnd() * 0.3, f = kinds[low ? [0, 1, 2][i % 3] : 3 - (i % 2)], k = (low ? 13 : 8) * (0.75 + rnd() * 0.7), n = f.size; p.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(low ? 84 + (i % 3) * 7 : 70 + (i % 2) * 6); q.setFromUnitVectors(z, s.set(-p.x, 0, -p.z).normalize()); M.compose(p, q, s.set(k * (rnd() < 0.5 ? -1 : 1), k, k)); const flip = s.x < 0, i0 = all.I.length; all.join(f, M); if (flip) for (let j = i0; j < all.I.length; j += 3) { const t = all.I[j + 1]; all.I[j + 1] = all.I[j + 2]; all.I[j + 2] = t; } for (let j = 0; j < n; j++) at.push(e, rnd()); }
-  const g = all.geometry(), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, uniforms: { ...U, uSunW: { value: sky.sun }, uOut: { value: sky.out = new THREE.Matrix3() } }, vertexShader: `attribute vec4 aTone, aAux; uniform float uT; uniform mat3 uOut; varying vec3 vN, vV; varying float vO, vY, vH;
+  const heaps = [], N = 22; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + (rnd() - 0.5) * 0.2, low = i % 3 !== 1, e = low ? -0.06 + rnd() * 0.1 : 0.24 + rnd() * 0.3, f = kinds[low ? [0, 1, 2][i % 3] : 3 - (i % 2)], k = (low ? 13 : 8) * (0.75 + rnd() * 0.7), n = f.size; p.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).multiplyScalar(low ? 84 + (i % 3) * 7 : 70 + (i % 2) * 6); q.setFromUnitVectors(z, s.set(-p.x, 0, -p.z).normalize()); M.compose(p, q, s.set(k * (rnd() < 0.5 ? -1 : 1), k, k)); const flip = s.x < 0, i0 = all.I.length, v0_ = all.size; all.join(f, M); if (flip) for (let j = i0; j < all.I.length; j += 3) { const t = all.I[j + 1]; all.I[j + 1] = all.I[j + 2]; all.I[j + 2] = t; } for (let j = 0; j < n; j++) at.push(e, rnd()); const c = new THREE.Vector3(), o = v0_ * 3; for (let j = o; j < all.P.length; j += 3) c.add(v0.set(all.P[j], all.P[j + 1], all.P[j + 2])); c.multiplyScalar(1 / n); let r = 0; for (let j = o; j < all.P.length; j += 3) r = Math.max(r, v0.set(all.P[j], all.P[j + 1], all.P[j + 2]).distanceTo(c)); heaps.push({ from: i0, n: all.I.length - i0, c, r }); }
+  const g = all.geometry(), m = new THREE.Group(), paint = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...U, uSunW: { value: sky.sun }, uOut: { value: sky.out = new THREE.Matrix3() } }, vertexShader: `attribute vec4 aTone, aAux; uniform float uT; uniform mat3 uOut; varying vec3 vN, vV; varying float vO, vY, vH;
       void main() { float a = uT * 0.0035, c = cos(a), s = sin(a); mat3 r = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c); vec3 l = r * position; vY = normalize(l).y; vec3 p = uOut * l; vN = uOut * (r * normal); vV = normalize(-p); vO = aTone.r; vH = aAux.x; ${pin} gl_Position.z = gl_Position.w * (0.99995 - 0.0002 * (1.0 - length(p) / 130.0)); }`,
     fragmentShader: `varying vec3 vN, vV; varying float vO, vY, vH; uniform vec3 uSunW, uUp, lit, dim, sun, low, mid; void main() { vec3 n = normalize(vN); float v = max(dot(n, vV), 0.0), l = smoothstep(-0.55, 0.95, dot(n, uSunW) * 0.5 + dot(n, uUp) * 0.75); vec3 c = mix(dim, lit, l * (0.3 + 0.7 * vO * vO)); c += sun * pow(max(dot(-vV, uSunW), 0.0), 6.0) * (1.0 - v) * 0.35; c = mix(mix(low, dim, 0.35), c, 0.25 + 0.7 * vH); gl_FragColor = vec4(c, smoothstep(0.03, 0.3, v) * smoothstep(0.0, 0.55, vH));
       #include <colorspace_fragment>
-    }` })); m.frustumCulled = false; m.renderOrder = -98; return m;
+    }` });
+  // each heap by itself, in the same order as ever. Those that are not in the picture are left out
+  heaps.forEach((h, i) => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); q.setDrawRange(h.from, h.n); q.boundingSphere = new THREE.Sphere(h.c, h.r); const x = new THREE.Mesh(q, paint); x.frustumCulled = false; x.renderOrder = -98 + i * 0.01; x.h = h; m.add(x); });
+  const Q = new THREE.Vector3(), R = new THREE.Vector3(0, 1, 0), ball = new THREE.Sphere(); m.geometry = g; m.material = paint; m.stop = each((eye, F, e) => { if (!m.parent) return; const a = U.uT.value * 0.0035; for (const x of m.children) { ball.center.copy(Q.copy(x.h.c).applyAxisAngle(R, -a).applyMatrix3(sky.out)).add(e); ball.radius = x.h.r + 0.5; x.visible = F.intersectsSphere(ball); } }); return m;
 }
 
 // ---------- SOFT CLOUDS NEAR A WORLD
@@ -121,5 +131,9 @@ function puffs(sky, center, radius, n, low, high, size, seed) {
       #include <colorspace_fragment>
     }` }), n), spin = new Float32Array(n * 4), m = new THREE.Matrix4(), q = new THREE.Quaternion(), d = new THREE.Vector3(), s = new THREE.Vector3(), ax = new THREE.Vector3();
   for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.4 + rnd(); d.set(Math.cos(a) * r, y, Math.sin(a) * r).normalize(); q.setFromUnitVectors(Yup, d); q.multiply(new THREE.Quaternion().setFromAxisAngle(Yup, rnd() * 6.28)); const k = size * (0.6 + rnd() * 0.9); s.set(k, k * 0.8, k); ax.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(d).normalize(); m.compose(d.clone().multiplyScalar(radius * (low + rnd() * (high - low))), q, s); mesh.setMatrixAt(i, m); spin.set([ax.x, ax.y, ax.z, (0.008 + rnd() * 0.012) * (rnd() < 0.5 ? -1 : 1)], i * 4); }
-  g.setAttribute('aSpin', new THREE.InstancedBufferAttribute(spin, 4)); mesh.frustumCulled = false; mesh.renderOrder = 5; return { mesh, U };
+  g.setAttribute('aSpin', new THREE.InstancedBufferAttribute(spin, 4)); mesh.frustumCulled = false; mesh.renderOrder = 5;
+  // around a world that is far away or behind one: not at all. Else only those in the picture, in the same order
+  const all = mesh.instanceMatrix.array.slice(), ball = new THREE.Sphere(center.clone(), radius * high + 4 * size), c = new THREE.Vector3(), k3 = new THREE.Vector3(), sp = g.attributes.aSpin, S4 = spin.slice(); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sp.setUsage(THREE.DynamicDrawUsage);
+  const stop = each((eye, F) => { if (!mesh.parent) return; mesh.count = 0; if (!F.intersectsSphere(ball)) return; let k = 0; const t = sky.U.uT.value, D = mesh.instanceMatrix.array, E = sp.array; for (let i = 0; i < n; i++) { const o = i * 16, a = t * S4[i * 4 + 3]; c.set(all[o + 12], all[o + 13], all[o + 14]).applyAxisAngle(k3.set(S4[i * 4], S4[i * 4 + 1], S4[i * 4 + 2]), a).add(center); if (!F.intersectsSphere(near.set(c, 2.6 * Math.hypot(all[o], all[o + 1], all[o + 2])))) continue; for (let j = 0; j < 16; j++) D[k * 16 + j] = all[o + j]; for (let j = 0; j < 4; j++) E[k * 4 + j] = S4[i * 4 + j]; k++; } mesh.count = k; if (!k) return; mesh.instanceMatrix.needsUpdate = true; sp.needsUpdate = true; });
+  return { mesh, U, stop };
 }

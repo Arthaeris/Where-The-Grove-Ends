@@ -9,6 +9,7 @@ import { meadow } from '../world/meadow.js';
 import { sow } from './ribbon-plants.js';
 import { Flora, KINDS } from '../art/flora.js';
 import { blossom, tiles, bell, chest, wild, springcap, shape, M, soft, ball, put, humShape } from '../world/things.js';
+import { finer } from '../world/unseen.js';
 const { sin, cos, PI, min, max, abs, hypot, floor, round, exp } = Math, A = V(), B = V(), C = V(), B2 = new THREE.Color(), random01 = Math.random, LV = [13, 15, 17, 19], ORDER = ['plates', 'canon', 'note', 'light'];
 // ---------- THE FOUR SEASONS: the light, the sky
 const LIGHT = [['grove', '#fff1da', 2.35, '#ffe6f2', 1.15, '#c0a0b8', '#cfdcf6'], ['grove', '#fff4d2', 2.55, '#d3f0ff', 1.12, '#98b080', '#a9dcf6'], ['sunset', '#ffcf9a', 2.3, '#ffdfce', 1.12, '#a8788a', '#f0bca6'], ['night', '#cdd6ff', 1.55, '#a8b0f8', 1.35, '#5c5ca0', '#5a54a6']].map(([sky, s, sk, h, hk, g, f]) => ({ sky, s: new THREE.Color(s), sk, h: new THREE.Color(h), hk, g: new THREE.Color(g), f: new THREE.Color(f) })), SKIES = ['grove', 'sunset', 'night'];
@@ -34,7 +35,7 @@ export function ribbonWorld(w, save, game, H) {
   // ---------- BUILDING, once, the first time one comes here
   me.build = () => {
     if (built) return built; const g = new THREE.Group(), before = { solids: new Set(w.solids), things: new Set(w.things), waters: new Set(w.waters) }, floras = [], keep = [], hold = (p, r, bare) => keep.push({ p, r, bare }), rnd = random(23); g.userData.later = true;
-    const look = meadow({ leaves: true, name: 'r', sand1: '#f7bf58', sand2: '#e98f3e' }), paint = hushGround(look.ground, hush), skin = hushGround(look.skin, hush), land = pieces(paint, skin); for (const m of land) g.add(m); w.scene.add(g);
+    const look = meadow({ leaves: true, name: 'r', sand1: '#f7bf58', sand2: '#e98f3e' }), paint = hushGround(look.ground, hush), skin = hushGround(look.skin, hush), land = finer(pieces(paint, skin), 8); for (const m of land) g.add(m); w.scene.add(g);
     for (let i = 0; i < 4; i++) { const f = hushFlora(new Flora(w.scene), hush, i); f.sun = w.sun; f.box.userData.later = true; floras.push(f); } floras[3].mood({ cap: '#f4f9ff' }); floras[2].mood({ cap: '#d8863a' });
     const T = { group: g, land, paint, floras };
     // ---------- what is to be found
