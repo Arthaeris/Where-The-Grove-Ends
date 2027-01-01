@@ -96,6 +96,14 @@ export class World {
     for (const b of this.beings) b.idle = false; const at = new THREE.Vector3(), go = o => { if (o.userData.later || o.isLight || this.grounds.includes(o)) return; o.getWorldPosition(at); if (o.parent === this.scene && !near(at)) return; set(o, 'visible', true); if (o.isMesh || o.isSprite || o.isPoints) { set(o, 'frustumCulled', false); if (o.isInstancedMesh) set(o, 'count', Math.max(1, Math.min(o.count, 1))); } for (const c of o.children) go(c); };
     for (const o of this.scene.children) go(o); try { draw(this.scene, this.eye, 64, 32, this.t); } catch (e) { console.warn(e); } for (const f of back.reverse()) f(); box.removeFromParent(); this.eye.far = far;
   }
-  draw(w, h) { draw(this.scene, this.eye, w, h, this.t); }
+  // While black edges lie over the picture (a talk, a scene), all that the eye sees is fitted into the free part between them: it looks a little wider, and is turned so that its middle is the middle of that part.
+  // Only for the drawing. Whoever leads the eye can forget about the edges
+  draw(w, h) {
+    const e = this.eye, k = 1 - Math.exp(-Math.min(0.2, Math.max(0, this.t - (this.fitted ?? 0))) * 7), E = this.edge ??= [0, 0], to = this.hud?.edges ?? E; this.fitted = this.t; for (let i = 0; i < 2; i++) { E[i] += (to[i] - E[i]) * k; if (Math.abs(to[i] - E[i]) < 0.0008) E[i] = to[i]; }
+    if (!(E[0] + E[1] > 0.001)) return draw(this.scene, e, w, h, this.t);
+    const fov = e.fov, tan = Math.tan(fov * Math.PI / 360) / (1 - E[0] - E[1]), q = this.fitQ ??= e.quaternion.clone(); q.copy(e.quaternion);
+    e.fov = Math.atan(tan) * 360 / Math.PI; e.rotateX(-Math.atan((E[1] - E[0]) * tan)); e.updateProjectionMatrix(); e.updateMatrixWorld();
+    try { draw(this.scene, e, w, h, this.t); } finally { e.fov = fov; e.quaternion.copy(q); e.updateProjectionMatrix(); e.updateMatrixWorld(); }
+  }
 }
 const Q1 = new THREE.Quaternion();

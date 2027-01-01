@@ -206,7 +206,8 @@ Names of places never leave the picture and never lie on each other: they move a
 
 ## Nothing is cut off
 The narrowest picture that counts is 695 x 393: an iPhone 15 Pro held upright in Safari, with its bars. Every page, sheet, talk and fight has to fit there, with the longest names there are, and also at 553 x 375 (a small phone).
-- The black edge under a talk grows with what is said (`--need`, in `hud.js`). Very long text also gets a little smaller.
+- The black edges of a talk or a scene always stay slim. Speech has two rows at most, the rest comes with the next tap (`H.talk`, in `hud.js`, cuts after a sentence, a comma or a word). So texts can be as long as they need to be.
+- **What matters always stands between the black edges.** While they are in, `world.draw` fits the whole picture of the eye into the free part between them. A new scene needs nothing for that: it only has to look straight at who or what it is about. No text lies over the picture, except names of places and answers (at the right, the pair in a talk stands left of them).
 - The goal moves aside for the team and the hums, or goes one row down.
 - Lists that go on fade out at the bottom.
 - In very narrow pictures (`@container game`) the pages lose their little drawings, and moves and winners stand in two rows.

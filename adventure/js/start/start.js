@@ -55,7 +55,7 @@ export function startScreen({ w, game, H, sound, val, anti, rib, fir, was, isNew
   }
   // ---------- THE FILM. mine: a new journey begins with it. Otherwise one only watches it, and is back in the menu afterwards
   async function film(mine) {
-    if (busy) return; busy = true; root.classList.add('gone'); H.film('fly'); H.veil(true, '#05070c'); await wait(0.45); const m = w.m, keep = { p: m.p.clone(), a: m.ahead.clone() }, b = bed(w); free(); w.put(b.p, b.out); let who = w.me; if (!mine) { who = await w.addBeing('Whimlet', b.p, b.up, b.out, 1); who.always = true; w.me.shown = 0; }
+    if (busy) return; busy = true; root.classList.add('gone'); H.film('tale'); H.veil(true, '#05070c'); await wait(0.45); const m = w.m, keep = { p: m.p.clone(), a: m.ahead.clone() }, b = bed(w); free(); w.put(b.p, b.out); let who = w.me; if (!mine) { who = await w.addBeing('Whimlet', b.p, b.up, b.out, 1); who.always = true; w.me.shown = 0; }
     const F = opening(w, { hero: who, root: hud, sound, pose: pose(w) }); window.theFilm = F; sound.music('opening', 0.05, () => F.t); H.veil(false, '#05070c'); const cut = await F.end;
     if (cut || !mine) { H.veil(true, '#05070c'); await wait(0.45); } F.gone(); sound.music('meadow', cut ? 0.8 : 3); setTimeout(() => sound.forget?.('opening'), 5000);
     if (mine) { root.classList.add('gone'); await play(cut ? 'cut' : 'new'); H.veil(false, '#05070c'); return; }
