@@ -7,7 +7,6 @@ export const canvas = document.createElement('canvas'), gl = new THREE.WebGLRend
 gl.debug.checkShaderErrors = filming_(); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; gl.autoClear = false; gl.setPixelRatio(1);
 // first what is solid, then what has holes or fringes (most of it lies behind something by then), the sky last. Within each, as ever: by paint, and from near to far
 gl.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.material.userData.loose ? 1 : 0) - (b.material.userData.loose ? 1 : 0) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
-shadows(gl);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera(); quad.frustumCulled = false; qs.add(quad);
 const shader = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 // A pixel without a value (0/0, or the root of something below zero) is black, and the glow would spread it into a large black box. The test looks at the
@@ -16,7 +15,9 @@ const WHOLE = 'bool whole(vec3 c) { uvec3 b = floatBitsToUint(c) & 0x7f800000u; 
 const down = shader(WHOLE + 'varying vec2 u; uniform sampler2D t; uniform vec2 d; uniform float first; void main() { vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(float(i & 1) * 2.0 - 1.0, float(i >> 1) * 2.0 - 1.0) * d; vec3 s = texture2D(t, u + o).rgb; if (!whole(s)) continue; if (first > 0.5) { float l = max(s.r, max(s.g, s.b)); s = min(s, vec3(6.0)) * smoothstep(0.85, 1.5, l); } c += s; } gl_FragColor = vec4(c * 0.25, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() }, first: { value: 0 } });
 const upper = shader('varying vec2 u; uniform sampler2D t, s; uniform vec2 d; void main() { vec3 c = texture2D(t, u).rgb * 4.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(float(i & 1) * 2.0 - 1.0, float(i >> 1) * 2.0 - 1.0) * d; c += texture2D(t, u + o).rgb * 2.0; } gl_FragColor = vec4(c / 12.0 + texture2D(s, u).rgb, 1.0); }', { t: { value: null }, s: { value: null }, d: { value: new THREE.Vector2() } });
 // what stories change: how much glows, a tint, how dark, and a round opening. js/world/light.js adds how it is painted
-export const LOOK = { glow: 0.55, tint: new THREE.Color('#ffffff'), dark: 0, ring: new THREE.Vector4(0.5, 0.5, 9, 0) };
+// off: only for the speed test (/speed), which leaves out one step after the other to see what each of them costs
+export const LOOK = { off: {}, glow: 0.55, tint: new THREE.Color('#ffffff'), dark: 0, ring: new THREE.Vector4(0.5, 0.5, 9, 0) };
+shadows(gl, LOOK);
 const pass = (m, to) => { quad.material = m; gl.setRenderTarget(to); gl.clear(true, false, false); gl.render(qs, qc); };
 export const kit = { gl, shader, pass, down, upper, WHOLE };
 // Draws fewer points when the phone is too slow, but never so few that one sees it, and only if it really helps: after each step down it looks whether pictures come faster.

@@ -213,3 +213,5 @@ Nothing was cut and nothing looks coarser. What was saved is work that nobody co
 - `art/leafmatter.js`: two paints, `m` (can fade, has holes) and `solid`. `solid` always follows `m`, so a realm only has to change `m`.
 - The sky is painted last, only where it shows. Layers of the meadow that lie under others are not worked out.
 - `/speed/` compares the version in `/before/` (v41) with this one on a real phone. Both run with an empty storage of their own (`speed.html`), so no save is read or changed. `/before/` can go when it is no longer needed.
+- First numbers from a real iPhone 15 Pro (2027-01-01, v42): 11.5 ms before, 10.3 ms now per picture on average. The grove (+1%) and the ring (+13%) got slower. All places are below 16.7 ms, so uneven running has to come from single stops. Since then `/speed/` also measures late pictures and stops, and leaves out one step after the other (`LOOK.off`) to see what each costs.
+- In-between pictures that hold only light or dark have one channel. The colour part of the shadow picture is never written to memory.
