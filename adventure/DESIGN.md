@@ -199,3 +199,8 @@ The old ones are kept in the branch `special/old-worlds`. All follow the rules o
 Chosen on 1 January 2027 from eleven: "Coloured lines". The colours of a clear day (deep blue sky, a strong sun that stands where one sees it, real dark corners, shadows of drifting clouds, blue haze far away), and around every thing and creature a fine line in a deeper tone of its own colour. Sky and clouds have no line. It lives in `js/world/light.js`: realms and stories set their light as before, and for the moment of drawing it is turned into this one. Realms with a sky of their own (the fire land, the Anti-Grove, the night inside a planet) keep most of it.
 
 How the game looked before, and the ten other lights and five cameras to try out (`?look=1` to `10`, `?cam=1` to `5`), are in the branch `special/old-light`.
+
+## Fast travel (on trial)
+Four ways to try out with `?travel=1` to `4`: One map, Travel book, The sky, Zoom out. Without it the game is as before. While one tries them, the settings have a row to switch between them.
+`js/travel/places.js` holds the places and which of them one has been to (`save.realm.travel`, and what the story already says), `stage.js` shows a world from afar and puts everything back, `go.js` is the jump, `pages.js` the first three, `zoom.js` the fourth.
+The small pictures and models in `img/travel` are taken from the game itself. When a place changes its look, they have to be taken again.
