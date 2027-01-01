@@ -4,6 +4,7 @@ import { CREATURE_UNIFORMS } from '../../../game/creatures/src/creatures/sculpt.
 import { requestKit, makeCreature } from '../../../game/creatures/src/creatures/kit.js';
 import { V, lerp, clamp, ease, out } from './stage.js';
 import { ACTS, PLAN, GRAND, TONE } from './show-moves.js';
+import { holdTail } from '../tailhold.js';
 const rnd = (a = 1, b = 0) => b + Math.random() * (a - b), Y = V(0, 1, 0), X = V(), Z = V(), M = new THREE.Matrix4();
 export { TONE };
 // what the show asks for, and the sound that ../sound.js has for it. '@': that of the element of the move
@@ -82,7 +83,7 @@ export class Show {
     const key = name.toLowerCase(), b = a.b; requestKit(key); this.hud.dim(0.6); this.sfx('evolve'); this.cam.go(this.cam.shots.orbit(a), 0.9); a.pose('cast'); let next = 0; const ball = this.fx.take('orb', { color: '#ffb52e', color2: '#fff3c4', a: 0 }), R = () => Math.max(a.h * 0.75, a.w * 1.3) + 0.15, au = this.fx.take('aura', { color: '#ffd23a', color2: '#ffffff', a: 0 });
     await this.clock.during(2.6, (k) => { CREATURE_UNIFORMS.uLift.value = k * 1.3; a.spin = k * k * k * 25; a.air = ease(k) * 0.5; a.squash = 1 + Math.sin(k * k * 46) * 0.12 * k; au.position.copy(a.p); this.lay(au, a.up, this.F); au.u.a.value = ease(k * 2) * 0.55; au.scale.set(a.w + 0.4, a.h + 1.4, a.w + 0.4); ball.position.copy(a.chest()); ball.scale.setScalar(R() * (0.3 + 0.8 * ease((k - 0.55) / 0.45))); ball.u.a.value = ease((k - 0.6) / 0.35); if (k > next) { next = k + 0.035; const w = k * 60, r = 1.7 * (1 - k * 0.5); for (const s of [0, Math.PI]) this.fx.fly('spark', s ? '#ffd23a' : '#ffffff', 0.7, (q, p) => { const x = w + s + q * 3; p.copy(a.p).addScaledVector(this.R, Math.cos(x) * r * (1 - q * 0.6)).addScaledVector(this.F, Math.sin(x) * r * (1 - q * 0.6)).addScaledVector(a.up, q * (a.h + 1)); }, { size: 0.36, spin: 4 }); } this.cam.shake = Math.max(this.cam.shake, k * 0.22); });
     let kit = null; for (let i = 0; i < 80 && !(kit = requestKit(key)); i++) await this.clock.wait(0.08);
-    if (kit) { b.c?.root.removeFromParent(); b.c?.free(); b.name = name; b.span = size; b.c = makeCreature(key, null, kit); b.body.add(b.c.root); b.measure(kit); }
+    if (kit) { b.c?.root.removeFromParent(); b.c?.free(); b.name = name; b.span = size; b.c = makeCreature(key, null, holdTail(key, kit)); b.body.add(b.c.root); b.measure(kit); }
     a.spin = 0; this.flash('#ffffff', 0.9); this.sfx('evolved'); this.fx.drop(au); this.cam.shake = 0.8; this.clock.during(0.45, (k) => { ball.scale.setScalar(R() * (1.1 + k * 1.4)); ball.u.a.value = 1 - k; if (k >= 1) this.fx.drop(ball); }); this.fx.burst(a.chest(), ['star', 'spark', 'streak'], ['#ffffff', '#ffe27a', '#ffd23a'], 60, { speed: 6.5, up: 1.5, fall: 2.4, size: 0.42, life: 1.2 }); this.fx.ring(a.p, a.up, '#ffe27a', 4, 0.8); this.hud.dim(0);
     this.clock.during(0.5, (k) => { a.air = 0.5 * (1 - ease(k)); CREATURE_UNIFORMS.uLift.value = 1.3 * (1 - k); }); a.squash = 1.4; await this.clock.wait(0.5); CREATURE_UNIFORMS.uLift.value = 0; this.cheer(a); await this.clock.wait(0.7);
   }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { view, box, spot } from '../view.js';
 import { pose } from '../../../game/creatures/src/creatures/species.js';
 import { makeCreature, requestKit } from '../../../game/creatures/src/creatures/kit.js';
+import { holdTail } from '../tailhold.js';
 let gl = null, scene, eye, size = 0, running = false, last = 0, turn = 0; const live = new Set();
 function wake() {
   if (gl) return; gl = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' }); gl.setPixelRatio(1); gl.setClearColor(0x000000, 0); scene = new THREE.Scene(); eye = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
@@ -30,7 +31,7 @@ export function step(dt, all = false) {
 }
 function draw(p) {
   if (p.still && p.age > 0.4) return; // a likeness: straight from the start, before it begins to look around
-  const dt = Math.min(0.2, p.t); if (!p.body) { const key = p.name.toLowerCase(), kit = requestKit(key); if (!kit) return; p.body = makeCreature(key, null, kit); p.body.root.visible = false; scene.add(p.body.root); p.age = 0; }
+  const dt = Math.min(0.2, p.t); if (!p.body) { const key = p.name.toLowerCase(), kit = requestKit(key); if (!kit) return; p.body = makeCreature(key, null, holdTail(key, kit)); p.body.root.visible = false; scene.add(p.body.root); p.age = 0; }
   const { body } = p, s = body.st, k = body.kit; p.t = 0; p.age += dt; s.t += dt; if (p.hold) { p.hold -= dt; if (p.hold <= 0) { p.hold = 0; p.act = p.rest ?? ''; } } if (p.still) p.blink = 1; p.blink -= dt; if (p.blink < -0.12) p.blink = 1.6 + Math.random() * 4;
   s.blink = p.blink < 0 ? 1 : 0; s.gaze = !p.still; s.lookYaw = p.still ? -0.12 : 0; s.calm = !p.big; s.air = false; s.moving = 0; pose(s, p.act, dt, 9); body.animate(); if (Math.abs(p.spin) > 0.01) { p.yaw += p.spin * dt; p.spin *= Math.exp(-dt * 4); }
   // the world may have given this body a coarse shape, as it is far from its own eye

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { pose } from '../../game/creatures/src/creatures/species.js';
 import { makeCreature, requestKit } from '../../game/creatures/src/creatures/kit.js';
+import { holdTail } from './tailhold.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), X = V(), Z = V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V();
 // a turn that has `up` above and looks `ahead`
 export function basis(up, ahead, out = new THREE.Quaternion()) { Z.copy(ahead).addScaledVector(up, -ahead.dot(up)); if (Z.lengthSq() < 1e-8) { Z.set(up.y, up.z, up.x); Z.addScaledVector(up, -Z.dot(up)); } Z.normalize(); X.crossVectors(up, Z).normalize(); return out.setFromRotationMatrix(M.makeBasis(X, up, Z)); }
@@ -14,7 +15,7 @@ export class Being {
     this.blink = 1 + Math.random() * 3; this.seed = Math.random() * 100;
   }
   async load() {
-    const key = this.name.toLowerCase(); for (;;) { const k = requestKit(key); if (k) { this.c = makeCreature(key, null, k); this.body.add(this.c.root); this.measure(k); return this; } await new Promise(r => setTimeout(r, 30)); }
+    const key = this.name.toLowerCase(); for (;;) { const k = requestKit(key); if (k) { this.c = makeCreature(key, null, holdTail(key, k)); this.body.add(this.c.root); this.measure(k); return this; } await new Promise(r => setTimeout(r, 30)); }
   }
   // Everyone was made in its real size: Whimlet stands 1 high, Umbrarch 4.75. In the world big ones are smaller (see tame), unless the player wants real sizes
   // or this one is a giant (a boss). girth: how much room its body takes, without wings and tail
