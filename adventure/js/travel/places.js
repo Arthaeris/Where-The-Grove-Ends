@@ -7,7 +7,6 @@ import * as RIBBON from '../realms/ribbon.js';
 import * as RING from '../realms/ring.js';
 import * as ANTI from '../realms/anti.js';
 const W = () => globalThis.world, S = () => globalThis.save, G = () => globalThis.game;
-export const which = { n: +(/[?&]travel=([1-4])/.exec(location.search)?.[1] ?? 0) };
 export const WORLDS = {
   grove: { name: 'The grove', sub: 'Where it all began' }, valley: { name: 'Long Valley', sub: 'Your friends live here' },
   hollow: { name: 'Hollow world', sub: 'Realm of dusk', hole: 0 }, ribbon: { name: 'The ribbon', sub: 'Realm of the four seasons', hole: 1 }, ring: { name: 'The ring', sub: 'Realm of the last fire', hole: 2 },
@@ -46,12 +45,12 @@ export const PLACES = [
   P('square', 'ring', 'The great square', onO([2.74, RING.wayAt(2.74)], RING.S.third), pinO(RING.S.third), () => rin().done),
   ...['hollow', 'ribbon', 'ring'].flatMap((w, i) => [1, -1].map(s => P(w + (s > 0 ? '-light' : '-dark'), w, s > 0 ? 'Anti-Grove, light side' : 'Anti-Grove, dark side', below(i, s), () => V(ANTI.HOLES[i].x, s * 2, ANTI.HOLES[i].z).add(ANTI.AT), () => free(i), { side: s }))),
 ];
-export const known = q => !!(S().realm.travel?.[q.id] || q.was()), of = (world, f = () => true) => PLACES.filter(q => q.world === world && f(q)), open = world => (world === 'valley' ? !!G().val?.state.known : of(world).some(known)), pic = (id, small) => new URL(`../../img/travel/${id}${small ? '-s' : ''}.webp`, import.meta.url).href;
+export const known = q => !!(S().realm.travel?.[q.id] || q.was()), of = (world, f = () => true) => PLACES.filter(q => q.world === world && f(q)), open = world => (world === 'valley' ? !!G().val?.state.known : of(world).some(known)), pic = id => new URL(`../../img/travel/${id}-s.webp`, import.meta.url).href;
 export const torn = () => ANTI.HOLES.filter(h => !free(h.i)), isFree = free;
 // which world one is in right now
 export const hereIn = () => { const g = G(), p = W().m.p; return g.val.here ? 'valley' : g.anti.here ? 'anti' : g.rib.here ? 'ribbon' : g.ring.here ? 'ring' : GROVE.onGrove(p) ? 'grove' : 'hollow'; };
 // whoever comes by a place has it on the map from then on
 export function watch(w, save, H) {
   let left = 2; const spots = new Map(), at = q => { if (q.world === 'ring') return q.at().p; let p = spots.get(q); if (!p) spots.set(q, p = q.at().p); return p; };
-  w.thing({ update(o, dt) { if ((left -= dt) > 0) return; left = 0.7; if (!which.n || w.busy || w.flying || w.inFight || !w.live || !w.m.ground) return; const here = hereIn(), p = w.m.p, s = p.y > ANTI.AT.y ? 1 : -1; for (const q of PLACES) { if (known(q) || (here === 'anti' ? q.side !== s : q.side || q.world !== here)) continue; const to = at(q); if (!real(to.toArray()) || to.distanceTo(p) > 9) continue; (save.realm.travel ??= {})[q.id] = 1; G().store(); H.say(`${q.name}: now on your map.`); break; } } });
+  w.thing({ update(o, dt) { if ((left -= dt) > 0) return; left = 0.7; if (w.busy || w.flying || w.inFight || !w.live || !w.m.ground) return; const here = hereIn(), p = w.m.p, s = p.y > ANTI.AT.y ? 1 : -1; for (const q of PLACES) { if (known(q) || (here === 'anti' ? q.side !== s : q.side || q.world !== here)) continue; const to = at(q); if (!real(to.toArray()) || to.distanceTo(p) > 9) continue; (save.realm.travel ??= {})[q.id] = 1; G().store(); H.say(`${q.name}: now on your map.`); break; } } });
 }

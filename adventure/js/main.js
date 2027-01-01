@@ -28,16 +28,15 @@ import { startScreen, tell, PLACES } from './start/start.js';
 import { volume } from './start/options.js';
 import * as shape from './realms/hollow.js';
 import { onGrove } from './realms/grove.js';
-import { which, watch } from './travel/places.js';
+import { watch } from './travel/places.js';
 import { travel } from './travel/go.js';
-import { zoomOut } from './travel/zoom.js';
 import * as HOLLOW from './realms/hollow.js';
 import * as play from './realms/hollow-play.js';
 const film = /film/.test(location.search), jumps = /[?&]jumps/.test(location.search), root = document.getElementById('game'), $ = s => document.querySelector(s); root.prepend(canvas);
 let val = null, anti = null, rib = null, fir = null; const at_ = () => (val?.here ? val : anti?.here ? anti : rib?.here ? rib : fir?.here ? fir : play), realm = { ...shape, mood: (w, dt) => at_().mood(w, dt), under: (p, u) => at_().under(p, u), sky: 'day' }, sound = new Sound();
 async function begin() {
   await Save.ready(); const save = await Save.load(); if (jumps) Save.trying.on = true; const fresh = Save.isNew; Save.waiting.on = fresh && !film && !jumps; const upAgain = () => { for (const m of save.team) if (!(m.hp > 0)) m.hp = Math.ceil(Save.maxHp(m) * 0.3); }; upAgain(); save.realm ??= {}; save.boss ??= {}; tell('Growing trees', 0.2); await new Promise(r => setTimeout(r, 40));
-  const I = controls($('#pads')), H = makeHud($('#hud'), { onTeam: () => game.team(), onSwap: () => game.swapTo(), onZoom: () => { if (which.n === 4 && w.cam.zoom > 18 && !w.eyeBy && game.further()) return; if (anti?.here && (w.cam.zoom > 18 || w.eyeBy)) { if (!anti.chart()) w.cam.zoomNext(); } else w.cam.zoomNext(); }, onMute: () => { save.set ??= {}; save.set.sound = save.set.sound === false; sound.mute(save.set.sound === false); Save.store(); return save.set.sound === false; } }); I.swapped(save.set?.jump === 'left'); sound.loud(volume(save.set)); sound.mute(save.set?.sound === false); H.mute(save.set?.sound === false); H.blip = who => sound.play('blip', { rate: who ? 0.8 + (who.name.charCodeAt(1) % 9) * 0.09 : 1, gain: 0.25 });
+  const I = controls($('#pads')), H = makeHud($('#hud'), { onTeam: () => game.team(), onSwap: () => game.swapTo(), onZoom: () => { if (anti?.here && (w.cam.zoom > 18 || w.eyeBy)) { if (!anti.chart()) w.cam.zoomNext(); } else w.cam.zoomNext(); }, onMute: () => { save.set ??= {}; save.set.sound = save.set.sound === false; sound.mute(save.set.sound === false); Save.store(); return save.set.sound === false; } }); I.swapped(save.set?.jump === 'left'); sound.loud(volume(save.set)); sound.mute(save.set?.sound === false); H.mute(save.set?.sound === false); H.blip = who => sound.play('blip', { rate: who ? 0.8 + (who.name.charCodeAt(1) % 9) * 0.09 : 1, gain: 0.25 });
   const w = new World(realm, { input: I, hud: H, sound }); window.world = w; window.save = save; const tune = () => (val?.here ? 'camp' : anti?.here ? 'anti' : rib?.here ? 'ribbon' : fir?.here ? 'ring' : w.inside > 0.5 ? 'hollow' : 'meadow'), lead = () => save.team[0], mine = m => H.me(m.n, m.lv, m.hp, Save.maxHp(m), game.face?.[m.n]);
   const bench = new Map(), making = new Map(), snaps = new Set(), TONES = { fire: '#ff8a4a', water: '#5fc0ff', nature: '#8fe06a', ice: '#bdeaff', light: '#ffe58a', dark: '#a88cff', wonder: '#ffb0ea', air: '#dff6ff', earth: '#e0b070', spark: '#ffe14a' };
   const game = window.game = {
@@ -119,8 +118,8 @@ async function begin() {
     toRibbon: () => game.toRealm(1), fromRibbon: () => game.toAnti(1),
     async team() { if (!w.busy) await game.screen('team'); },
     async screen(name, x = {}) { w.hush(true); sound.music(name === 'camp' ? 'camp' : tune()); root.classList.add('paged'); try { await openScreen(name, { save, world: w, ...x }); } catch (e) { console.error(e); } w.still = false; root.classList.remove('paged'); w.hush(false); await game.dress(); await game.homes(); sound.music(tune()); if (game.leap || game.trip) { const q = game.trip; game.leap = false; game.trip = null; for (let i = 0; i < 60 && !w.m.ground; i++) await w.wait(0.05); await (q ? game.travel(q) : game.heartstep()); } },
-    // FAST TRAVEL (js/travel): to a place on the map. further: the glass goes on out of the picture, as far as all worlds
-    travel: q => travel(q, { w, game, H, sound, tune, store: () => Save.store() }), further: () => zoomOut(w, game, H), arrive() { if (!w.arrived) { w.arrived = true; const st = save.realm.hollow ??= {}; if (st.grand) H.card('Hollow world', 'Realm of dusk'); else { st.grand = true; Save.store(); play.reveal(w, H); } } },
+    // FAST TRAVEL (js/travel): to a place on the map.
+    travel: q => travel(q, { w, game, H, sound, tune, store: () => Save.store() }), arrive() { if (!w.arrived) { w.arrived = true; const st = save.realm.hollow ??= {}; if (st.grand) H.card('Hollow world', 'Realm of dusk'); else { st.grand = true; Save.store(); play.reveal(w, H); } } },
   };
   // ---------- WHERE ONE WAS. Kept every few seconds, so that one goes on right there, also when the phone has closed the game to free memory (then there was no goodbye)
   const LIFE = Save.lifeOf(Save.slot); let was = null; try { was = JSON.parse(localStorage.getItem(LIFE)); } catch { /* a fresh start */ } if (film || jumps || fresh || !was?.p?.every(Number.isFinite)) was = null; const t0 = Date.now(), cut = !!was?.open && t0 - was.at < 36e5 * 6, place = was && V(...was.p); let played = was?.time ?? 0; anti = antiGrove(w, save, game, H); rib = ribbonWorld(w, save, game, H); if (was && Number.isFinite(was.turn)) (save.realm.ring ??= {}).turn = was.turn; fir = ringWorld(w, save, game, H); anti.view = () => view; if (place && !inValley(place) && Math.abs(w.field.far(place)) > 7) was = null;

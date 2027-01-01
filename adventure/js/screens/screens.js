@@ -12,13 +12,12 @@ import { notesOf } from './notes.js';
 import { BOOK, ELEMENTS, numberOf } from './order.js';
 import { valleyMap } from './map.js';
 import { LANDS } from '../realms/valley.js';
-import { which } from '../travel/places.js';
 import { mapPage } from '../travel/pages.js';
 import { stage, box, view } from '../view.js';
 import { options, codePage } from '../start/options.js';
 let root = null, stack = [], done = null, before = '', hint = null, map = null, photo = null, pick = 'berry', only = '';
 const big1 = (s) => s[0].toUpperCase() + s.slice(1), state = () => JSON.stringify([save.team, save.camp, save.bag]), G = () => globalThis.game;
-const TABS = [['team', 'paw-print', 'Team'], ['camp', 'mountains', 'Valley'], ['bag', 'backpack', 'Bag'], ['book', 'book-open', 'Book']], tabs = () => (which.n && which.n < 4 ? [TABS[0], ['map', 'map-trifold', 'Map'], ...TABS.slice(1)] : TABS), PAGES = { map: (ctx) => mapPage(ctx, { map, set: (x) => { map = x; }, draw, top: top_, tell, leave: () => closeScreen() }), team: teamPage, camp: campPage, bag: bagPage, book: bookPage, creature: creaturePage, kind: kindPage };
+const TABS = [['team', 'paw-print', 'Team'], ['map', 'map-trifold', 'Map'], ['camp', 'mountains', 'Valley'], ['bag', 'backpack', 'Bag'], ['book', 'book-open', 'Book']], PAGES = { map: (ctx) => mapPage(ctx, { map, set: (x) => { map = x; }, draw, top: top_, tell, leave: () => closeScreen() }), team: teamPage, camp: campPage, bag: bagPage, book: bookPage, creature: creaturePage, kind: kindPage };
 
 export async function openScreen(name, ctx = {}) {
   await ready(); css('battle.css'); css('screens.css'); if (root) { go(name, ctx); return new Promise((r) => { const was = done; done = (x) => { was?.(x); r(x); }; }); }
@@ -30,14 +29,14 @@ const endMap = () => { map?.stop(); map = null; };
 function go(name, ctx = {}, how = 'push') { const top = root.querySelector('.s-main'); if (top && stack.length) stack.at(-1)[2] = top.scrollTop; if (map && stack.length) stack.at(-1)[1] = map.kind === 'travel' ? {} : map.mode === 'land' ? { i: map.i } : map.mode === 'near' ? { z: map.z } : {}; if (how === 'tab') stack = [[name, ctx]]; else stack.push([name, ctx]); draw(how); }
 function back() { if (root?.querySelector('.s-sheet')) return shut(); if (map?.mode === 'land') return map.near(); if (map?.up?.()) return; if (stack.length > 1) { stack.pop(); draw('back'); } else closeScreen(); }
 function draw(how = '') {
-  const [name, ctx, at] = stack.at(-1), was = root.querySelector('.s-main')?.scrollTop ?? 0, live = name === 'camp' || (name === 'map' && which.n !== 2), w = globalThis.world; if (!live || (map && (map.kind === 'travel') !== (name === 'map'))) endMap();
+  const [name, ctx, at] = stack.at(-1), was = root.querySelector('.s-main')?.scrollTop ?? 0, live = name === 'camp' || name === 'map', w = globalThis.world; if (!live || (map && (map.kind === 'travel') !== (name === 'map'))) endMap();
   const main = el('main', 's-main ' + how), { kids, cls } = PAGES[name](ctx, main); root.className = 'scr ' + (cls ?? '') + (how === 'in' ? ' in' : ''); main.append(...kids.flat().filter(Boolean));
-  if (w) w.still = !live; const bg = live || name === 'map' ? null : el('div', 's-bg', photo); root.replaceChildren(...(bg ? [bg] : []), ...(map ? [map.layer] : []), main, bar_(name), ...(hint?.isConnected ? [hint] : [])); main.scrollTop = how ? at ?? 0 : was;
+  if (w) w.still = !live; const bg = live ? null : el('div', 's-bg', photo); root.replaceChildren(...(bg ? [bg] : []), ...(map ? [map.layer] : []), main, bar_(name), ...(hint?.isConnected ? [hint] : [])); main.scrollTop = how ? at ?? 0 : was;
 }
 // the bar on top: the way to the valley (or one step back), the four pages, settings, and out
 function bar_(name) {
   const deep = stack.length > 1 || map?.mode === 'land' || !!map?.deep, tab = { creature: 'team', kind: 'book' }[name] ?? name, here = stack.length > 1 ? { creature: 'team', kind: 'book' }[stack[0][0]] ?? stack[0][0] : tab;
-  return el('header', 's-top', el('div', 's-side', deep ? button('s-back1', 'Back', back, icon('caret-left', 20, true), el('span', '', 'Back')) : wayTo()), el('nav', 's-tabs' + (which.n ? ' five' : ''), ...tabs().map(([id, i, t]) => { const b = button(id === here ? 'on' : '', t, () => { if (id !== name || deep) { if (map?.mode === 'land' && id === 'camp') return map.near(); if (map?.deep && id === 'map') return map.up(); go(id, {}, 'tab'); } }, icon(i, 19), el('span', '', t)); if (id === here) b.setAttribute('aria-current', 'page'); return b; })), el('div', 's-side end', button('s-icon', 'Settings', settings, icon('gear-six', 22)), button('s-icon', 'Close', closeScreen, icon('x', 21, true))));
+  return el('header', 's-top', el('div', 's-side', deep ? button('s-back1', 'Back', back, icon('caret-left', 20, true), el('span', '', 'Back')) : wayTo()), el('nav', 's-tabs', ...TABS.map(([id, i, t]) => { const b = button(id === here ? 'on' : '', t, () => { if (id !== name || deep) { if (map?.mode === 'land' && id === 'camp') return map.near(); if (map?.deep && id === 'map') return map.up(); go(id, {}, 'tab'); } }, icon(i, 19), el('span', '', t)); if (id === here) b.setAttribute('aria-current', 'page'); return b; })), el('div', 's-side end', button('s-icon', 'Settings', settings, icon('gear-six', 22)), button('s-icon', 'Close', closeScreen, icon('x', 21, true))));
 }
 const top_ = () => { const o = root?.querySelector('.s-top'); if (o) o.replaceWith(bar_(stack.at(-1)[0])); };
 // the Heartstep: to the friends in the valley, or back to where one was
@@ -143,7 +142,7 @@ function otherMove(m, i) { const now = moveOf(m.mv[i]); sheet('Instead of ' + no
 function pickGear(m) { const l = Object.keys(save.bag).filter((id) => isGear(id) && has(id) > 0 && thing(id)); sheet('What should ' + m.n + ' hold?', ...l.map((id) => { const t = thing(id); return line(orb(t, 'sm'), t.name, t.text, 'x' + has(id), () => { hold(m, id); again(); tell(m.n + ' holds the ' + t.name + '.'); }); }), l.length ? null : el('p', '', 'There is nothing to hold in your bag yet. Look out for shiny things.'), m.it ? button('s-big plain', 'Take it away', () => { hold(m, null); again(); }, 'Take the ' + thing(m.it).name + ' away') : null, bye('Back')); }
 // ---------- SETTINGS
 // the same rows as in the start menu (js/start/options.js)
-function settings() { const g = G(); g.sorry = tell; const try_ = which.n ? el('div', 'o-row', el('b', '', 'Fast travel', el('small', '', 'Which way to try out')), el('span', 'o-pick', ...['Map', 'Book', 'Sky', 'Zoom'].map((t, i) => button(which.n === i + 1 ? 'on' : '', t, () => { if (which.n === i + 1) return; which.n = i + 1; shut(); endMap(); stack = [[which.n < 4 ? 'map' : 'team', {}]]; draw('tab'); if (which.n === 4) tell('Close this and tap the glass.'); }, t)))) : null; sheet('Settings', try_, options({ game: g, sound: g.sound, again: settings, code: () => sheet('Save code', codePage({ back: settings })) }), bye('Back')); }
+function settings() { const g = G(); g.sorry = tell; sheet('Settings', options({ game: g, sound: g.sound, again: settings, code: () => sheet('Save code', codePage({ back: settings })) }), bye('Back')); }
 // ---------- A NEW FRIEND, AND A FULL TEAM
 export async function welcome(m) {
   await ready(); css('battle.css'); css('screens.css'); return new Promise((r) => {

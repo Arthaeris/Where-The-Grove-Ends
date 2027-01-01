@@ -200,10 +200,16 @@ Chosen on 1 January 2027 from eleven: "Coloured lines". The colours of a clear d
 
 How the game looked before, and the ten other lights and five cameras to try out (`?look=1` to `10`, `?cam=1` to `5`), are in the branch `special/old-light`.
 
-## Fast travel (on trial)
-Four ways to try out with `?travel=1` to `4`: One map, Travel book, The sky, Zoom out. Without it the game is as before. While one tries them, the settings have a row to switch between them.
-`js/travel/places.js` holds the places and which of them one has been to (`save.realm.travel`, and what the story already says), `stage.js` shows a world from afar and puts everything back, `go.js` is the jump, `pages.js` the first three, `zoom.js` the fourth.
-The small pictures and models in `img/travel` are taken from the game itself. When a place changes its look, they have to be taken again.
+## Fast travel: the map
+Chosen from four that could be tried out (the other three are in `archive/adventure-41`). The page "Map" in the bag: the Anti-Grove from above with the realms in their places, home at the side. A realm, the grove or the valley opens its list of places, and "Go" jumps there by Heartstep. Only places one has been to are on it. `js/travel/`: `places.js` (where), `pages.js` (the page), `stage.js` (the world seen from afar, and the names of the places), `go.js` (the jump).
+Names of places never leave the picture and never lie on each other: they move aside or to the other side of their dot, and where there is no room only the dot stays.
+
+## Nothing is cut off
+The narrowest picture that counts is 695 x 393: an iPhone 15 Pro held upright in Safari, with its bars. Every page, sheet, talk and fight has to fit there, with the longest names there are, and also at 553 x 375 (a small phone).
+- The black edge under a talk grows with what is said (`--need`, in `hud.js`). Very long text also gets a little smaller.
+- The goal moves aside for the team and the hums, or goes one row down.
+- Lists that go on fade out at the bottom.
+- In very narrow pictures (`@container game`) the pages lose their little drawings, and moves and winners stand in two rows.
 
 ## Speed: tried and taken back (2027-01-01)
 v42 and v43 drew only what is seen, kept the shadows of the land for two pictures, took noise from tables, painted the sky at half size, had two paints for plants and thinner in-between pictures. The simulation said 9 to 21% less work. They are in `archive/adventure-40`, with the speed test (`/speed/`, `/before/`).
