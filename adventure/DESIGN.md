@@ -196,4 +196,4 @@ The old ones are kept in the branch `special/old-worlds`. All follow the rules o
 
 ## Trying out other lights and cameras
 
-`?look=1` to `?look=5` in the address draws the game in another light (`js/world/looks.js`), `?cam=1` to `?cam=5` gives another camera (`js/cams.js`). Both can be mixed. Without them neither file is loaded, and the game looks as it always did. They are options to choose from; once one is chosen, it becomes the normal game and the switches go.
+`?look=1` to `?look=10` in the address draws the game in another light (6 to 10 are mixes of 2 and 5) (`js/world/looks.js`), `?cam=1` to `?cam=5` gives another camera (`js/cams.js`). Both can be mixed. Without them neither file is loaded, and the game looks as it always did. They are options to choose from; once one is chosen, it becomes the normal game and the switches go.
