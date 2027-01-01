@@ -194,6 +194,8 @@ The old ones are kept in the branch `special/old-worlds`. All follow the rules o
 - **The Anti-Grove**: `anti-cliffs.js`. Groups of steps, towers and stepping stones round the holes and beside the ways, on both sides (`cliffs.day`, `cliffs.dark`). Pale as paper or black as ink, until the land that grows over them gives them their colours (`relight`, attribute `live`). Only the side the eye is on is drawn. `highAt`, `rimAt` for whatever stands there.
 - **Old saves**: `save.realm.<name>.map = 2`. Whoever stood somewhere in an old world begins where one lands there (`main.js`).
 
-## Trying out other lights and cameras
+## The light
 
-`?look=1` to `?look=10` in the address draws the game in another light (6 to 10 are mixes of 2 and 5) (`js/world/looks.js`), `?cam=1` to `?cam=5` gives another camera (`js/cams.js`). Both can be mixed. Without them neither file is loaded, and the game looks as it always did. They are options to choose from; once one is chosen, it becomes the normal game and the switches go.
+Chosen on 1 January 2027 from eleven: "Coloured lines". The colours of a clear day (deep blue sky, a strong sun that stands where one sees it, real dark corners, shadows of drifting clouds, blue haze far away), and around every thing and creature a fine line in a deeper tone of its own colour. Sky and clouds have no line. It lives in `js/world/light.js`: realms and stories set their light as before, and for the moment of drawing it is turned into this one. Realms with a sky of their own (the fire land, the Anti-Grove, the night inside a planet) keep most of it.
+
+How the game looked before, and the ten other lights and five cameras to try out (`?look=1` to `10`, `?cam=1` to `5`), are in the branch `special/old-light`.

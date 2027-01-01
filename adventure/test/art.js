@@ -2,6 +2,7 @@
 // theme=day, d=distance, h=height of the eye, a=angle, y=what height it looks at, t=time, v=only this variant, live=1 keeps moving
 import * as THREE from 'three';
 import { canvas, draw, gl } from '../js/world/picture.js';
+import '../js/world/light.js';
 import { Flora, KINDS } from '../js/art/flora.js';
 import { Sky } from '../js/art/sky.js';
 import { Fx, FX_KINDS } from '../js/art/fx.js';

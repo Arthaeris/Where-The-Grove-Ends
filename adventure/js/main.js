@@ -1,6 +1,7 @@
 // THE ADVENTURE STARTS HERE: loads the save and the world, runs the clock, and joins running, talking and fighting
 import * as THREE from 'three';
 import { canvas, pace, rest, LOOK } from './world/picture.js';
+import './world/light.js';
 import { World } from './world/world.js';
 import { V, step, clamp } from './world/field.js';
 import { controls } from './input.js';
@@ -32,7 +33,6 @@ import * as play from './realms/hollow-play.js';
 const film = /film/.test(location.search), jumps = /[?&]jumps/.test(location.search), root = document.getElementById('game'), $ = s => document.querySelector(s); root.prepend(canvas);
 let val = null, anti = null, rib = null, fir = null; const at_ = () => (val?.here ? val : anti?.here ? anti : rib?.here ? rib : fir?.here ? fir : play), realm = { ...shape, mood: (w, dt) => at_().mood(w, dt), under: (p, u) => at_().under(p, u), sky: 'day' }, sound = new Sound();
 async function begin() {
-  if (/[?&]look=/.test(location.search)) await import('./world/looks.js'); if (/[?&]cam=/.test(location.search)) await import('./cams.js'); // ways to try out how the game could look
   await Save.ready(); const save = await Save.load(); if (jumps) Save.trying.on = true; const fresh = Save.isNew; Save.waiting.on = fresh && !film && !jumps; const upAgain = () => { for (const m of save.team) if (!(m.hp > 0)) m.hp = Math.ceil(Save.maxHp(m) * 0.3); }; upAgain(); save.realm ??= {}; save.boss ??= {}; tell('Growing trees', 0.2); await new Promise(r => setTimeout(r, 40));
   const I = controls($('#pads')), H = makeHud($('#hud'), { onTeam: () => game.team(), onSwap: () => game.swapTo(), onZoom: () => { if (anti?.here && (w.cam.zoom > 18 || w.eyeBy)) { if (!anti.chart()) w.cam.zoomNext(); } else w.cam.zoomNext(); }, onMute: () => { save.set ??= {}; save.set.sound = save.set.sound === false; sound.mute(save.set.sound === false); Save.store(); return save.set.sound === false; } }); I.swapped(save.set?.jump === 'left'); sound.loud(volume(save.set)); sound.mute(save.set?.sound === false); H.mute(save.set?.sound === false); H.blip = who => sound.play('blip', { rate: who ? 0.8 + (who.name.charCodeAt(1) % 9) * 0.09 : 1, gain: 0.25 });
   const w = new World(realm, { input: I, hud: H, sound }); window.world = w; window.save = save; const tune = () => (val?.here ? 'camp' : anti?.here ? 'anti' : rib?.here ? 'ribbon' : fir?.here ? 'ring' : w.inside > 0.5 ? 'hollow' : 'meadow'), lead = () => save.team[0], mine = m => H.me(m.n, m.lv, m.hp, Save.maxHp(m), game.face?.[m.n]);

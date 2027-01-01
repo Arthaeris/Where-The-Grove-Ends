@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Being } from '../js/being.js';
 import { canvas, gl, draw } from '../js/world/picture.js';
+import '../js/world/light.js';
 import { load, save, starter, wild, store, wipe } from '../js/save.js';
 import { fight } from '../js/battle/battle.js';
 const Q = new URLSearchParams(location.search), film = Q.has('film'), R = 12, V = (x, y, z) => new THREE.Vector3(x, y, z);
