@@ -1,13 +1,16 @@
 // Careful: atan(0, 0) has no answer. An iPhone makes the ground black then, other machines say 0. Where up is straight up (the valley) that is so everywhere
 // HOW THE GROUND LOOKS: painted in the shader, so that edges stay sharp up close. mat = [path, dry land, snow, night]
 import * as THREE from 'three';
-import { GRAIN, cellsOf, grain } from '../art/grain.js';
-const NOISE = GRAIN + cellsOf(0.8, 0.1);
+const NOISE = `
+float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+// distance to the nearest of many points, and to the border between them: pebbles and paving
+vec3 cell(vec3 x) { vec3 i = floor(x), f = fract(x); float a = 9.0, b = 9.0, id = 0.0; for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int l = -1; l <= 1; l++) { vec3 g = vec3(l, j, k), o = vec3(h3(i + g), h3(i + g + 7.3), h3(i + g + 13.1)) * 0.8 + 0.1, r = g + o - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = h3(i + g + 3.7); } else if (d < b) b = d; } return vec3(sqrt(a), sqrt(b), id); }`;
 export function groundMaterial(colors = {}) {
   const c = (k, x) => ({ value: new THREE.Color(colors[k] ?? x) }), U = { t: { value: 0 }, feet: { value: new THREE.Vector3(0, 1e3, 0) }, g1: c('g1', '#5fb944'), g2: c('g2', '#8bd35a'), g3: c('g3', '#3f9a47'), dry1: c('dry1', '#ecc07a'), dry2: c('dry2', '#d99a58'), snow1: c('snow1', '#f4faff'), snow2: c('snow2', '#bcdcf4'), night1: c('night1', '#5b4aa6'), night2: c('night2', '#8f78cf'), night3: c('night3', '#3f94a0'), way1: c('way1', '#f2d9a4'), way2: c('way2', '#d8b276'), nway1: c('nway1', '#c9b8cf'), nway2: c('nway2', '#9c87ad'), rock1: c('rock1', '#a08468'), rock2: c('rock2', '#6e5650'), nrock1: c('nrock1', '#6d6096'), bark1: c('bark1', '#a96f45'), bark2: c('bark2', '#6f442b'), pet1: c('pet1', '#ffb9d3'), pet2: c('pet2', '#f58fb8'), nrock2: c('nrock2', '#40366a') };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 }); m.userData.u = U;
   m.onBeforeCompile = s => {
-    grain(Object.assign(s.uniforms, U)); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 up; attribute vec4 mat; varying vec3 vP, vUp, vN; varying vec4 vMat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vUp = up; vN = normal; vMat = mat;');
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 up; attribute vec4 mat; varying vec3 vP, vUp, vN; varying vec4 vMat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vUp = up; vN = normal; vMat = mat;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vUp, vN; varying vec4 vMat; uniform float t; uniform vec3 feet, ' + Object.keys(U).filter(k => U[k].value.isColor).join(', ') + ';' + NOISE + ' float shine, rough_;')
       .replace('#include <color_fragment>', `
       vec3 up = normalize(vUp), N = normalize(vN); float flat_ = dot(up, N), big = n3(vP * 0.35), mid = n3(vP * 1.3 + 5.0), fine = n3(vP * 5.5), tiny = n3(vP * 15.0); shine = 0.0; rough_ = 0.95;

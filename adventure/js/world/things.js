@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { V, clamp, step } from './field.js';
 import { basis } from '../being.js';
-import { crowd } from './unseen.js';
 const A = V(), B = V(), C = V(), Q = new THREE.Quaternion(), { sin, cos, PI, random, floor, max, min } = Math;
 // a small modelling bench: parts with a colour become one body
 const clay = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, ...o });
@@ -29,7 +28,7 @@ const SONG = [0, 4, 7, 9, 7, 12, 11, 7, 9, 14, 12, 16, 14, 19, 24]; // what a ro
 export class Hums {
   constructor(world, most = 260) {
     this.w = world; this.list = []; const g = humShape();
-    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0.35, side: THREE.DoubleSide }), most); this.mesh.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * (0.1 + 0.5 * pow(max(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 0.0), 2.0));'); }; this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; world.scene.add(this.mesh); this.mesh.setColorAt(0, new THREE.Color()); this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage); this.crowd = crowd(this.mesh, 0.9); this.chain = 0; this.last = 0; world.thing({ update: (o, dt) => this.update(dt) });
+    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0.35, side: THREE.DoubleSide }), most); this.mesh.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * (0.1 + 0.5 * pow(max(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 0.0), 2.0));'); }; this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = false; world.scene.add(this.mesh); this.chain = 0; this.last = 0; world.thing({ update: (o, dt) => this.update(dt) });
   }
   add(p, up, { color = '#ff8560', id, high = 0.62 } = {}) { this.list.push({ p: p.clone().addScaledVector(up, high), up: up.clone(), c: new THREE.Color(color), id, a: random() * 6, s: 1 }); }
   // a row along the ground from a to b
@@ -40,7 +39,7 @@ export class Hums {
   update(dt) {
     const w = this.w, m = w.m, me = this.mesh; let n = 0; this.last += dt; if (this.last > 1.6) this.chain = 0; for (let i = this.list.length - 1; i >= 0; i--) { const g = this.list[i]; if (g.v) { g.t += dt; g.v.addScaledVector(g.up, -13 * dt); g.p.addScaledVector(g.v, dt); const f = w.field.far(g.p); if (f < 0.55) { w.field.normal(g.p, A); g.p.addScaledVector(A, 0.55 - f); const s = g.v.dot(A); g.v.addScaledVector(A, -s * 1.5).multiplyScalar(0.8); if (g.t > 1.4) { g.v = null; } } if (g.t < 0.5) continue; }
       const d = g.p.distanceTo(m.p); if (d < 2.1 && !w.flying) g.pull = true; if (g.pull) { g.p.lerp(m.p, 1 - Math.exp(-dt * (6 + 9 * (g.pt = (g.pt ?? 0) + dt)))); g.s = clamp(d / 1.2, 0.35, 1); } if (d < 0.62) { this.list.splice(i, 1); this.chain = min(14, this.chain + 1); this.last = 0; w.sound?.play('collect', { rate: 2 ** (SONG[this.chain] / 12), gain: 0.5 }); w.fx.burst?.('sparkle', g.p, g.up, { color: '#' + g.c.getHexString(), n: 5, size: 0.7 }); w.onGlimmer?.(g); } }
-    for (const g of this.list) { if (g.p.distanceToSquared(m.p) > 2300 || n >= me.instanceMatrix.count) continue; const a = w.t * 2.4 + g.a; basis(g.up, B.set(cos(a), 0.3, sin(a)), Q); A.copy(g.p).addScaledVector(g.up, g.v || g.pull ? 0 : 0.09 * sin(w.t * 2.6 + g.a)); /* right before the eye it would fill the picture: there it is small */ const e = w.eye.position.distanceTo(A), f = w.eye.position.distanceTo(m.p); T1.compose(A, Q, B.setScalar(g.s * (g.pull ? 1 : max(0.001, step(f * 0.42, f * 0.8, e))))).toArray(this.crowd.at, n * 16); g.c.toArray(this.crowd.col, n * 3); n++; } this.crowd.n = n;
+    for (const g of this.list) { if (g.p.distanceToSquared(m.p) > 2300 || n >= me.instanceMatrix.count) continue; const a = w.t * 2.4 + g.a; basis(g.up, B.set(cos(a), 0.3, sin(a)), Q); A.copy(g.p).addScaledVector(g.up, g.v || g.pull ? 0 : 0.09 * sin(w.t * 2.6 + g.a)); /* right before the eye it would fill the picture: there it is small */ const e = w.eye.position.distanceTo(A), f = w.eye.position.distanceTo(m.p); me.setMatrixAt(n, T1.compose(A, Q, B.setScalar(g.s * (g.pull ? 1 : max(0.001, step(f * 0.42, f * 0.8, e)))))); me.setColorAt(n, g.c); n++; } me.count = n; me.instanceMatrix.needsUpdate = true; if (me.instanceColor) me.instanceColor.needsUpdate = true;
   }
 }
 const T1 = new THREE.Matrix4();

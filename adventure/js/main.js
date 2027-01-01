@@ -33,7 +33,7 @@ import { travel } from './travel/go.js';
 import { zoomOut } from './travel/zoom.js';
 import * as HOLLOW from './realms/hollow.js';
 import * as play from './realms/hollow-play.js';
-const film = /film|speed/.test(location.search), jumps = /[?&]jumps/.test(location.search), root = document.getElementById('game'), $ = s => document.querySelector(s); root.prepend(canvas);
+const film = /film/.test(location.search), jumps = /[?&]jumps/.test(location.search), root = document.getElementById('game'), $ = s => document.querySelector(s); root.prepend(canvas);
 let val = null, anti = null, rib = null, fir = null; const at_ = () => (val?.here ? val : anti?.here ? anti : rib?.here ? rib : fir?.here ? fir : play), realm = { ...shape, mood: (w, dt) => at_().mood(w, dt), under: (p, u) => at_().under(p, u), sky: 'day' }, sound = new Sound();
 async function begin() {
   await Save.ready(); const save = await Save.load(); if (jumps) Save.trying.on = true; const fresh = Save.isNew; Save.waiting.on = fresh && !film && !jumps; const upAgain = () => { for (const m of save.team) if (!(m.hp > 0)) m.hp = Math.ceil(Save.maxHp(m) * 0.3); }; upAgain(); save.realm ??= {}; save.boss ??= {}; tell('Growing trees', 0.2); await new Promise(r => setTimeout(r, 40));

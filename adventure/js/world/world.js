@@ -11,15 +11,17 @@ import { Flora, KINDS } from '../art/flora.js';
 import { Sky } from '../art/sky.js';
 import { Fx } from '../art/fx.js';
 import { Water } from '../art/water.js';
-import { quilt, rock, see, still } from './unseen.js';
 const A = V(), B = V(), C = V(), D = V(), ZERO = V(), SEE = new THREE.Frustum(), SM = new THREE.Matrix4(), BALL = new THREE.Sphere();
 // a large ground in pieces that share their points: what is out of sight, or out of reach of the shadows, is not drawn
-const PIECE = 7, pieces = (g, paint) => { const m = new THREE.Group(); m.add(still(quilt(g, paint, PIECE, { both: paint.side !== THREE.FrontSide }))); return m; };
+function pieces(g, paint, reach) {
+  const m = new THREE.Group(), P = g.attributes.position.array, I = g.index.array, s = reach * 0.62, cells = new Map(); for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, k = [0, 1, 2].map(i => Math.floor(P[a + i] / s + 0.5)).join(); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(I[t], I[t + 1], I[t + 2]); }
+  for (const c of cells.values()) { const h = new THREE.BufferGeometry(), b = new THREE.Box3(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(new Uint32Array(c), 1)); for (const i of c) b.expandByPoint(A.fromArray(P, i * 3)); h.boundingBox = b; h.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); m.add(new THREE.Mesh(h, paint)); } return m;
+}
 export class World {
   constructor(realm, { input, hud, sound }) {
     this.realm = realm; this.I = input; this.hud = hud; this.sound = sound; this.scene = new THREE.Scene(); this.field = new Field(realm.BODIES); this.t = 0; this.beings = []; this.solids = []; this.things = []; this.waters = []; this.trail = []; this.busy = 0; this.pals = []; this.run = RUN; this.inside = 0; this.sunk = 0;
-    this.ground = groundMaterial(realm.colors); this.grounds = [this.ground]; this.meshes = realm.BODIES.map(b => { const look = b.look?.(), paint = look?.ground ?? this.ground, g = mesh(b); look?.dress?.(g); if (look) this.grounds.push(paint); const m = g.index.count > 2e4 ? pieces(g, paint) : new THREE.Mesh(g, paint); if (look?.skin) { const [k, stuff] = look.skin(); m.skin = new THREE.Group(); for (const x of [k].flat()) m.skin.add(...pieces(x, stuff).children.slice()); for (const x of m.skin.children) { x.receiveShadow = x.castShadow = true; } m.skin.position.copy(b.at); this.scene.add(m.skin); } m.position.copy(b.at); for (const x of m.children.length ? m.children : [m]) { x.receiveShadow = true; x.castShadow = b.shade !== false; } this.scene.add(m); if (b.reach > 15) { const r = mesh({ ...b, cell: 0.95 }); look?.dress?.(r); m.rough = new THREE.Mesh(r, paint); m.rough.position.copy(b.at); this.scene.add(m.rough); m.wide = b.reach; } return m; });
-    for (const b of realm.BODIES) if (b.reach > 15) rock(b); this.sky = new Sky(this.scene, realm.sky ?? 'day'); this.flora = new Flora(this.scene); this.fx = new Fx(this.scene);
+    this.ground = groundMaterial(realm.colors); this.grounds = [this.ground]; this.meshes = realm.BODIES.map(b => { const look = b.look?.(), paint = look?.ground ?? this.ground, g = mesh(b); look?.dress?.(g); if (look) this.grounds.push(paint); const m = g.index.count > 6e4 ? pieces(g, paint, b.reach) : new THREE.Mesh(g, paint); if (look?.skin) { const [k, stuff] = look.skin(); m.skin = new THREE.Group(); for (const x of [k].flat()) m.skin.add(...pieces(x, stuff, b.reach).children); for (const x of m.skin.children) { x.receiveShadow = x.castShadow = true; } m.skin.position.copy(b.at); this.scene.add(m.skin); } m.position.copy(b.at); for (const x of m.children.length ? m.children : [m]) { x.receiveShadow = true; x.castShadow = b.shade !== false; } this.scene.add(m); if (b.reach > 15) { const r = mesh({ ...b, cell: 0.95 }); look?.dress?.(r); m.rough = new THREE.Mesh(r, paint); m.rough.position.copy(b.at); this.scene.add(m.rough); m.wide = b.reach; } return m; });
+    this.sky = new Sky(this.scene, realm.sky ?? 'day'); this.flora = new Flora(this.scene); this.fx = new Fx(this.scene);
     const sun = this.sun = new THREE.DirectionalLight('#fff1da', 2.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3; const c = sun.shadow.camera; c.left = c.bottom = -13; c.right = c.top = 13; c.near = 1; c.far = 60; this.hemi = new THREE.HemisphereLight('#d3e9ff', '#a08fc0', 1.45); this.scene.add(sun, sun.target, this.hemi); this.flora.sun = sun; this.scene.fog = new THREE.Fog('#a9dcf6', 34, 150);
     this.cam = new Eye(this.field); this.eye = this.cam.eye; this.fogA = new THREE.Color('#a9dcf6'); this.fogB = new THREE.Color('#3a2f86');
   }
@@ -92,7 +94,7 @@ export class World {
   warm(extra, near = p => p.y < 400) {
     const back = [], far = this.eye.far, box = new THREE.Group(), set = (o, k, v) => { const old = o[k]; if (old === v) return; back.push(() => { o[k] = old; }); o[k] = v; }; this.eye.updateMatrixWorld(); box.position.copy(this.eye.position).addScaledVector(this.eye.getWorldDirection(A), 3); box.scale.setScalar(0.001); if (extra) box.add(extra); this.scene.add(box); this.kept = extra;
     for (const b of this.beings) b.idle = false; const at = new THREE.Vector3(), go = o => { if (o.userData.later || o.isLight || this.grounds.includes(o)) return; o.getWorldPosition(at); if (o.parent === this.scene && !near(at)) return; set(o, 'visible', true); if (o.isMesh || o.isSprite || o.isPoints) { set(o, 'frustumCulled', false); if (o.isInstancedMesh) set(o, 'count', Math.max(1, Math.min(o.count, 1))); } for (const c of o.children) go(c); };
-    for (const o of this.scene.children) go(o); see.all = true; try { draw(this.scene, this.eye, 64, 32, this.t); } catch (e) { console.warn(e); } see.all = false; for (const f of back.reverse()) f(); box.removeFromParent(); this.eye.far = far;
+    for (const o of this.scene.children) go(o); try { draw(this.scene, this.eye, 64, 32, this.t); } catch (e) { console.warn(e); } for (const f of back.reverse()) f(); box.removeFromParent(); this.eye.far = far;
   }
   draw(w, h) { draw(this.scene, this.eye, w, h, this.t); }
 }

@@ -205,13 +205,9 @@ Four ways to try out with `?travel=1` to `4`: One map, Travel book, The sky, Zoo
 `js/travel/places.js` holds the places and which of them one has been to (`save.realm.travel`, and what the story already says), `stage.js` shows a world from afar and puts everything back, `go.js` is the jump, `pages.js` the first three, `zoom.js` the fourth.
 The small pictures and models in `img/travel` are taken from the game itself. When a place changes its look, they have to be taken again.
 
-## Speed: the same picture for less
-Nothing was cut and nothing looks coarser. What was saved is work that nobody could see.
-- `world/unseen.js`: land is a quilt. One mesh, one call, but only the pieces in view (and not behind a planet) are in its list. Crowds and plants likewise. Invisible things are not worked out either.
-- `world/shadow.js`: what moves casts its shadow anew in every picture, land and plants in every second one, and at once if the light or the place jumps.
-- `art/grain.js`: noise comes from small tables made at the start, not from long sums for each pixel.
-- `art/leafmatter.js`: two paints, `m` (can fade, has holes) and `solid`. `solid` always follows `m`, so a realm only has to change `m`.
-- The sky is painted last, only where it shows. Layers of the meadow that lie under others are not worked out.
-- `/speed/` compares the version in `/before/` (v41) with this one on a real phone. Both run with an empty storage of their own (`speed.html`), so no save is read or changed. `/before/` can go when it is no longer needed.
-- First numbers from a real iPhone 15 Pro (2027-01-01, v42): 11.5 ms before, 10.3 ms now per picture on average. The grove (+1%) and the ring (+13%) got slower. All places are below 16.7 ms, so uneven running has to come from single stops. Since then `/speed/` also measures late pictures and stops, and leaves out one step after the other (`LOOK.off`) to see what each costs.
-- In-between pictures that hold only light or dark have one channel. The colour part of the shadow picture is never written to memory.
+## Speed: tried and taken back (2027-01-01)
+v42 and v43 drew only what is seen, kept the shadows of the land for two pictures, took noise from tables, painted the sky at half size, had two paints for plants and thinner in-between pictures. The simulation said 9 to 21% less work. They are in `archive/adventure-40`, with the speed test (`/speed/`, `/before/`).
+On a real iPhone 15 Pro, v43 against v41: 14.8 ms instead of 11.1 per picture, slower in all seven places. While running, 30% of the pictures came late instead of 7%, with new stops of about a second. v42 had been 10% faster in a simpler test, without running. So v41 is back as v44.
+- Simulated timings say nothing about the phone. A saving counts only when the phone confirms it, one at a time.
+- The costs of single steps could not be measured: the phone changes its own speed while it runs (leaving something out often seemed to cost more). A next test has to switch back and forth without a pause, and also compare a version with itself.
+- v41 also stops for 1.3 to 2.5 s the very first time one enters the ribbon, the ring or the valley, and only then.

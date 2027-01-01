@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { V, step, mix, clamp } from '../world/field.js';
 import { AT, HEART, LONG, edge, place, spot } from './ribbon.js';
 import { shape, M, soft, ball, hoop, lathe } from '../world/things.js';
-import { crowd } from '../world/unseen.js';
 const { sin, cos, PI, max, min, abs, exp, random } = Math, A = V(), B = V(), Y = V(0, 1, 0), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), S1 = V();
 export const SEASONS = ['#ff9cc8', '#8fe06a', '#ffa03c', '#9fd8ff'];
 // ---------- SILENCE: where a voice is missing, everything is pale. song: how much of its colour each season has. The wave runs out from one spot and brings it back
@@ -31,8 +30,8 @@ export function harp(w, g, st) {
 // ---------- THE EDGE: there is only one. A light runs along it, and it takes two rounds to be back where it was
 export function rim(w, g, st) {
   const n = 180, geo = shape([[soft(0.5, 0.34, 0.8, 0.15), '#ffffff', M(0, 0.03, 0), '#ffffff'], [ball, '#ffffff', M(0, 0.25, 0, 0.13, 0.12, 0.13)]]).geometry, m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.12 }), n), c = new THREE.Color(), col = SEASONS.map(x => new THREE.Color(x)), stone = new THREE.Color('#cdbfd0');
-  for (let i = 0; i < n; i++) { const e = edge(i / n * 4 * PI, -0.03); M4.makeBasis(S1.crossVectors(e.up, e.ahead), e.up, e.ahead); m.setMatrixAt(i, M4.setPosition(e.p)); m.setColorAt(i, stone); } m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); g.add(m); const all_ = crowd(m, 0.8); let wait = 0;
-  return w.thing({ update(t, dt) { if ((wait -= dt) > 0) return; wait = 0.07; const all = st.done ? 1 : 0, at = (w.t * 0.045) % 1; for (let i = 0; i < n; i++) { const x = i / n, s = Math.floor(x * 4) % 4, has = s <= (st.voices?.length ?? 0) || all ? 1 : 0; let d = abs(x - at); d = min(d, 1 - d); const l = max(0, 1 - d * (all ? 14 : 26)); c.copy(stone).lerp(col[s], has * 0.55).lerp(col[s], l).multiplyScalar(1 + l * 2.6 + all * 0.25); c.toArray(all_.col, i * 3); } } });
+  for (let i = 0; i < n; i++) { const e = edge(i / n * 4 * PI, -0.03); M4.makeBasis(S1.crossVectors(e.up, e.ahead), e.up, e.ahead); m.setMatrixAt(i, M4.setPosition(e.p)); m.setColorAt(i, stone); } m.receiveShadow = true; m.computeBoundingSphere(); g.add(m); let wait = 0;
+  return w.thing({ update(t, dt) { if ((wait -= dt) > 0) return; wait = 0.07; const all = st.done ? 1 : 0, at = (w.t * 0.045) % 1; for (let i = 0; i < n; i++) { const x = i / n, s = Math.floor(x * 4) % 4, has = s <= (st.voices?.length ?? 0) || all ? 1 : 0; let d = abs(x - at); d = min(d, 1 - d); const l = max(0, 1 - d * (all ? 14 : 26)); c.copy(stone).lerp(col[s], has * 0.55).lerp(col[s], l).multiplyScalar(1 + l * 2.6 + all * 0.25); m.setColorAt(i, c); } m.instanceColor.needsUpdate = true; } });
 }
 
 // ---------- THE FIRST SIGHT: from far out, once along the turn, and down to the one who has just arrived
