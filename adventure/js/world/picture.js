@@ -18,18 +18,20 @@ const last = shader(WHOLE + `varying vec2 u; uniform vec2 one; uniform sampler2D
   void main() { vec3 c = texture2D(t, u).rgb; if (!whole(c)) { c = vec3(0.0); float n = 0.0; for (int i = 0; i < 9; i++) { vec3 s = texture2D(t, u + (vec2(float(i % 3), float(i / 3)) - 1.0) * one * 1.5).rgb; if (whole(s)) { c += s; n += 1.0; } } c /= max(n, 1.0); } c += texture2D(b, u).rgb * glow; c *= tint; c = film(max(c, 0.0)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.14); vec2 q = u - 0.5; q.x *= wide; c *= 1.0 - 0.16 * smoothstep(0.45, 1.15, length(q)); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
     vec2 r = (u - ring.xy) * vec2(wide, 1.0); c *= smoothstep(ring.z, ring.z - 0.012, length(r)); c *= 1.0 - dark; float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9, 78.2))) * 43758.5) - 0.5; gl_FragColor = vec4(c + g / 255.0, 1.0); }`, { t: { value: null }, b: { value: null }, glow: { value: 0.5 }, wide: { value: 1 }, tint: { value: LOOK.tint }, dark: { value: 0 }, ring: { value: LOOK.ring }, one: { value: new THREE.Vector2() } });
 let rt = null, chain = [], W = 0, H = 0; const pass = (m, to) => { quad.material = m; gl.setRenderTarget(to); gl.clear(true, false, false); gl.render(qs, qc); };
+export const kit = { gl, shader, pass, down, upper };
 export let scale = 1; let slow = 0, quick = 0;
 // drops the resolution when frames take too long, and raises it again when there is room
 // If it does not help (a phone that saves power shows 30 pictures a second, whatever one does), the fine picture comes back and stays for a while
 let mean = 16, test = null, leave = 0, calm = 30000;
-export function pace(ms) {
+const filming = /[?&]film/.test(location.search);
+export function pace(ms) { if (filming) return; // pictures for looking at are always fine
   mean += (ms - mean) * 0.06; if (leave > 0) { leave -= ms; return; }
   if (test && scale < 0.56 && ++test.n > 60) { if (mean > test.ms * 0.93) { scale = test.from; leave = calm; calm = Math.min(6e5, calm * 4); slow = quick = 0; } test = null; if (leave) return; }
   if (ms > 21) { slow++; quick = 0; } else if (ms < 14.5) { quick++; slow = Math.max(0, slow - 1); } else { quick = 0; slow = Math.max(0, slow - 0.5); } if (slow > 24 && scale > 0.55) { test ??= { ms: mean, from: scale, n: 0 }; scale = Math.max(0.55, scale - 0.12); slow = 0; } if (quick > 500 && scale < 1) { test = null; scale = Math.min(1, scale + 0.08); quick = 0; }
 }
 // lets go of all large pictures while nobody looks. The next draw makes them again
-export function rest() { rt?.dispose(); chain.forEach(x => x.dispose()); rt = null; chain = []; W = H = 0; gl.setRenderTarget(null); gl.setSize(2, 2, false); }
-export function draw(scene, eye, cw, ch, t) {
+export function rest() { LOOK.rest?.(); rt?.dispose(); chain.forEach(x => x.dispose()); rt = null; chain = []; W = H = 0; gl.setRenderTarget(null); gl.setSize(2, 2, false); }
+export function draw(scene, eye, cw, ch, t) { if (LOOK.paint) return LOOK.paint(scene, eye, cw, ch, t); // another look (js/world/looks.js)
   if (canvas.width !== cw || canvas.height !== ch) gl.setSize(cw, ch, false); const w = Math.round(cw * scale), h = Math.round(ch * scale);
   if (w !== W || h !== H) { W = w; H = h; rt?.dispose(); chain.forEach(x => x.dispose()); rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false }); chain = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); chain.push(new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false }), ...(i < 4 ? [new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false })] : [])); } }
   if (Math.abs(eye.aspect - cw / ch) > 1e-4 || eye.told !== eye.fov) { eye.aspect = cw / ch; eye.told = eye.fov; eye.updateProjectionMatrix(); }

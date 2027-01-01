@@ -193,3 +193,7 @@ The old ones are kept in the branch `special/old-worlds`. All follow the rules o
 - **The Long Valley**: the river between two walks, every land a terrace of its own (`terraces` in `valley.js`) with a ramp that opens towards the spring. Heights are told above the falling ground (`rise`). `middle(i)` is the heart of a land. Two lands pass into each other over some metres, in tongues and patches (`blend`, `share`, `soil`; `seam` in `meadow.js`), and a few plants stray across.
 - **The Anti-Grove**: `anti-cliffs.js`. Groups of steps, towers and stepping stones round the holes and beside the ways, on both sides (`cliffs.day`, `cliffs.dark`). Pale as paper or black as ink, until the land that grows over them gives them their colours (`relight`, attribute `live`). Only the side the eye is on is drawn. `highAt`, `rimAt` for whatever stands there.
 - **Old saves**: `save.realm.<name>.map = 2`. Whoever stood somewhere in an old world begins where one lands there (`main.js`).
+
+## Trying out other lights and cameras
+
+`?look=1` to `?look=5` in the address draws the game in another light (`js/world/looks.js`), `?cam=1` to `?cam=5` gives another camera (`js/cams.js`). Both can be mixed. Without them neither file is loaded, and the game looks as it always did. They are options to choose from; once one is chosen, it becomes the normal game and the switches go.

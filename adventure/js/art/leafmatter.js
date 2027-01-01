@@ -26,6 +26,9 @@ export function matter() {
         #endif
         vGone = aGone; vTone = tone; vCapC = mix(aCap.rgb * aCap.rgb, uCap.rgb, uCap.a); vX = vec4(aCap.a, aAux.z * 4.0 * (0.86 + 0.14 * sin(uT * 1.7 + iPh)), aAux.w, dot(normal, vec3(0.0, 1.0, 0.0))); vObj = position + fract(iAt * 0.37) * 9.0; vAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vUp = normalize((viewMatrix * vec4(iM[1], 0.0)).xyz);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      #ifndef LEAF_GLOW
+#define LEAF_GLOW 1.0
+#endif
       varying vec3 vTone, vObj, vUp, vCapC; varying vec4 vX; uniform vec3 uRim; uniform float uRimK; varying vec3 vAt; varying float vGone; uniform vec4 uSee;
       float hh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float nn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
@@ -40,7 +43,7 @@ export function matter() {
         reflectedLight.directDiffuse += vX.z * directLight.color * BRDF_Lambert(material.diffuseColor) * vec3(0.95, 1.05, 0.45) * (0.35 * pow(saturate(dot(geometryViewDir, -directLight.direction) * 0.5 + 0.5), 2.0) + 0.2 * saturate(-raw));`))
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getHemisphereLightIrradiance\( hemisphereLights\[ i \], geometryNormal \)/g, 'mix(hemisphereLights[i].groundColor, hemisphereLights[i].skyColor, 0.5 + 0.5 * dot(geometryNormal, vUp))'))
       .replace('#include <opaque_fragment>', `float fres = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * (0.35 + 0.65 * smoothstep(-0.3, 0.7, dot(normal, vUp)));
-        outgoingLight += uRim * uRimK * fres * max(0.0, 1.0 - 1.7 * vX.z) * (0.25 + 0.75 * tone); float mx = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (mx > 0.5) outgoingLight *= (0.5 + 0.3 * (1.0 - exp((0.5 - mx) / 0.3))) / mx; outgoingLight += tone * vX.y;\n#include <opaque_fragment>`);
+        outgoingLight += uRim * uRimK * fres * max(0.0, 1.0 - 1.7 * vX.z) * (0.25 + 0.75 * tone); float mx = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (mx > 0.5) outgoingLight *= (0.5 + 0.3 * (1.0 - exp((0.5 - mx) / 0.3))) / mx; outgoingLight += tone * vX.y * LEAF_GLOW;\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'grove-matter-6';
   // shadows: the loose leaves cast none, their body does
