@@ -115,7 +115,7 @@ function stats_(n, m) {
   const base = baseOf(n), v = m ? values(m) : null, now = v ? [v.hp, v.atk, v.def, v.spd] : base.map(Math.round), all = BOOK.filter((x) => KIND[x]).map(baseOf), rank = base.map((b, i) => all.filter((a) => a[i] < b - 1e-6).length / all.length), top = rank.indexOf(Math.max(...rank)), best = [0, 1, 2, 3].map((i) => Math.max(...all.map((a) => a[i])));
   return card(m ? 'Values' : 'Base values', el('div', 'o-stats', ...STAT.map(([name, ic, c], i) => { const o = wheel(base[i] / best[i], c, 58, 'wide'); o.append(el('b', '', String(now[i]))); const s = el('div', 'o-stat', o, el('span', '', icon(ic, 15), name)); s.setAttribute('role', 'img'); s.setAttribute('aria-label', name + ' ' + now[i]); s.style.setProperty('--c', c); return s; })), el('p', 'o-top', rank[top] > 0.5 ? STAT[top][3] + ' than ' + Math.round(rank[top] * 100) + ' of 100 creatures.' : 'Small, but full of heart.'), m ? el('small', '', 'A full ring is the best there is.') : null);
 }
-const hero = (n, off) => el('section', 'o-hero', off ? spr(n, 'off giant') : portrait(n, 250, { yaw: 0.42, turnable: true }));
+const hero = (n, off) => el('section', 'o-hero', off ? spr(n, 'off giant') : portrait(n, 250, { yaw: 0.42, turnable: true, open: true }));
 const next_ = (n) => { const l = BOOK.filter((x) => KIND[x]), i = l.indexOf(n); return el('div', 'o-near', ...[-2, -1, 0, 1, 2].map((d) => { const x = l[(i + d + l.length) % l.length], s = mine(x) ? '' : save.seen.includes(x) ? 'half' : 'off'; return button(d ? '' : 'on', numberOf(x), () => { if (d) { stack.at(-1)[1] = { n: x }; stack.at(-1)[2] = 0; draw('tab'); } }, spr(x, s)); })); };
 // ---------- ONE KIND, out of the book
 function kindPage({ n }) {

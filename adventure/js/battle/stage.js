@@ -22,7 +22,7 @@ export class Clock {
 
 // ---------- ONE OF THOSE IN THE FIGHT. home: where it stands. along: how far it is on the way to the other one (1: there), side: beside that way, air: above the ground
 export class Actor {
-  constructor(being, world) { this.b = being; this.world = world; this.home = { p: being.box.position.clone(), up: being.up.clone() }; this.goal = V(); this.along = 0; this.side = 0; this.air = 0; this.turn = 0; this.spin = 0; this.tilt = 0; this.lean = 0; this.squash = 1; this.kick = 0; this.shake = 0; this.down = false; this.st = ''; this.p = this.home.p.clone(); this.up = this.home.up.clone(); this.ahead = being.ahead.clone(); this.next = 0; this.hidden = 0; this.veil = 0; this.scale = 1; this.key = ''; this.act = ''; this.t = 0; this.was = { shown: being.shown }; }
+  constructor(being, world) { this.b = being; being.move = 0; /* it may have been walking a moment ago */ this.world = world; this.home = { p: being.box.position.clone(), up: being.up.clone() }; this.goal = V(); this.along = 0; this.side = 0; this.air = 0; this.turn = 0; this.spin = 0; this.tilt = 0; this.lean = 0; this.squash = 1; this.kick = 0; this.shake = 0; this.down = false; this.st = ''; this.p = this.home.p.clone(); this.up = this.home.up.clone(); this.ahead = being.ahead.clone(); this.next = 0; this.hidden = 0; this.veil = 0; this.scale = 1; this.key = ''; this.act = ''; this.t = 0; this.was = { shown: being.shown }; }
   get h() { return this.b.high * this.scale; } get w() { return (this.b.wide ?? 0.6) * this.scale * 0.72; }
   stand(p, up, goal) { this.home.p.copy(p); this.home.up.copy(up); this.goal.copy(goal); this.key = ''; }
   chest(o = V(), k = 0.5) { return o.copy(this.p).addScaledVector(this.up, this.air + this.h * k); }

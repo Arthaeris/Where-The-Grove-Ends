@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { pose } from '../../game/creatures/src/creatures/species.js';
 import { makeCreature, requestKit } from '../../game/creatures/src/creatures/kit.js';
 import { holdTail } from './tailhold.js';
+import './calm.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), X = V(), Z = V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V();
 // a turn that has `up` above and looks `ahead`
 export function basis(up, ahead, out = new THREE.Quaternion()) { Z.copy(ahead).addScaledVector(up, -ahead.dot(up)); if (Z.lengthSq() < 1e-8) { Z.set(up.y, up.z, up.x); Z.addScaledVector(up, -Z.dot(up)); } Z.normalize(); X.crossVectors(up, Z).normalize(); return out.setFromRotationMatrix(M.makeBasis(X, up, Z)); }
@@ -10,10 +11,13 @@ export function basis(up, ahead, out = new THREE.Quaternion()) { Z.copy(ahead).a
 export const sizes = { real: false }, tame = h => (h <= 1.2 ? h : 1.2 + 0.9 * (1 - Math.exp((1.2 - h) / 2.2)));
 export class Being {
   constructor(name, size = 1) {
-    this.name = name; this.span = size; this.box = new THREE.Group(); this.body = new THREE.Group(); this.box.add(this.body); this.shown = 1; this.move = 0; this.act = ''; this.squash = 1; this.offset = V(); this.lean = 0; this.tilt = 0; this.high = size; this.up = UP.clone(); this.ahead = V(0, 0, 1);
+    this.name = name; this.span = size; this.box = new THREE.Group(); this.body = new THREE.Group(); this.box.add(this.body); this.shown = 1; this.move_ = 0; this.told = 0; this.act = ''; this.squash = 1; this.offset = V(); this.lean = 0; this.tilt = 0; this.high = size; this.up = UP.clone(); this.ahead = V(0, 0, 1);
     const place = this.box.updateMatrixWorld; this.box.updateMatrixWorld = f => { if (!this.idle) place.call(this.box, f); }; // out of sight: its bones rest
     this.blink = 1 + Math.random() * 3; this.seed = Math.random() * 100;
   }
+  // how fast its feet go (0 to 1). Whoever moves it says so in every frame. When nobody does any more and it stays where it is, it stands: else it would trot on the spot, and its head would shake
+  get move() { return this.move_; } set move(v) { this.move_ = v; this.told = 0; }
+  walks(dt) { const p = this.box.position, far = this.was_ ? p.distanceTo(this.was_) : 1; (this.was_ ??= p.clone()).copy(p); this.told = far > 0.15 * dt ? 0 : this.told + dt; if (this.told > 0.2 && this.move_) this.move_ = 0; return Math.min(1, this.move_); }
   async load() {
     const key = this.name.toLowerCase(); for (;;) { const k = requestKit(key); if (k) { this.c = makeCreature(key, null, holdTail(key, k)); this.body.add(this.c.root); this.measure(k); return this; } await new Promise(r => setTimeout(r, 30)); }
   }
@@ -23,7 +27,7 @@ export class Being {
   // puts it down at p. ahead does not have to lie flat
   set(p, up, ahead) { this.box.position.copy(p); this.up.copy(up); if (ahead) this.ahead.copy(ahead); basis(up, this.ahead, this.box.quaternion); }
   tick(dt) {
-    if (!this.c) return; const s = this.c.st, m = Math.min(1, this.move); s.t += dt; s.moving = m; s.phase += dt * 10 * this.move; this.blink -= dt; if (this.blink < -0.12) this.blink = 1.6 + Math.random() * 4; s.blink = this.blink < 0 ? 1 : 0;
+    if (!this.c) return; const s = this.c.st, m = this.walks(dt); s.t += dt; s.moving = m; s.phase += dt * 10 * this.move; this.blink -= dt; if (this.blink < -0.12) this.blink = 1.6 + Math.random() * 4; s.blink = this.blink < 0 ? 1 : 0;
     this.gaze(s, dt); s.air = this.flies ?? this.offset.y > 0.05 * this.high; s.lite = this.far; s.ground = this.level; if (this.sleep !== undefined) s.sleep = Math.abs(this.sleep - s.sleep) < 0.004 ? this.sleep : s.sleep + (this.sleep - s.sleep) * (1 - Math.exp(-dt * 5));
     s.happy *= Math.exp(-dt * 1.2); pose(s, this.act ?? '', dt, 11); this.box.visible = this.shown > 0.02; if (!this.box.visible) return;
     const k = this.size * this.shown, q = this.squash; this.body.scale.set(k / Math.sqrt(q), k * q, k / Math.sqrt(q)); this.body.position.copy(this.offset); this.body.rotation.set(this.tilt, 0, this.lean); this.c.animate();
