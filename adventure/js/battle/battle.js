@@ -1,6 +1,7 @@
 // A FIGHT, right where one met. fight(world, opts) moves the two to their places, takes the eye, and gives all of it back when it is over.
 // A round plays out by itself: the only thing to tap is what to do next. See README at the end of this file for the options
 import { forms } from '../evolve.js';
+import { petals, sure } from '../confidence.js';
 import { view } from '../view.js';
 import * as THREE from 'three';
 import { requestKit } from '../../../game/creatures/src/creatures/kit.js';
@@ -43,7 +44,7 @@ function veil(R, dt) { const { cam, show, world } = R, e = world.eye.position, t
   // others who stroll by keep out of the picture
   for (const b of world.beings) { if (R.guests.has(b) || b === R.enemy.b) continue; const near = b.box.position.distanceTo(R.place.mid) < 4.6 || b.box.position.distanceTo(e) < 4; if (near || R.shy.has(b)) { const s = (R.shy.get(b) ?? 0) + ((near ? 1 : 0) - (R.shy.get(b) ?? 0)) * (1 - Math.exp(-dt * 9)); if (s < 0.01) { R.shy.delete(b); b.shown = 1; } else { R.shy.set(b, s); b.shown = 1 - s; } } } }
 // what may be needed soon is made ready early: the next form of the leader
-function meetKits(foe, R) { requestKit(foe.n.toLowerCase()); for (const m of save.team) for (const n of [true, false].flatMap((day) => forms(m.n, m.lv + 2, { day, land: R.o.land ?? null, void: !!R.void }))) requestKit(n.toLowerCase()); }
+function meetKits(foe, R) { requestKit(foe.n.toLowerCase()); for (const m of save.team) for (const n of [true, false].flatMap((day) => forms(m.n, m.lv + 2, { day, land: R.o.land ?? null, void: !!R.void, others: petals(m, 'others') }))) requestKit(n.toLowerCase()); }
 // makes sure that a team member has a body in the world
 async function bring(R, m) { if (R.beings.get(m)) return R.actor(m); const s = R.seats[save.team.indexOf(m)] ?? R.seats[0], b = await R.world.addBeing(m.n, s.p, s.up, R.place.F, R.o.me.span); R.extra.push(b); R.beings.set(m, b); const a = R.actor(m); a.hidden = 1; a.stand(s.p, s.up, R.place.foe.p); return a; }
 
@@ -90,9 +91,9 @@ async function story(R) {
     if (act.run) { if (++R.tries > 1 || Math.random() < 0.75 || quick(me, run, foe, null) >= quick(foe, null, me, run)) return flee(R); await hud.say(N + ' is in the way!', 0.2); await turns(R, -1, ['']); }
     else if (act.treat) { const yes = await befriend(R, act.treat); if (yes) return friend(R); await turns(R, -1, ['']); }
     else if (act.food && !(o.pilot && R.ate)) { // an item goes before what one does: once each turn, and the turn stays
-      const x = run.team[act.who ?? 0], max = stats(x, run).hp, was = Math.max(0, x.hp), front = x === me; R.ate = true; give(act.food, -1); x.hp = Math.min(max, was + Math.ceil(max * 0.5)); hud.say(x.n + (act.food === 'wake' ? ' wakes up!' : ' eats a berry.'), 0);
+      const x = run.team[act.who ?? 0], max = stats(x, run).hp, was = Math.max(0, x.hp), front = x === me; R.ate = true; give(act.food, -1); x.hp = Math.min(max, was + Math.ceil(max * 0.5)); sure(x, 'others', act.food === 'wake' ? 3 : 2); hud.say(x.n + (act.food === 'wake' ? ' wakes up!' : ' eats a berry.'), 0);
       if (front) { show.play({ by: 'me', back: x.hp - was, el: 'nature' }); hud.pop(show.me.chest(V(), 0.9), '+' + (x.hp - was), 'heal'); await hud.health('me', x.hp); } else show.sfx('heal'); await clock.wait(0.5); continue; }
-    else if (act.swap) { await swapIn(R, act.swap); await turns(R, -1, ['']); }
+    else if (act.swap) { if (me.hp > 0 && me.hp < stats(me, run).hp * 0.35) sure(me, 'others', 3); await swapIn(R, act.swap); await turns(R, -1, ['']); }
     else { if (act.weary) me.u[act.move] = 1; await turns(R, act.move, null); }
     // who is still standing?
     if (foe.hp <= 0) return won(R);
@@ -104,6 +105,8 @@ async function story(R) {
 async function turns(R, i, said) {
   const { run, foe, boss } = R; let first = true; R.since++;
   if (boss) { const big = foe.mv.findIndex((id) => id.startsWith('big_')), due = R.phase > 0 && foe.ch === undefined && !foe.tired && foe.st !== 'asleep' && R.since >= 3; R.keep = foe.u; if (due) { foe.u = foe.mv.map((_, k) => (k === big ? 1 : 0)); R.since = 0; } }
+  // five petals of confidence in others: burnt, numb and asleep pass sooner
+  { const m = run.team[0]; if (m.st && petals(m, 'others') >= 5) { R.ill = (R.ill ?? 0) + 1; if (m.st === 'asleep') m.t = Math.min(m.t ?? 1, 1); else if (R.ill > 2) { m.st = ''; R.ill = 0; R.show.me.st = ''; R.hud.refresh('me', sideOfMine(m)); await R.hud.say(m.n + ' looks at you, and feels better.', 0.3); } } else R.ill = 0; }
   for (let n = 0; n < 6; n++) {
     const hp0 = foe.hp; if (first) { round(save, run, i, said ?? undefined); if (boss) foe.u = R.keep; if (i < 0) { notes(); first = false; continue; } first = false; } else if (run.q.length) step(run); else break;
     const list = notes(); let turn = false, broke = false;
@@ -112,7 +115,10 @@ async function turns(R, i, said) {
       const max = stats(foe).hp, mark = R.marks[R.phase]; if (mark && foe.hp < max * mark) { foe.hp = Math.ceil(max * mark); turn = true; for (const e of list) if (e.foe) e.foe.hp = Math.max(e.foe.hp, foe.hp); }
       const mineHit = list.find((e) => e.by === 'me' && e.n); if (foe.ch !== undefined && mineHit && hp0 - foe.hp > 0 && (mineHit.good > 1 || mineHit.crit || mineHit.n > max * 0.1)) { delete foe.ch; foe.tired = true; broke = true; }
     }
+    // five petals in itself: it holds on with its last strength, once in a fight
+    const mine_ = run.team[0], holds = mine_.hp <= 0 && petals(mine_, 'self') >= 5 && !(R.held ??= new Set()).has(mine_); if (holds) { R.held.add(mine_); mine_.hp = 1; if (foe.hp > 0 && !run.q.length) run.turn++; for (const e of list) if (e.me && e.me.hp <= 0) e.me.hp = 1; }
     for (const e of list) await beat(R, e);
+    if (holds) { R.show.cheer(R.show.me); R.hud.pop(R.show.me.chest(V(), 1.1), 'Not yet!', 'word'); await R.hud.say(mine_.n + ' believes in itself and holds on!', 0.35); }
     if (broke) { R.hud.pop(R.enemy.chest(V(), 1), 'Off balance!', 'word calm'); await R.hud.say(foe.n + ' loses its grip on the big one!'); }
     if (turn) { R.phase++; foe.st = ''; delete foe.ch; const tone = TONE[elOf(foe)]; R.hud.say(foe.n + ' ' + pick(ANGER[Math.min(1, R.phase - 1)]), 0); shift(foe, R.phase === 1 ? { atk: 1 } : { spd: 1, atk: 1 }); R.since = 2; await R.show.enrage(R.enemy, tone); R.enemy.rage = tone; R.hud.refresh('foe', sideOfFoe(foe)); }
     if (run.team[0].hp <= 0 || foe.hp <= 0) break;
@@ -175,6 +181,8 @@ const line_ = (b) => (Array.isArray(b.line) ? b.line.at(-1) : b.line);
 function spoils(R) { const { foe, boss } = R, coins = Math.round((boss ? 12 : 2) + foe.lv * (boss ? 1.5 : 0.5)), berry = boss ? 2 : Math.random() < 0.4 ? 1 : 0, honey = boss ? 1 : Math.random() < 0.08 ? 1 : 0; save.coins += coins; if (berry) give('berry', berry); if (honey) give('honey', honey); const l = [berry && (berry > 1 ? berry + ' berries' : 'a berry'), honey && 'some honey', coins + (coins === 1 ? ' hum' : ' hums')].filter(Boolean); return { coins, berry, honey, text: 'You find ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l.at(-1) + '.' }; }
 // experience and levels for the whole team at once, then new forms and moves
 async function learn(R, asFriend, loot = null) {
+  // what it does to their confidence: whoever won stands taller, the others saw it, and whoever was left lying remembers that, too
+  const sayLater = []; for (const m of save.team) { const fell = m.hp <= 0; if (fell) { sure(m, 'others', -2); continue; } if (R.run.used?.has(m) || m === R.run.team[0]) { if (sure(m, 'self', R.boss ? 6 : 2) > 0) sayLater.push(m.n + ' is surer of itself now.'); } if (sure(m, 'others', R.boss ? 3 : 1) > 0) sayLater.push(m.n + ' trusts you a little more.'); }
   const { run, foe, show, hud, cam, clock, boss } = R, list = grow(run, foe, { boss: !!boss, friend: asFriend, el: R.o.el, at: { land: R.o.land ?? null, void: !!R.void } }), lead = list.find((x) => x.m === run.team[0]), rest_ = list.filter((x) => x !== lead), M = show.me;
   if (lead && lead.m.hp > 0) { cam.go(cam.shots.orbit(M), 1.1); if (!asFriend) show.cheer(M); } hud.plates.me?.box.classList.add('out'); hud.tall = 112; await clock.wait(0.35);
   await hud.gain(list, { faces: R.o.faces, loot, level: (x) => { if (x === lead && lead.m.hp > 0) show.shine(M); else show.sfx('levelup', 1.12, 0.8); }, tick: (k) => show.sfx('blip', 0.9 + k * 0.7, 0.22) }); hud.tall = 0;
@@ -183,13 +191,14 @@ async function learn(R, asFriend, loot = null) {
     if (now.n !== was.n) await evolve(R, M, was, now); P.m.xp = now.xp; hud.refresh('me', now);
     for (const id of lead.learns) { show.sfx('learn'); await hud.tell(now.n + ' learns ' + moveOf(id).name + '!'); } for (const id of lead.wants) await offer(R, m, id);
   }
+  for (const t of sayLater) await hud.tell(t);
   for (const x of rest_) { if (x.now.n !== x.was.n) { const a = R.beings.get(x.m) && !R.extra.includes(R.beings.get(x.m)) ? R.actor(x.m) : null; if (a) { a.hidden = 0; await evolve(R, a, x.was, x.now); } else await hud.tell(x.was.n + ' became ' + x.now.n + '!'); } for (const id of x.wants) await offer(R, x.m, id); }
 }
 async function evolve(R, a, was, now) { const { hud, show, cam } = R; hud.say(was.n + ' begins to glow ...', 0.3); await R.clock.wait(0.5); hud.hush(); await show.evolve(a, now.n, a.b.span); if (a === show.me) hud.refresh('me', now); const gone = hud.title(now.n, 'New form of ' + was.n); await R.clock.wait(1.6); gone(); await hud.tell(was.n + ' became ' + now.n + '!'); void cam; }
 async function offer(R, m, id) { const { hud, show } = R; if (R.o.pilot) return; hud.hush(); const i = await hud.forget(m, id); if (i < 0) { await hud.say(m.n + ' keeps its old moves.', 0.3); return; } const old = moveOf(m.mv[i]).name; m.kn = [...new Set([...(m.kn ?? []), m.mv[i], id])]; m.mv[i] = id; m.u = m.mv.map((x) => moveOf(x).u); show.sfx('learn'); await hud.say(m.n + ' forgets ' + old + ' and learns ' + moveOf(id).name + '!', 0.5); }
 async function flee(R) { const { hud, show, cam } = R, M = show.me; hud.say('You get away.', 0); show.sfx('flee'); M.turn = Math.PI; M.pose(''); void cam; await R.clock.during(0.55, (k) => { M.along = -0.45 * out(k); M.air = Math.abs(Math.sin(k * Math.PI * 2)) * 0.5; }); M.home.p.copy(M.p); M.home.up.copy(M.up); M.along = 0; rest0(); return { end: 'fled' }; }
 const rest0 = () => { for (const m of save.team) refill(m); };
-async function lost(R) { const { hud, clock, cam, show } = R; cam.go(cam.shots.face(show.me, 0.5), 1.2); await hud.tell('Nobody can go on ...'); hud.dim(1); await hud.tell('You wake up at the camp.'); heal(); void clock; return { end: 'lost' }; }
+async function lost(R) { sure(R.run.team[0], 'self', -1); const { hud, clock, cam, show } = R; cam.go(cam.shots.face(show.me, 0.5), 1.2); await hud.tell('Nobody can go on ...'); hud.dim(1); await hud.tell('You wake up at the camp.'); heal(); void clock; return { end: 'lost' }; }
 /* README
 fight(world, {
   foe,        // a creature of the rules (save.js: wild('Mossling', 5)), or just { n, lv }

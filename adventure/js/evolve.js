@@ -1,7 +1,7 @@
 // WHO GROWS INTO WHAT, AND WHEN. Only for the adventure: the first game (../game) keeps its own two levels (evolveAt), its runs are short.
 // The levels are the owner's, from the page "Grove Ends evolutions" (2026-12-31). name: [level, when]
 //   when: '' always, 'day' or 'night' by the clock of the phone, 'land' in the free land of its own element (Anti-Grove), 'void' out in the Void
-// STAND-IN: what the owner wants for these does not exist yet (an item, trust, being let down), so a level holds the place
+//   'item': only with the thing it grows with (save.js: GEMS, from the shop). 'high', 'low': much or little confidence in others (confidence.js). The level is then the one from which wild ones look like that
 const { floor, random } = Math;
 const L = (when, t) => Object.fromEntries(t.trim().split(/\s+/).map(x => { const [n, lv] = x.split(':'); return [n, [+lv, when]]; }));
 export const GROWS = {
@@ -14,9 +14,9 @@ export const GROWS = {
   ...L('void', 'Withorn:33'), // no level was given: the one of its sibling
   ...L('land', 'Fernwhim:20 Chimewhim:20 Gloamwhim:20 Tidewhim:20 Pyrewhim:20 Rimewhim:20 Gemwhim:20 Dawnwhim:20 Cragwhim:20 Galewhim:20 Sporewhim:20 Voltwhim:20 Lullwhim:20'),
 };
-export const STANDIN = L('', 'Magmaram:24 Monsoad:22 Garnetail:25 Sapphirrel:25 Sunspine:24 Eclipsine:24'); Object.assign(GROWS, STANDIN);
+Object.assign(GROWS, L('item', 'Magmaram:24 Monsoad:22 Garnetail:25 Sapphirrel:25'), L('high', 'Sunspine:18'), L('low', 'Eclipsine:18'));
 export const isDay = (h = new Date().getHours()) => h >= 6 && h < 20;
-const ripe = (n, at) => { const w = GROWS[n]?.[1]; return !w || (w === 'day' ? at.day : w === 'night' ? !at.day : w === 'void' ? !!at.void : w === 'land' ? !!at.land && KIND[n].el === at.land : false); };
+const ripe = (n, at) => { const w = GROWS[n]?.[1]; return !w || (w === 'day' ? at.day : w === 'night' ? !at.day : w === 'void' ? !!at.void : w === 'item' ? false : w === 'high' ? at.others >= 4 : w === 'low' ? at.others <= 1 : w === 'land' ? !!at.land && KIND[n].el === at.land : false); };
 // the forms that one of this kind can take at a level. at: { day, land: an element or null, void }. What needs something special goes before what always works
 export function forms(n, lv, at = {}) { at = { day: isDay(), ...at }; const l = KIND[n].next.filter(x => GROWS[x] && lv >= GROWS[x][0] && ripe(x, at)), special = l.filter(x => GROWS[x][1]); return special.length ? special : l; }
 export const nextForm = (n, lv, at) => { const l = forms(n, lv, at); return l.length ? l[floor(random() * l.length)] : null; };
@@ -24,8 +24,9 @@ export const nextForm = (n, lv, at) => { const l = forms(n, lv, at); return l.le
 const before = n => Object.keys(KIND).find(x => KIND[x].next.includes(n));
 export function asOld(n, lv, up = false) { for (let i = 0; i < 2 && GROWS[n] && lv < GROWS[n][0]; i++) n = before(n) ?? n; if (up) for (;;) { const l = KIND[n].next.filter(x => GROWS[x] && lv >= GROWS[x][0]); if (!l.length) break; n = l[floor(random() * l.length)]; } return n; }
 // in words, for the book: 'at level 32: one way by day, another by night'. lv: how old this one is, if it is somebody
-const WHEN = { day: 'by day', night: 'by night', land: 'in the land of an element', void: 'out in the Void' };
+const WITH = { Lavalamb: 'an Ember Heart', Tadpool: 'a Lily Crown', Chipmica: 'a Red Garnet or a Sapphire' };
+const WHEN = { high: 'if it trusts others a lot', low: 'if it trusts nobody', day: 'by day', night: 'by night', land: 'in the land of an element', void: 'out in the Void' };
 export function whenGrows(n, lv = 0) {
-  const l = KIND[n].next.map(x => GROWS[x]).filter(Boolean); if (!l.length) return ''; const at = Math.min(...l.map(x => x[0])), w = [...new Set(l.map(x => x[1]))], sp = w.filter(Boolean).map(x => WHEN[x]);
+  if (WITH[n]) return 'Grows with ' + WITH[n]; const l = KIND[n].next.map(x => GROWS[x]).filter(Boolean); if (!l.length) return ''; const at = Math.min(...l.map(x => x[0])), w = [...new Set(l.map(x => x[1]))], sp = w.filter(Boolean).map(x => WHEN[x]);
   return 'Grows into a new form ' + (lv >= at ? 'at its next level' : 'at level ' + at) + (!sp.length ? '' : w.includes('') ? ', and into another one ' + sp[0] : sp.length > 1 ? ', one ' + sp[0] + ' and another ' + sp[1] : ', but only ' + sp[0]);
 }

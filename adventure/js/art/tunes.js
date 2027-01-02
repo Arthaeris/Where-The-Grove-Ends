@@ -39,6 +39,8 @@ const C_G = 'Dm C F G Am G F Dm', C_G2 = 'Dm Gm F C Dm C A# Dm';
 const R_1 = 'A4:1.5 B4:.5 D5:1 F#5:1 | E5:1.5 D5:.5 B4:2 | G4:1 B4:1 D5:1 G5:1 | F#5:1.5 E5:.5 E5:2 | F#5:1 A5:1.5 G5:.5 F#5:1 | E5:1 G5:1 F#5:1 D5:1 | B4:1 D5:1 E5:1 C#5:1 | D5:4';
 const C_R = 'Dadd9 Gmaj7 Em7 A7 D/F# Gmaj7 Em7 D', C_R2 = 'Bm7 Gmaj7 Em7 D/F# Bm7 Gmaj7 A7 D';
 const turned = s => s.trim().split(/\s+/).reverse().join(' ');
+// THE SONG OF THE WORLD: how many of its voices have come back (0 to 5, given to Crabernacle). The tune of the valley gets one after the other
+export const song = { n: 0 };
 export const TUNES = {
   opening: { bpm: 72, per: 4, chords: C_I, room: [3.2, 0.5, 0.65], loud: 0.1, once: true, play(V, T, bars, h) {
     const up = (c, at, n) => near(c, at, n), pads = (b, g, bright, a = 0.9) => up(bars[b], 55).slice(0, 4).forEach((m, i) => h.at(b * 4, x => V.pad(x, m, 4 * T, g, (i - 1.5) * 0.4, 0.6, bright, a))), choir = (b, g, at = 55) => up(bars[b], at).slice(0, 4).forEach((m, i) => h.at(b * 4, x => V.choir(x, m, 4 * T, g, (i - 1.5) * 0.45))), root = (b, g, at = 36) => h.at(b * 4, x => V.pad(x, low(bars[b], at), 4 * T, g, 0, 0.3, 380, 0.5));
@@ -92,6 +94,11 @@ export const TUNES = {
       if (!wide || b > 11) { h.at(t, x => V.kick(x, 0.17, 118)); h.at(t + 1.5, x => V.kick(x, 0.13, 118)); h.at(t + 2, x => V.snare(x, 0.3, 0.24)); h.at(t + 3, x => V.kick(x, 0.15, 118)); } for (let i = 0; i < 4; i++) h.at(t + i, x => V.tick(x, 0.05, 6000, 0.05)); if (b % 4 === 3) [2, 2.33, 2.67, 3, 3.25, 3.5, 3.75].forEach((d, i) => h.at(t + d, x => V.tom(x, [73, 73, 73, 98, 98, 110, 110][i], 0.2 + i * 0.03, i % 2 ? 0.3 : -0.3, 0.4))); if (b % 8 === 0) h.at(t, x => V.crash(x, 0.17, 2.2)); }); } },
   camp: { bpm: 86, per: 4, chords: C_K, room: [1.8, 0.65, 0.4], loud: 0.1, play(V, T, bars, h) {
     h.melody(K_1, 0, (t, m, l) => V.flute(t, m, l, 0.095, 0.12)); h.melody(K_2, 32, (t, m, l) => { V.wood(t, m + 12, l, 0.13, 0.25, 0.4); V.flute(t, m, l, 0.06, -0.1); });
+    if (song.n > 0) bars.forEach((c, b) => near(c, 74, 3).forEach((m, i) => h.at(b * 4 + [0, 1.5, 3][i], x => V.bell(x, m, 1.4, 0.03, 0.4 - i * 0.4, 0.7)))); // the river
+    if (song.n > 1) bars.forEach((c, b) => { h.at(b * 4, x => V.bass(x, low(c, 36), 1.6 * T, 0.06)); h.at(b * 4 + 2, x => V.bass(x, low(c, 36) + 7, 1.4 * T, 0.045)); }); // the ground
+    if (song.n > 2) h.melody(K_1, 0, (t, m, l) => V.bow(t, m - 12, l, 0.055, -0.35, 0.5)); // the wind
+    if (song.n > 3) bars.forEach((c, b) => near(c, 57, 3).forEach((m, i) => h.at(b * 4, x => V.choir(x, m, 4 * T, 0.022, (i - 1) * 0.6)))); // everybody who lives here
+    if (song.n > 4) h.melody(K_2, 32, (t, m, l) => { V.bell(t, m + 12, l, 0.045, -0.3, 0.6); V.brass(t, m - 12, l, 0.05, 0.3, 0.4); }); // and what was missing
     bars.forEach((c, b) => { const t = b * 4, n = near(c, 53), sw = d => d % 1 ? d + 0.08 : d; h.at(t, x => V.harp(x, low(c, 36), 1, 0.5, -0.15)); h.at(t + 2, x => V.harp(x, low(c, 36) + (c.low === c.r ? 7 : 12), 1, 0.34, -0.15)); [0.5, 1, 1.5, 2.5, 3, 3.5].forEach((d, i) => h.at(t + sw(d), x => V.harp(x, n[[1, 2, 0, 2, 1, 3][i] % n.length] + (i === 1 || i === 4 ? 12 : 0), 1, 0.25, -0.2 + i * 0.09))); if (b > 7) n.slice(0, 3).forEach((m, i) => h.at(t, x => V.pad(x, m, 4 * T, 0.024, (i - 1) * 0.5, 0.5, 800, 0.7))); h.at(t + 1, x => V.shake(x, 0.03, 0.12)); h.at(t + 3, x => V.shake(x, 0.036, 0.12)); if (b % 2 === 0) h.at(t, x => V.tom(x, 74, 0.12, 0, 0.3));
       // the fire crackles
       for (let i = 0; i < 5; i++) { const q = (Math.sin(b * 91.7 + i * 47.3) * 43758.5 % 1 + 1) % 1; h.at(t + q * 4, x => V.tick(x, 0.03 + q * 0.035, 2200 + q * 3000, 0.008 + q * 0.01, q - 0.5)); } }); } },

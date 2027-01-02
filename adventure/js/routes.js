@@ -21,7 +21,7 @@ export class Routes {
   update(dt) {
     const w = this.w; if ((this.left = (this.left ?? 0) - dt) > 0 || !w.live || w.inFight || w.flying) return; this.left = 0.5; let best = null, top = 0;
     for (const a of this.list) { const l = a.d.p.distanceTo(w.m.p), near = l < a.r + 34, off = a.off?.(); if (near && !off && a.asleep !== false) { a.asleep = false; } else if ((l > a.r + 50 || off) && !a.asleep) this.sleep(a); if (!a.asleep && a.owed > 0 && !a.busy && (l > a.r + 9 || a.first !== false || random() < 0.06)) { a.busy = true; this.born(a).catch(e => console.warn(e)).finally(() => { a.busy = false; }); if (a.owed <= 1) a.first = false; } const inn = 1 - l / (a.r + 2); if (inn > top && !off) { top = inn; best = a; } }
-    if (best && best !== this.now) { this.now = best; (this.save.areas ??= {})[best.id] ??= 1; w.hud.area?.(best.name); } else if (!best) this.now = null;
+    if (best && best !== this.now) { this.now = best; if (!(this.save.areas ??= {})[best.id]) { this.save.areas[best.id] = 1; for (const m of this.save.team) this.game.sure?.(m, 'self', 1, true); } w.hud.area?.(best.name); } else if (!best) this.now = null;
   }
   // where somebody of an element can be met, as far as one has been there
   where(el) { for (const a of this.list) if (a.who.some(q => KIND[q[0]]?.el === el && q[1] > 1) && this.save.areas?.[a.id]) return a.name; return null; }

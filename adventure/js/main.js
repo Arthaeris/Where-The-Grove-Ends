@@ -31,6 +31,7 @@ import { Powers, TONE as ELTONE } from './powers.js';
 import { Quests } from './quests.js';
 import { Routes } from './routes.js';
 import { sure as surer } from './confidence.js';
+import { tuned } from './screens/shop.js';
 import * as shape from './realms/hollow.js';
 import { onGrove } from './realms/grove.js';
 import { watch } from './travel/places.js';
@@ -90,7 +91,7 @@ async function begin() {
     way: () => (!val.state.known || w.inFight || w.flying && !w.afar ? null : (w.afar ? w.afar === 'valley' : val.here && !val.peeking) ? 'back' : 'there'),
     // whoever has a friend can do it, from anywhere. The fire is only the early way
     feel() { const v = val.state; if (v.known || save.team.length < 2 && !save.camp.length) return; v.known = true; H.news(game.news()); game.showHeart(); },
-    news: () => !!val.state.known && !val.state.seen && !val.here, showHeart() { if (!game.news()) return; setTimeout(() => { if (val.here || val.state.seen) return; H.hint('Your friends are waiting. Open your bag and tap the heart.'); setTimeout(() => H.hint(null), 7000); }, 2600); },
+    news: () => !!save.questNews || !!val.state.known && !val.state.seen && !val.here, showHeart() { if (!val.state.known || val.state.seen || val.here) return; setTimeout(() => { if (val.here || val.state.seen) return; H.hint('Your friends are waiting. Open your bag and tap the heart.'); setTimeout(() => H.hint(null), 7000); }, 2600); },
     // the first time: by the fire, in the grove
     async rest() {
       const v = val.state; if (v.known) { Save.heal(null, 1); mine(lead()); game.mates(); sound.play('heal'); w.fx.ring?.(w.m.feet(), w.m.up, { color: '#ffd9a0', size: 1.8 }); H.say('You sit by the fire for a while. Everyone is well again.'); return; }
@@ -98,7 +99,7 @@ async function begin() {
       v.known = true; Save.store(); H.news(game.news()); for (let i = 0; i < 60 && !w.m.ground; i++) await w.wait(0.05); await game.heartstep(true);
     },
     // the warm spring: whoever steps in is well again
-    bathe() { const hurt = save.team.some(m => m.hp < Save.maxHp(m) || m.u?.some((u, i) => u < moveOf(m.mv[i]).u)); w.fx.ring?.(w.m.feet(), w.m.up, { color: '#d8fbff', size: 2 }); if (!hurt) return; Save.heal(null, 1); mine(lead()); game.mates(); sound.play('heal'); w.fx.burst?.('heart', w.m.p, w.m.up, { n: 10 }); w.fx.burst?.('sparkle', w.m.p, w.m.up, { n: 16, color: '#bdf6ff' }); H.say('The warm water does you good. Everyone is well again.'); },
+    bathe() { const hurt = save.team.some(m => m.hp < Save.maxHp(m) || m.u?.some((u, i) => u < moveOf(m.mv[i]).u)); w.fx.ring?.(w.m.feet(), w.m.up, { color: '#d8fbff', size: 2 }); if (!hurt) return; for (const m of save.team) game.sure(m, 'others', 1, true); Save.heal(null, 1); mine(lead()); game.mates(); sound.play('heal'); w.fx.burst?.('heart', w.m.p, w.m.up, { n: 10 }); w.fx.burst?.('sparkle', w.m.p, w.m.up, { n: 16, color: '#bdf6ff' }); H.say('The warm water does you good. Everyone is well again.'); },
     async takeAlong(m) { const j = save.camp.indexOf(m); if (j < 0) return; if (Save.toTeam(j)) { sound.play('friend'); await game.dress(); val.refresh(); H.card(m.n, 'comes along with you.'); } else await game.screen('creature', { m }); },
     // A TALK: the picture narrows, the eye moves beside the two, and after the last line one chooses what to ask. d: a list of lines, or { say, ask: [[question, lines]], bye }
     async chat(q, d) {
@@ -122,7 +123,7 @@ async function begin() {
     toAnti: i => { const r = i === 1 ? rib : fir; return game.pass(() => { r.leave(); anti.enter(); const s = anti.by(i); w.put(s.p, s.ahead); }, () => { if (r.state.done && !anti.state.free.includes(i)) return; H.card('The Anti-Grove', anti.count() + ' of 6 holes are open'); }); },
     toRibbon: () => game.toRealm(1), fromRibbon: () => game.toAnti(1),
     async team() { if (!w.busy) await game.screen('team'); },
-    async screen(name, x = {}) { w.hush(true); sound.music(name === 'camp' ? 'camp' : tune()); root.classList.add('paged'); try { await openScreen(name, { save, world: w, ...x }); } catch (e) { console.error(e); } w.still = false; root.classList.remove('paged'); w.hush(false); await game.dress(); await game.homes(); sound.music(tune()); if (game.leap || game.trip) { const q = game.trip; game.leap = false; game.trip = null; for (let i = 0; i < 60 && !w.m.ground; i++) await w.wait(0.05); await (q ? game.travel(q) : game.heartstep()); } },
+    async screen(name, x = {}) { w.hush(true); sound.music(name === 'camp' ? 'camp' : tune()); root.classList.add('paged'); try { await openScreen(name, { save, world: w, ...x }); } catch (e) { console.error(e); } w.still = false; root.classList.remove('paged'); w.hush(false); await game.dress(); if (game.grewUp) { const { m, was } = game.grewUp; game.grewUp = null; sound.play('evolve'); w.fx.ring?.(w.m.feet(), w.m.up, { color: '#ffe9a8', size: 5, life: 1.2 }); w.fx.burst?.('star', w.m.p, w.m.up, { n: 40, color: '#ffe27a' }); H.card(m.n, 'New form of ' + was); } await game.homes(); sound.music(tune()); if (game.leap || game.trip) { const q = game.trip; game.leap = false; game.trip = null; for (let i = 0; i < 60 && !w.m.ground; i++) await w.wait(0.05); await (q ? game.travel(q) : game.heartstep()); } },
     // FAST TRAVEL (js/travel): to a place on the map.
     travel: q => travel(q, { w, game, H, sound, tune, store: () => Save.store() }), arrive() { if (!w.arrived) { w.arrived = true; const st = save.realm.hollow ??= {}; if (st.grand) H.card('Hollow world', 'Realm of dusk'); else { st.grand = true; Save.store(); play.reveal(w, H); } } },
   };
@@ -133,7 +134,7 @@ async function begin() {
   // the element the land is full of: there Whimlet can borrow it, and there its fights are
   P_.land = () => { if (val?.here) return null; if (anti?.here) return anti.land(); if (rib?.here) return ['spore', 'echo', 'air', 'frost'][Math.floor(rib.at_?.() ?? 0)] ?? 'spore'; if (fir?.here) return 'fire'; if (onGrove(w.m.p)) return 'nature'; if (w.inside > 0.5) return 'dusk'; const z = HOLLOW.landOf(V().copy(w.m.p).normalize()); return z.dry > 0.5 ? 'fire' : z.snow > 0.5 ? 'frost' : 'earth'; };
   w.canGlide = () => P_.lead('air') || (save.powers?.air && P_.land() === 'air' && P_.lead('wonder'));
-  game.sure = (m, k, n) => { const d = surer(m, k, n); if (d > 0) H.toast(m.n, k === 'self' ? 'is surer of itself' : 'trusts you a little more'); return d; }; game.newsQuest = () => {};
+  game.sure = (m, k, n, quiet) => { const d = surer(m, k, n); if (d > 0 && !quiet) H.toast(m.n, k === 'self' ? 'is surer of itself' : 'trusts you a little more'); return d; }; game.newsQuest = () => H.news(game.news()); game.goalText = () => H.gt ?? '';
   await play.populate(w, save, game); mine(lead()); tell('Lighting the lanterns', 0.92); await new Promise(ok => setTimeout(ok, 40)); w.update(0.016); w.warm(samples());
   const upAgain = () => { for (const m of save.team) if (!(m.hp > 0)) m.hp = Math.ceil(Save.maxHp(m) * 0.3); }; // whoever is worn out gets up again
   const take = async (n, anew) => {
@@ -145,7 +146,7 @@ async function begin() {
     if (!fresh) await w.resume(); else w.powers.resume(); const to = was && V(...was.a); if (!was) w.put(play.START.p, play.START.ahead); else if (inValley(place)) { val.enter(); if (moved.valley) { const q = val.at(); w.put(q.p, q.ahead); } else w.put(place, to); } else if (inAnti(place)) { anti.enter(); w.put(place, to); if (anti.voided()) w.put(anti.safe(), to); } else if (inRibbon(place)) { rib.enter(); w.put(place, to); } else if (inRing(place)) { fir.enter(); w.put(place, to); } else w.put(place, to);
     // once Umbrarch has joined, it lets go of the sun as soon as one is inside
     w.thing({ left: 1, update: (o, dt) => { const h = save.realm.hollow; if ((o.left -= dt) > 0 || val.here || anti.here || rib.here || fir.here) return; o.left = 0.5; if (h?.boss >= 3 && !h.untied && w.live && !w.busy && !w.flying && !w.inFight && w.m.ground && w.inside > 0.8) play.untie(w, H, game, h); } }); watch(w, save, H);
-    H.news(game.news()); await game.dress(); await game.homes(); H.coins(save.coins ?? 0); mine(lead()); if (!fresh) { w.update(0.016); w.warm(w.kept); }
+    tuned(); H.news(game.news()); await game.dress(); await game.homes(); H.coins(save.coins ?? 0); mine(lead()); if (!fresh) { w.update(0.016); w.warm(w.kept); }
     return { val, anti, rib, fir, where: !was ? 'grove' : inAnti(place) ? 'anti' : inRibbon(place) ? 'ribbon' : inRing(place) ? 'ring' : inValley(place) ? 'valley' : onGrove(place) ? 'grove' : place.length() < shape.MID ? 'inside' : 'hollow' };
   };
   if (film || jumps) await take(Save.slot, !Save.journey(Save.slot));

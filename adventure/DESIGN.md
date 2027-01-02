@@ -235,3 +235,18 @@ Anyone can put the game on the home screen (iPhone: Share, Add to Home Screen; A
 
 ## After a change: look for missing names (since 2027-01-02)
 In v47 a small function (`upAgain`) was lost in `main.js`, and every fight ended in a standstill until v49. Since then `meetUp` gives the controls back in a `finally`, whatever goes wrong. Before every push: eslint with only `no-undef` over `adventure/js`, and one real fight that is won and one that is lost, followed by a look at `world.busy` (0) and `world.inFight` (false).
+
+## v50: the big worlds (2027-01-02)
+Asked for by the owner: worlds so large that the double jump alone does not get one everywhere, puzzles that take thought, friends of many elements that matter, quests to come back for, and creatures with homes of their own. The version before lies in `special/before-the-big-worlds` and `archive/adventure-46`.
+- **Size.** Every world grew by about 1.6 (grove 38, hollow 38, ribbon 449 long, ring 62 with a tube of 17.5). Walls that close a way are 9 m or higher, gaps 13 m or wider: two jumps reach 6.3 m up and 9 m far. Gliding belongs to friends of air (`w.canGlide`).
+- **Powers (`powers.js`).** One for each element. A sign lies in the ground, a button names the friend who can do it, a tap and it steps to the front. Meshes that do not sit at their own place must be moved there (`vine`), or they do not turn along on the ring.
+- **When which element is needed.** Grove: nature, water. Hollow world: earth, fire, crystal, dusk, then light. Anti-Grove: light. Ribbon: spore, echo, air, frost. Ring: spark, dream. After that the seals of the Anti-Grove ask for two or three at once (`anti-secrets.js: SEALS`). Someone of the element always lives nearby, before it is needed for the story.
+- **Quests (`quests.js`).** 36 verses, 5 to 8 in each world. None is needed for the story; many need a friend from a later world. Page: Quests.
+- **Routes (`routes.js`).** Every part of a world has a name and its own creatures; weight 1 is rare. In the Void only light, dusk, crystal and some nature; a freed land brings its own.
+- **Anti-Grove.** A friend of light in front keeps the Void away for 20 seconds (`void.js`). Seeds of light fill it up. Lamps and the seed make firm ground that stays.
+- **Long Valley.** Fungastropod's shop and Crabernacle's song (`screens/shop.js`). The song gives the valley's tune one more voice at 100, 250, 500, 1,000 and 2,000 hums (`art/tunes.js: song`).
+- **Confidence (`confidence.js`).** `m.cs` in itself, `m.co` in others, 0 to 100, five petals each. Sunspine needs four petals in others, Eclipsine at most one, both from level 18. Magmaram, Monsoad, Garnetail and Sapphirrel grow with things from the shop (`save.js: GEMS`).
+- **Ring.** Its ground is built at turn 0; whatever stands there has to be a thing or a solid whose `p` and `up` are the same vectors as the ones it is drawn with.
+- **Travel.** Never `field.drop` from far above the hollow world: it may run to the other pole. `field.below` with a direction.
+- **Cost, measured here:** drawing is about the same as in v49, the ribbon a quarter more; loading takes about a third longer, memory is about 40 % higher.
+- **Open:** two against two, wishes, snow, reef, storm and cube as worlds of their own.

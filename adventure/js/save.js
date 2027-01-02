@@ -38,10 +38,18 @@ export const FOOD = {
   honey: { name: 'Honey', many: 'Honey', icon: 'drop', color: '#E09A1E', text: 'A wild creature trusts you much more after a taste.' },
   wake: { name: 'Wake Root', many: 'Wake Roots', icon: 'carrot', color: '#5C9A3A', text: 'Wakes a worn out creature, with half its health.' },
 };
+// things to grow with: a friend of this kind takes its new form with them, whatever its level
+export const GEMS = {
+  x_ember: { name: 'Ember Heart', icon: 'fire', color: '#ff9a4a', text: 'A Lavalamb grows with it.', who: 'Lavalamb', to: 'Magmaram' },
+  x_lily: { name: 'Lily Crown', icon: 'plant', color: '#9be36a', text: 'A Tadpool grows with it.', who: 'Tadpool', to: 'Monsoad' },
+  x_garnet: { name: 'Red Garnet', icon: 'diamond', color: '#ff6a78', text: 'A Chipmica grows with it.', who: 'Chipmica', to: 'Garnetail' },
+  x_sapphire: { name: 'Sapphire', icon: 'diamond', color: '#6fb2ff', text: 'A Chipmica grows with it.', who: 'Chipmica', to: 'Sapphirrel' },
+};
 const HUES = { tooth: '#ff8a5a', sting: '#ffd24a', nap: '#9b8cff', eye: '#a68cff', heart: '#ff7da6', fern: '#6fd07a', coat: '#6fb2ff', crown: '#ffd24a', iron: '#b9c6da', whet: '#cfd8e6', shoes: '#5fd6c4', scope: '#e6a860', band: '#ff9f86', book: '#d9a878', fang: '#ff7d68', ring: '#c792ff', moon: '#8f7dff', fuse: '#ff9a4a', echo: '#4fd6b8', boots: '#7fd0ff', dew: '#6fd8ff', horn: '#e6b860', warm: '#ff8a5a', mud: '#c99a6a', breath: '#a8e0ff', prism: '#dd8cff', wild: '#7fd06a' };
 export const isGear = (id) => HOLDABLE.includes(id) || id.startsWith('g_');
 export function gearOf(id) { const c = CHARMS[id]; if (!c) return null; let i = 0; const l = Object.values(c.e); return { id, name: c.name, icon: c.icon, color: HUES[id] ?? '#a68cff', text: c.text.replace(/\{\}/g, () => { const v = l[i++] ?? 0; return Math.round(v * 100); }) }; }
-export const thing = (id) => (FOOD[id] ? { id, ...FOOD[id] } : gearOf(id));
+export const CHARMS_ALL = () => Object.keys(CHARMS).filter(isGear).map((id) => ({ id, rare: CHARMS[id].rare ?? 0 }));
+export const thing = (id) => (GEMS[id] ? { id, ...GEMS[id] } : FOOD[id] ? { id, ...FOOD[id] } : gearOf(id));
 
 // ---------- NUMBERS OF ONE CREATURE, with what it holds
 export const alone = (m) => ({ team: [m], charms: m.it && CHARMS[m.it] ? [m.it] : [], up: {}, twist: null, bag: {}, coins: 0, turn: 0, realm: 1, rooms: [], q: [], el: elOf(m) });

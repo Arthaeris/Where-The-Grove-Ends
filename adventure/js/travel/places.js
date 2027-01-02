@@ -14,7 +14,7 @@ export const WORLDS = {
 const real = p => p.every(Number.isFinite), toward = (a, b) => b.clone().sub(a).normalize();
 // on the grove [how far from the top, round it], on the hollow world [latitude, longitude]
 const onG = (a, b) => () => { const u = GROVE.T.dir(...a), p = GROVE.at(a[0], a[1], 24).add(GROVE.HOME), g = W().field.below(p, u, 46)?.p ?? p; return { p: g, ahead: toward(p, GROVE.at(b[0], b[1], 12).add(GROVE.HOME)) }; }, pinG = (s, l, h = 2) => () => GROVE.at(s, l, h).add(GROVE.HOME);
-const onH = (a, b) => () => { const p = HOLLOW.at(...a, HOLLOW.R + 19); return { p: W().field.drop(p).p, ahead: toward(p, HOLLOW.at(...b, HOLLOW.R + 19)) }; }, pinH = (a, r = HOLLOW.R + 1) => () => HOLLOW.at(...a, r);
+const onH = (a, b) => () => { const p = HOLLOW.at(...a, HOLLOW.R + 19), u = p.clone().normalize(); return { p: W().field.below(p, u, 24)?.p ?? W().field.drop(HOLLOW.at(...a, HOLLOW.R + 1)).p, ahead: toward(p, HOLLOW.at(...b, HOLLOW.R + 19)) }; }, pinH = (a, r = HOLLOW.R + 1) => () => HOLLOW.at(...a, r);
 const onR = (t, u) => () => { const q = RIBBON.place(t, u ?? RIBBON.wayAt(t), 6), g = W().field.below(q.p, q.up, 20); return { p: g ? g.p : q.p, ahead: q.ahead }; }, pinR = (t, u) => () => RIBBON.place(t, u ?? RIBBON.wayAt(t), 1).p;
 const onO = (q, on) => () => { const a = RING.place(q[0], q[1], 6), b = RING.place(on[0], on[1], 6); return { p: W().field.drop(RING.place(q[0], q[1], 1.2).p).p, ahead: toward(a.p, b.p) }; }, pinO = q => () => RING.place(q[0], q[1], 1).p;
 const below = (i, s) => () => { const a = i ? G().anti.by(i) : G().anti.at(); if (s < 0) a.p.y = ANTI.AT.y - ANTI.THICK - 0.5; return { p: a.p, ahead: a.ahead }; };
@@ -53,5 +53,5 @@ export const hereIn = () => { const g = G(), p = W().m.p; return g.val.here ? 'v
 // whoever comes by a place has it on the map from then on
 export function watch(w, save, H) {
   let left = 2; const spots = new Map(), at = q => { if (q.world === 'ring') return q.at().p; let p = spots.get(q); if (!p) spots.set(q, p = q.at().p); return p; };
-  w.thing({ update(o, dt) { if ((left -= dt) > 0) return; left = 0.7; if (w.busy || w.flying || w.inFight || !w.live || !w.m.ground) return; const here = hereIn(), p = w.m.p, s = p.y > ANTI.AT.y ? 1 : -1; for (const q of PLACES) { if (known(q) || (here === 'anti' ? q.side !== s : q.side || q.world !== here)) continue; const to = at(q); if (!real(to.toArray()) || to.distanceTo(p) > 9) continue; (save.realm.travel ??= {})[q.id] = 1; G().store(); H.say(`${q.name}: now on your map.`); break; } } });
+  w.thing({ update(o, dt) { if ((left -= dt) > 0) return; left = 0.7; if (w.busy || w.flying || w.inFight || !w.live || !w.m.ground) return; const here = hereIn(), p = w.m.p, s = p.y > ANTI.AT.y ? 1 : -1; for (const q of PLACES) { if (known(q) || (here === 'anti' ? q.side !== s : q.side || q.world !== here)) continue; const to = at(q); if (!real(to.toArray()) || to.distanceTo(p) > 9) continue; (save.realm.travel ??= {})[q.id] = 1; G().store(); H.toast(q.name, 'Now on your map'); break; } } });
 }

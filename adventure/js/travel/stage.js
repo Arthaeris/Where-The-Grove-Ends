@@ -13,7 +13,7 @@ import { hereIn } from './places.js';
 const { sin, cos, exp, atan2, asin, abs, max, min } = Math, Y = V(0, 1, 0), A = V(), B = V(), C = V(), D = V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
 const BALL = { // centre, distance, lens, how it is turned at first, where the light stands
   grove: { c: HOME.clone().add(V(0, 12, 0)), d: 198, f: 40, yaw: 0.3, pitch: 0.42, r: 58, ball: HOME }, hollow: { c: V(0, 0, 0), d: 166, f: 42, yaw: 0.5, pitch: 0.42, r: 60, ball: V(0, 0, 0) }, inside: { c: V(0, 0, 0), d: -3, f: 88, yaw: 0.3, pitch: -0.45, r: 9, inner: true },
-  ribbon: { c: RIBBON.AT, d: 128, f: 46, yaw: -0.58, pitch: 0.5, r: 30 }, ring: { c: RING.AT, d: 132, f: 50, yaw: -0.62, pitch: 0.55, r: 62 },
+  ribbon: { c: RIBBON.AT, d: 205, f: 46, yaw: -0.58, pitch: 0.5, r: 48 }, ring: { c: RING.AT, d: 206, f: 50, yaw: -0.62, pitch: 0.55, r: 96 },
 };
 export function far(w, game, layer, { night = false, from = false, onTurn } = {}) {
   const m = w.m, e = w.eye, home = hereIn(), keep = { p: m.p.clone(), up: m.up.clone(), n: m.normal.clone(), a: m.ahead.clone(), v: m.v.clone(), g: m.ground }, realmOf = { anti: game.anti, ribbon: game.rib, ring: game.ring, valley: game.val }, was = { stop: game.ring.stop, far: e.far }, me = { home, you: keep.p };
