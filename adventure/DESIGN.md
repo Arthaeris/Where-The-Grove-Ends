@@ -232,3 +232,6 @@ Anyone can put the game on the home screen (iPhone: Share, Add to Home Screen; A
 - **Before every push: `node adventure/offline.mjs`.** It writes the list of files with their fingerprints into `sw.js`. Without it nobody who has played before gets the new version. `--check` tells whether the list is right.
 - An update loads only the changed files, in the background. The old version stays whole until the new one is complete; a file that does not fit its fingerprint is never kept. The start menu then shows "New version", the settings too. It also comes by itself with the next start, once all windows of the game were closed.
 - An app on the iPhone has a storage of its own: a journey from Safari comes along with its save code ("Bring a save along", in the start menu while there is no journey).
+
+## After a change: look for missing names (since 2027-01-02)
+In v47 a small function (`upAgain`) was lost in `main.js`, and every fight ended in a standstill until v49. Since then `meetUp` gives the controls back in a `finally`, whatever goes wrong. Before every push: eslint with only `no-undef` over `adventure/js`, and one real fight that is won and one that is lost, followed by a look at `world.busy` (0) and `world.inFight` (false).
