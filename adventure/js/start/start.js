@@ -1,5 +1,6 @@
 // THE START: one flight. A still night picture while everything grows, then morning rises over the real planet; title, menu, journeys and settings lie on it,
 // and "Continue" flies right down to the spot where one stopped. No cut in between
+import { offline, app } from '../offline.js';
 import * as THREE from 'three';
 import { V, step, mix, clamp } from '../world/field.js';
 import { HOME, GR } from '../realms/grove.js';
@@ -39,7 +40,9 @@ export function startScreen({ w, game, H, sound, take, begin }) {
     const at = bodyOf(j.place); if (at !== where) { where = at; t = 0; } dawn = up = 1; body.replaceChildren(); await wait(0.15); d.classList.remove('on'); setTimeout(() => d.remove(), 600); busy = false; await down();
   };
   const title = () => { const h = el('st-title', NAME), p = el('st-tap', 'Tap to start'); show('title', h, p); if (root.dataset.cut) p.append(Object.assign(document.createElement('small'), { textContent: root.dataset.cut })); };
-  const menu = () => { const j = Save.latest(), l = el('st-list'); l.append(j ? item('on', 'Continue', `${j.place} · ${who(j)}`, () => pick(j.n)) : item('on', 'New Game', 'It begins with a story', () => film(1)), item('', 'Load Game', '', () => saves()), item('', 'Settings', '', settings)); show('menu', el('st-title small', NAME), l); };
+  const menu = () => { const j = Save.latest(), l = el('st-list'); l.append(j ? item('on', 'Continue', `${j.place} · ${who(j)}`, () => pick(j.n)) : item('on', 'New Game', 'It begins with a story', () => film(1)), item('', 'Load Game', '', () => saves()), ...(!j && app ? [item('', 'Bring a save along', '', code)] : []), item('', 'Settings', '', settings)); show('menu', el('st-title small', NAME), l); fresh(); };
+  // a new version has been loaded in the background: it comes when one likes, or with the next start
+  const fresh = () => { if (page !== 'menu' || busy || !offline.fresh() || body.querySelector('.st-new')) return; body.firstChild.append(button('st-new', 'New version, update', () => { if (!busy) offline.update(); }, 'New version', el('st-get', 'Update'))); }; offline.on(fresh);
   // the three places. put: a journey from a code looks for a place of its own here
   const saves = put => {
     sound.ready('opening'); const row = el('st-saves'); for (let n = 1; n <= Save.SLOTS; n++) {

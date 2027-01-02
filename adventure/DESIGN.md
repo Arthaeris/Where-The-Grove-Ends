@@ -225,3 +225,10 @@ The start menu: Continue (or New Game, where nobody has played yet), Load Game w
 - Nothing is written before a journey has really begun (`Save.waiting`). Whoever starts over and closes the page during the opening film still has the old journey.
 - How one likes to play (loudness, hands, sizes) belongs to the phone (`grove-set`), not to a journey.
 - Each land notes its own hums. Until v46 those of the grove were noted in the hollow world, and came back with every start.
+
+## As an app, and without internet
+Anyone can put the game on the home screen (iPhone: Share, Add to Home Screen; Android: Install, also in the settings). Icon: `img/icon/`, a portrait of the real grove from the game.
+- `/sw.js` keeps all files of the adventure on the phone (5 MB) and serves only this page. It lies at the top because the creatures and their worker live in `game/creatures`. The letters from Google are kept too.
+- **Before every push: `node adventure/offline.mjs`.** It writes the list of files with their fingerprints into `sw.js`. Without it nobody who has played before gets the new version. `--check` tells whether the list is right.
+- An update loads only the changed files, in the background. The old version stays whole until the new one is complete; a file that does not fit its fingerprint is never kept. The start menu then shows "New version", the settings too. It also comes by itself with the next start, once all windows of the game were closed.
+- An app on the iPhone has a storage of its own: a journey from Safari comes along with its save code ("Bring a save along", in the start menu while there is no journey).

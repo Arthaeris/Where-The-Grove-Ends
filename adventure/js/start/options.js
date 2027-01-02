@@ -1,6 +1,7 @@
 // THE SETTINGS, the same rows in the start menu and in the bag: how loud, how big, which hand jumps, and the journey as a code
 import { spot, box } from '../view.js';
 import * as Save from '../save.js';
+import { offline, app, apple } from '../offline.js';
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k !== null && k !== undefined)); return e; };
 export const button = (cls, name, f, ...kids) => { const b = el('button', cls, ...(kids.length ? kids : [name])); b.type = 'button'; b.setAttribute('aria-label', name); b.addEventListener('click', e => { e.stopPropagation(); f(e); }); return b; };
 // a line to pull along. It asks the stage where the finger is, so it also works while the picture is turned
@@ -18,7 +19,14 @@ export function options({ game, sound, again, watch, code }) {
     row('Big creatures', pick([[false, 'Smaller'], [true, 'Real size']], !!set.real, v => { if (game.realSize(v) === false) game.sorry?.('Not enough room above you here.'); })),
     row('Jump button', pick([['left', 'Left'], ['right', 'Right']], set.jump ?? 'right', v => { set.jump = v; game.side(v); Save.store(); })),
     watch ? row('Opening film', button('o-do', 'Watch', watch)) : null,
-    row('Save code', button('o-do', 'Open', code)));
+    row('Save code', button('o-do', 'Open', code)), phone());
+}
+// the game on one's own phone: a new version, how to put it on the home screen, and whether it plays without internet
+const VERSION = /v=(\d+)/.exec(document.querySelector('script[src*="js/main.js"]')?.src ?? '')?.[1];
+function phone() {
+  const p = el('div', 'o-row o-app'), show = () => { if (p.was && !p.isConnected) { off(); return; } p.was = p.isConnected; const now = offline.ready() ? 'Plays without internet.' : offline.can ? 'Getting ready to play without internet.' : '', fresh = offline.fresh();
+    const text = fresh ? 'A new version is here.' : app ? now : offline.install.able() ? 'As an app, with an icon of its own.' : apple ? 'As an app: in Safari tap Share, then Add to Home Screen.' : now, b = fresh ? button('o-do', 'Update', () => offline.update()) : !app && offline.install.able() ? button('o-do', 'Install', () => offline.install()) : null;
+    p.replaceChildren(...[el('b', '', 'On your phone', el('small', '', `${text}${VERSION ? ` Version ${VERSION}` : ''}`)), b].filter(Boolean)); }, off = offline.on(show); show(); return p;
 }
 // the page with the code. fresh: may a code be put in here? That is only so in the start menu
 export function codePage({ put, back, note, has = true }) {
