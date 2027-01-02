@@ -13,8 +13,8 @@ export const WORLDS = {
 };
 const real = p => p.every(Number.isFinite), toward = (a, b) => b.clone().sub(a).normalize();
 // on the grove [how far from the top, round it], on the hollow world [latitude, longitude]
-const onG = (a, b) => () => { const u = GROVE.T.dir(...a), p = GROVE.at(a[0], a[1], 12).add(GROVE.HOME), g = W().field.below(p, u, 30)?.p ?? p; return { p: g, ahead: toward(p, GROVE.at(b[0], b[1], 12).add(GROVE.HOME)) }; }, pinG = (s, l, h = 2) => () => GROVE.at(s, l, h).add(GROVE.HOME);
-const onH = (a, b) => () => { const p = HOLLOW.at(...a, HOLLOW.R + 4); return { p: W().field.drop(p).p, ahead: toward(p, HOLLOW.at(...b, HOLLOW.R + 4)) }; }, pinH = (a, r = HOLLOW.R + 1) => () => HOLLOW.at(...a, r);
+const onG = (a, b) => () => { const u = GROVE.T.dir(...a), p = GROVE.at(a[0], a[1], 24).add(GROVE.HOME), g = W().field.below(p, u, 46)?.p ?? p; return { p: g, ahead: toward(p, GROVE.at(b[0], b[1], 12).add(GROVE.HOME)) }; }, pinG = (s, l, h = 2) => () => GROVE.at(s, l, h).add(GROVE.HOME);
+const onH = (a, b) => () => { const p = HOLLOW.at(...a, HOLLOW.R + 19); return { p: W().field.drop(p).p, ahead: toward(p, HOLLOW.at(...b, HOLLOW.R + 19)) }; }, pinH = (a, r = HOLLOW.R + 1) => () => HOLLOW.at(...a, r);
 const onR = (t, u) => () => { const q = RIBBON.place(t, u ?? RIBBON.wayAt(t), 6), g = W().field.below(q.p, q.up, 20); return { p: g ? g.p : q.p, ahead: q.ahead }; }, pinR = (t, u) => () => RIBBON.place(t, u ?? RIBBON.wayAt(t), 1).p;
 const onO = (q, on) => () => { const a = RING.place(q[0], q[1], 6), b = RING.place(on[0], on[1], 6); return { p: W().field.drop(RING.place(q[0], q[1], 1.2).p).p, ahead: toward(a.p, b.p) }; }, pinO = q => () => RING.place(q[0], q[1], 1).p;
 const below = (i, s) => () => { const a = i ? G().anti.by(i) : G().anti.at(); if (s < 0) a.p.y = ANTI.AT.y - ANTI.THICK - 0.5; return { p: a.p, ahead: a.ahead }; };
@@ -23,17 +23,18 @@ const P = (id, world, name, at, pin, was, x = {}) => ({ id, world, name, at, pin
 // the way to the next piece on the ring, so that one looks along it when one lands
 const next = (t, d = 0.03) => [t + d, RING.wayAt(t + d)];
 export const PLACES = [
-  P('wake', 'grove', 'Where you woke up', onG([10.4, -4], [24, -30]), pinG(10.4, -4, 3), () => true),
-  P('tree', 'grove', 'The old tree', onG([16, 68], [6, 66]), pinG(0.1, 0, 10), () => hol().grand),
-  P('pond', 'grove', 'The pond', onG([20, -36], [28, -46]), pinG(26.5, -44, 3), () => hol().grand),
-  P('orchard', 'grove', 'The orchard', onG([21, 70], [32, 72]), pinG(30, 72, 3), () => hol().grand),
-  P('end', 'grove', 'End of the grove', onG([52, -8], [56, -4]), pinG(56.5, 0, -2), () => hol().grand),
+  P('wake', 'grove', 'Where you woke up', onG([18, -4], [42, -30]), pinG(18, -4, 6), () => true),
+  P('tree', 'grove', 'The old tree', onG([27, 68], [10, 66]), pinG(0.1, 0, 17), () => hol().grand),
+  P('pond', 'grove', 'The pond', onG([35, -27], [48, -46]), pinG(46, -44, 5), () => hol().grand),
+  P('orchard', 'grove', 'The orchard', onG([37, 70.5], [54, 72]), pinG(52, 72, 6), () => hol().grand),
+  P('end', 'grove', 'End of the grove', onG([97, -8], [103, -5]), pinG(101, 0, -3), () => hol().grand),
+  P('stairs', 'grove', 'The giant\'s stairs', onG([50, 150], [63, 142]), pinG(63, 142, 19), () => false), P('wood', 'grove', 'The deep wood', onG([60, -84], [72, -98]), pinG(72, -98, 6), () => false), P('marsh', 'grove', 'The reed marsh', onG([68, 40], [78, 44]), pinG(76, 42, 3), () => false),
   P('landing', 'hollow', 'Landing place', onH([0.98, 0.1], [0.52, 0.62]), pinH(HOLLOW.S.land), () => hol().grand, { over: true }),
   P('tiles', 'hollow', 'The golden tiles', onH([0.68, 0.5], [0.52, 0.62]), pinH(HOLLOW.S.tiles), () => hol().lamps?.includes(0)),
   P('lake', 'hollow', 'The lake', onH([0.5, -0.7], [0.75, -1.05]), pinH(HOLLOW.S.lake), () => hol().lamps?.length > 2),
-  P('snow', 'hollow', 'The snow peak', onH([0.24, -2.2], [0.12, -2.45]), pinH(HOLLOW.S.snow), () => hol().lamps?.length > 2),
-  P('desert', 'hollow', 'The desert', onH([-0.24, 2.0], [-0.42, 2.25]), pinH(HOLLOW.S.desert), () => hol().lamps?.length > 2),
-  P('choir', 'hollow', 'The singing crystals', () => { const c = W().choir.center, l = W().lamps[2].p.clone().sub(c.p).normalize(); return { p: c.p.clone().addScaledVector(c.up, 0.6).addScaledVector(l, -3.9), ahead: l }; }, pinH(HOLLOW.IS.tune, HOLLOW.IN - 1), () => hol().lamps?.includes(2), { inner: true, sub: 'inside' }),
+  P('snow', 'hollow', 'The snow peak', onH([0.3, -1.96], [0.12, -2.45]), pinH(HOLLOW.S.snow), () => hol().lamps?.length > 2),
+  P('desert', 'hollow', 'The desert', onH([-0.16, 1.92], [-0.42, 2.25]), pinH(HOLLOW.S.desert), () => hol().lamps?.length > 2),
+  P('choir', 'hollow', 'The singing crystals', () => { const c = W().choir.center, l = W().lamps[2].p.clone().sub(c.p).normalize(); return { p: c.p.clone().addScaledVector(c.up, 0.6).addScaledVector(l, -5), ahead: l }; }, pinH(HOLLOW.IS.tune, HOLLOW.IN - 1), () => hol().lamps?.includes(2), { inner: true, sub: 'inside' }),
   P('rift', 'hollow', 'The rift', () => { const r = W().rift, out = V(0, 0, 0).crossVectors(r.up, V(0.3, 1, 0.2)).normalize(); return { p: r.p.clone().addScaledVector(r.up, 0.4).addScaledVector(out, 4.2), ahead: out.negate() }; }, () => W().rift.p.clone().addScaledVector(W().rift.up, 1), () => ant().seen, { inner: true, sub: 'inside, by the sun' }),
   P('spring', 'ribbon', 'Spring', onR(0.1, 0), pinR(0.1, 0), () => rib().seen, { sub: 'where one lands' }),
   P('summer', 'ribbon', 'Summer', onR(1.1), pinR(1.3), () => rib().done || rib().voices?.length > 0),

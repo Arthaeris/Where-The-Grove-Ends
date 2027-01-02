@@ -47,10 +47,12 @@ export class Terrace {
   // how far a point is from all of it. base: how high the open land lies there. l: distance from the middle
   far(u, v, w, l, base) {
     const h = (l - this.R) * this.sign, k = l / this.R; let d = (h - base) * 0.92; for (const c of this.cuts) { const s = c.sd(u, v, w); if (s < 1.7) d = edge(d, -edge(s * k - c.under * max(0, -h), c.top - h, 0.1), 0.1); }
-    for (const q of this.list) { if (d < 1.8 && u * q.mid.x + v * q.mid.y + w * q.mid.z < q.most) continue; const s = q.sd(u, v, w); if (s >= 1.8 && d < 1.8) continue; const e = wall(s, k, q.under, q.high(), h, q.soft); if (e < d) d = e; } return d;
+    for (const q of this.about(u, v, w)) { if (d < 1.8 && u * q.mid.x + v * q.mid.y + w * q.mid.z < q.most) continue; const s = q.sd(u, v, w); if (s >= 1.8 && d < 1.8) continue; const e = wall(s, k, q.under, q.high(), h, q.soft); if (e < d) d = e; } return min(d, 6);
   }
+  // only what lies within 7 metres counts: sorted once into a grid of directions
+  about(u, v, w) { const N = 14, i = (floor((u + 1) * N) + 40 * (floor((v + 1) * N) + 40 * floor((w + 1) * N))); let l = (this.grid ??= new Map()).get(i); if (!l) { const x = (floor((u + 1) * N) + 0.5) / N - 1, y = (floor((v + 1) * N) + 0.5) / N - 1, z = (floor((w + 1) * N) + 0.5) / N - 1, n = hypot(x, y, z) || 1, slack = 0.88 / N * 1.1 + 7 / this.R; l = this.list.filter(q => Math.acos(clamp((x * q.mid.x + y * q.mid.y + z * q.mid.z) / n, -1, 1)) < Math.acos(clamp(q.most, -1, 1)) + slack); this.grid.set(i, l); } return l; }
   // how high one stands there, from above (floats left out)
-  height(u, v, w, base) { let h = base; for (const c of this.cuts) if (c.sd(u, v, w) < 0) h = min(h, c.top); for (const q of this.list) if (u * q.mid.x + v * q.mid.y + w * q.mid.z >= q.most && q.sd(u, v, w) < 0) h = max(h, q.high()); return h; }
+  height(u, v, w, base) { let h = base; for (const c of this.cuts) if (c.sd(u, v, w) < 0) h = min(h, c.top); for (const q of this.about(u, v, w)) if (u * q.mid.x + v * q.mid.y + w * q.mid.z >= q.most && q.sd(u, v, w) < 0) h = max(h, q.high()); return h; }
   // ---------- for the skin: where a point beside the line is, and which way is out and up there
   sit(p, out, h, o) { return o.copy(p.d).addScaledVector(p.o, out / this.R).normalize().multiplyScalar(this.R + h * this.sign); }
   gap(a, b) { return a.d.distanceTo(b.d) * this.R; }
